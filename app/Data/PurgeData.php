@@ -19,8 +19,9 @@ final class PurgeData extends Data
 {
     public function __construct(
         public string $id,
-        public PurgeSubject $subject,
         public string $reference,
+        public PurgeSubject $subject,
+        public string $subject_reference,
         public string $incident_reference,
         public string $reason,
         public string $requested_by,
@@ -37,6 +38,7 @@ final class PurgeData extends Data
 
         return new self(
             $purge->id,
+            $purge->reference,
             $purge->subject_type,
             $purge->subject_reference,
             $purge->incident_reference,

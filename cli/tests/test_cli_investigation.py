@@ -29,6 +29,7 @@ INVESTIGATION: dict[str, Any] = {
 }
 QUESTION: dict[str, Any] = {
     "id": "q1",
+    "reference": "QST-1",
     "investigation_id": "v1",
     "question": "Which share first?",
     "status": "open",
@@ -50,10 +51,14 @@ BRIEFING: dict[str, Any] = {
             "identifiers": [{"namespace": "hostname", "value": "file-01"}],
         }
     ],
-    "open_questions": [QUESTION, {**QUESTION, "id": "q0", "status": "answered", "answer": "Yes"}],
+    "open_questions": [
+        QUESTION,
+        {**QUESTION, "id": "q0", "reference": "QST-0", "status": "answered", "answer": "Yes"},
+    ],
     "runs": [
         {
             "id": "run1",
+            "reference": "RUN-1",
             "agent": "first-bot",
             "model": "claude-test",
             "purpose": "Triage",
@@ -78,6 +83,31 @@ BRIEFING: dict[str, Any] = {
                 "details": {"dimension": "coverage", "value": "investigated_no_evidence"},
             },
         }
+    ],
+    "as_of": None,
+    "support": [
+        {
+            "assertion": "AST-1",
+            "observations": ["OBS-3"],
+            "evidence": ["EVD-2"],
+            "withheld_evidence": 1,
+        }
+    ],
+    "pending_review": [{"assertion": "AST-1", "disposition": "proposed", "review_status": "stale"}],
+    "timeline": {
+        "items": [
+            {
+                "reference": "OBS-3",
+                "title": "Login from 203.0.113.7",
+                "type_label": "Authentication",
+                "content_withheld": False,
+                "time": {"earliest": "2026-10-14T02:14:07+00:00", "latest": None},
+            }
+        ],
+        "next_cursor": "abc123",
+    },
+    "actions": [
+        {"reference": "ACT-4", "status": "planned", "actor": "SOC", "summary": "Isolate FILE-01"}
     ],
     "history": [
         {
@@ -122,11 +152,16 @@ def test_briefing_prints_everything_needed_to_resume() -> None:
     for expected in (
         "How did they get in?",
         "ENT-1  FILE-01 [hostname:file-01]",
-        "q1  [open] Which share first?",
-        "q0  [answered] Which share first? -> Yes",
+        "QST-1  [open] Which share first?",
+        "QST-0  [answered] Which share first? -> Yes",
         "first-bot claude-test, Triage; closed (explicit)",
         "AST-1  r2 [medium] A payload ran.",
         "AST-7  ENT-1 coverage investigated_no_evidence [accepted, reviewed]",
+        "ACT-4  [planned] SOC: Isolate FILE-01",
+        "AST-1  observations OBS-3; evidence EVD-2, 1 Evidence withheld",
+        "AST-1  [proposed, stale]",
+        "OBS-3  Login from 203.0.113.7",
+        "more follow: imladris timeline show INC-1 --from 2026-10-01T00:00:00+00:00",
         "Out of budget",
         "based on revision r1",
     ):
@@ -187,6 +222,18 @@ def test_a_stale_revision_is_reported() -> None:
     assert code == 1
 
 
+def test_briefing_and_show_take_an_as_of_time() -> None:
+    server = InvestigationServer(
+        (200, {**BRIEFING, "as_of": "2026-12-10T10:30:00+00:00"}), (200, INVESTIGATION)
+    )
+    assert "as of 2026-12-10 10:30" in server.ok(
+        "briefing", "INC-1", "INV-1", "--as-of", "2026-12-10T10:30:00Z"
+    )
+    assert server.requests[0].url.params["as_of"] == "2026-12-10T10:30:00Z"
+    server.ok("show", "INC-1", "INV-1", "--as-of", "2026-12-10T10:30:00Z")
+    assert server.requests[1].url.params["as_of"] == "2026-12-10T10:30:00Z"
+
+
 def test_link_a_coverage_state_assertion() -> None:
     link = {
         "id": "l2",
@@ -216,6 +263,27 @@ def test_link_an_assertion_or_your_own_run() -> None:
     assert server.sent(1) == {"kind": "agent_run", "agent_run": None}
 
 
+def test_unlink_sends_the_target_as_query_parameters() -> None:
+    server = InvestigationServer((204, None), (204, None))
+    assert "Unlinked" in server.ok("unlink", "INC-1", "INV-1", "--assertion", "AST-1")
+    request = server.requests[0]
+    assert request.method == "DELETE"
+    assert request.url.path == "/api/v1/incidents/INC-1/investigations/INV-1/links"
+    assert request.url.params["kind"] == "assertion"
+    assert request.url.params["assertion"] == "AST-1"
+    server.ok("unlink", "INC-1", "INV-1", "--agent-run", "RUN-3")
+    assert server.requests[1].url.params["agent_run"] == "RUN-3"
+
+
+def test_unlink_needs_exactly_one_target() -> None:
+    server = InvestigationServer()
+    assert server.run("unlink", "INC-1", "INV-1")[0] == 2
+    assert (
+        server.run("unlink", "INC-1", "INV-1", "--assertion", "AST-1", "--coverage", "AST-2")[0]
+        == 2
+    )
+
+
 def test_link_refuses_both_targets() -> None:
     code, _ = InvestigationServer().run(
         "link", "INC-1", "INV-1", "--assertion", "AST-1", "--agent-run", "run1"
@@ -228,20 +296,20 @@ def test_ask_posts_the_question() -> None:
     out = server.ok("ask", "INC-1", "INV-1", "Which share first?")
     assert server.requests[0].url.path == "/api/v1/incidents/INC-1/investigations/INV-1/questions"
     assert server.sent() == {"question": "Which share first?"}
-    assert "Raised question q1" in out
+    assert "Raised question QST-1" in out
 
 
 def test_settle_names_the_version_it_read_from_the_briefing() -> None:
     server = InvestigationServer(
         (200, BRIEFING), (200, {**QUESTION, "status": "answered", "answer": "No"})
     )
-    out = server.ok("settle", "INC-1", "INV-1", "q1", "--status", "answered", "--answer", "No")
+    out = server.ok("settle", "INC-1", "INV-1", "QST-1", "--status", "answered", "--answer", "No")
     assert server.requests[1].method == "PATCH"
     assert (
         server.requests[1].url.path == "/api/v1/incidents/INC-1/investigations/INV-1/questions/q1"
     )
     assert server.sent(1) == {"status": "answered", "answer": "No", "version": 3}
-    assert "Question q1 is answered" in out
+    assert "Question QST-1 is answered" in out
 
 
 def test_settle_an_unknown_question_is_refused_before_writing() -> None:

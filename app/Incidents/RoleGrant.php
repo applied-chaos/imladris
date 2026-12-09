@@ -6,6 +6,8 @@ namespace App\Incidents;
 
 use App\Models\Principal;
 use App\Records\Record;
+use App\References\HasDisplayReference;
+use App\References\ReferenceType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -22,7 +24,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class RoleGrant extends Record
 {
+    use HasDisplayReference;
+
     protected $table = 'role_grants';
+
+    public static function referenceType(): ReferenceType
+    {
+        return ReferenceType::RoleGrant;
+    }
 
     /**
      * Grants in force on the Incident: its own and its ancestors', with what the response shows loaded.
@@ -68,7 +77,7 @@ final class RoleGrant extends Record
     /** The grant held directly on the Incident, by id; 404 otherwise. */
     public static function inIncident(Incident $incident, string $id): self
     {
-        return self::query()->where('incident_id', $incident->id)->whereKey($id)->first() ?? throw new NotFoundHttpException;
+        return self::query()->where('incident_id', $incident->id)->whereIdOrReference($id)->first() ?? throw new NotFoundHttpException;
     }
 
     /** @return Builder<self> */

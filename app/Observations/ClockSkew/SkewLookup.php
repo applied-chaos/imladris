@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Observations\ClockSkew;
 
 use App\Observations\Observation;
+use App\Records\AuditEntity;
+use App\Records\AuditHistory;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Applies Clock-skew Corrections to Observations for display. Make one per request (it caches per Incident) and never
- * keep it in a singleton.
+ * keep it in a singleton. With `$asOf` it sees the Corrections as they stood then (rebuilt from the audit log), so a later
+ * revision or removal does not change an earlier view.
  */
 final class SkewLookup
 {
@@ -20,6 +24,8 @@ final class SkewLookup
 
     /** @var array<string, Collection<int, ClockSkewCorrection>> */
     private array $removedByIncident = [];
+
+    public function __construct(private readonly ?CarbonImmutable $asOf = null) {}
 
     public function for(Observation $observation): EffectiveTime
     {
@@ -40,18 +46,29 @@ final class SkewLookup
     /** The latest tombstoned Correction that would cover the Observation now: its removal changed the Observation's time. */
     public function removedFor(Observation $observation): ?ClockSkewCorrection
     {
-        $removed = $this->removedByIncident[$observation->incident_id] ??= ClockSkewCorrection::onlyTrashed()
-            ->where('incident_id', $observation->incident_id)->with(ClockSkewCorrection::RELATIONS)->orderByDesc('deleted_at')->get();
+        $removed = $this->removedByIncident[$observation->incident_id] ??= $this->asOf !== null
+            ? $this->historic($observation->incident_id)['removed']
+            : ClockSkewCorrection::onlyTrashed()->where('incident_id', $observation->incident_id)->with(ClockSkewCorrection::RELATIONS)->orderByDesc('deleted_at')->get();
 
         return $this->matching($removed, $observation);
     }
 
     private function correctionFor(Observation $observation): ?ClockSkewCorrection
     {
-        $corrections = $this->byIncident[$observation->incident_id] ??= ClockSkewCorrection::query()
-            ->where('incident_id', $observation->incident_id)->with(ClockSkewCorrection::RELATIONS)->orderBy('id')->get();
+        $corrections = $this->byIncident[$observation->incident_id] ??= $this->asOf !== null
+            ? $this->historic($observation->incident_id)['live']
+            : ClockSkewCorrection::query()->where('incident_id', $observation->incident_id)->with(ClockSkewCorrection::RELATIONS)->orderBy('id')->get();
 
         return $this->matching($corrections, $observation);
+    }
+
+    /** @return array{live: Collection<int, ClockSkewCorrection>, removed: Collection<int, ClockSkewCorrection>} the Incident's Corrections as they stood at `$asOf` */
+    private function historic(string $incidentId): array
+    {
+        assert($this->asOf !== null);
+        $history = AuditHistory::rebuild(ClockSkewCorrection::class, AuditEntity::ClockSkewCorrections, 'incident_id', $incidentId, $this->asOf);
+
+        return ['live' => new Collection($history['live'])->load(ClockSkewCorrection::RELATIONS), 'removed' => new Collection($history['removed'])->load(ClockSkewCorrection::RELATIONS)];
     }
 
     /** @param Collection<int, ClockSkewCorrection> $corrections */

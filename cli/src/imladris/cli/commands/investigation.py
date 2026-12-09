@@ -14,6 +14,7 @@ app = typer.Typer(
 INCIDENT = typer.Argument(metavar="INCIDENT", help="Incident reference (INC-1) or id")
 INVESTIGATION = typer.Argument(metavar="INVESTIGATION", help="Investigation reference (INV-1)")
 STATUSES = "open, paused or concluded"
+AS_OF = Annotated[str | None, typer.Option("--as-of", help="As it stood then (an ISO time)")]
 
 
 def _window(i: dict[str, Any]) -> str:
@@ -61,9 +62,10 @@ def _rows(items: list[dict[str, Any]]) -> str:
 
 def _briefing(b: dict[str, Any]) -> str:
     incident = b["incident"]
+    read = f"as of {utc(b['as_of'])}" if b["as_of"] else f"read {utc(b['generated_at'])}"
     out = [
         f"Briefing for {b['investigation']['reference']} in {incident['reference']} "
-        f"({incident['title']}), read {utc(b['generated_at'])}",
+        f"({incident['title']}), {read}",
         "",
         _render(b["investigation"]),
         "",
@@ -77,13 +79,13 @@ def _briefing(b: dict[str, Any]) -> str:
     out += ["", "Questions (open first):"]
     for q in b["open_questions"]:
         answer = f" -> {q['answer']}" if q["answer"] else ""
-        out.append(f"  {q['id']}  [{q['status']}] {q['question']}{answer}")
+        out.append(f"  {q['reference']}  [{q['status']}] {q['question']}{answer}")
     if not b["open_questions"]:
         out.append("  none")
     out += ["", "Agent Runs (oldest first):"]
     for r in b["runs"]:
         state_ = "open" if r["closed_at"] is None else f"closed ({r['close_reason']})"
-        out.append(f"  {r['id']}  {r['agent']} {r['model']}, {r['purpose']}; {state_}")
+        out.append(f"  {r['reference']}  {r['agent']} {r['model']}, {r['purpose']}; {state_}")
     if not b["runs"]:
         out.append("  none")
     out += ["", "Linked Assertions:"]
@@ -106,6 +108,42 @@ def _briefing(b: dict[str, Any]) -> str:
         )
     if not b["coverage"]:
         out.append("  none recorded")
+    out += ["", "What supports the linked Assertions (references only):"]
+    for sup in b["support"]:
+        withheld = (
+            f", {sup['withheld_evidence']} Evidence withheld" if sup["withheld_evidence"] else ""
+        )
+        out.append(
+            f"  {sup['assertion']}  observations {', '.join(sup['observations']) or 'none'}; "
+            f"evidence {', '.join(sup['evidence']) or 'none'}{withheld}"
+        )
+    if not b["support"]:
+        out.append("  none")
+    out += ["", "Waiting for a Reviewer:"]
+    for w in b["pending_review"]:
+        out.append(f"  {w['assertion']}  [{w['disposition']}, {w['review_status']}]")
+    if not b["pending_review"]:
+        out.append("  none")
+    out += ["", "Actions on the scope Entities (newest first):"]
+    for act in b["actions"]:
+        out.append(f"  {act['reference']}  [{act['status']}] {act['actor']}: {act['summary']}")
+    if not b["actions"]:
+        out.append("  none")
+    timeline = b["timeline"]
+    out += ["", "Timeline inside the window (oldest first):"]
+    for item in timeline["items"]:
+        at = item["time"]["earliest"] or item["time"]["latest"]
+        title = "withheld" if item["content_withheld"] else (item["title"] or item["type_label"])
+        out.append(f"  {utc(at) if at else 'unknown time'}  {item['reference']}  {title}")
+    if not timeline["items"]:
+        out.append("  nothing in the window")
+    if timeline["next_cursor"]:
+        window = b["investigation"]
+        frm, until = window["window_from"], window["window_until"]
+        flags = " ".join(f"--{k} {v}" for k, v in (("from", frm), ("to", until)) if v)
+        out.append(
+            f"  more follow: imladris timeline show {incident['reference']} {flags}".rstrip()
+        )
     out += ["", "History (newest first):"]
     for h in b["history"]:
         out.append(
@@ -139,10 +177,16 @@ def show(
     ctx: typer.Context,
     incident: Annotated[str, INCIDENT],
     investigation: Annotated[str, INVESTIGATION],
+    as_of: AS_OF = None,
 ) -> None:
     """Show one Investigation (use `briefing` to resume work on it)."""
     st = state(ctx)
-    emit(st, st.api.get(f"/incidents/{incident}/investigations/{investigation}"), _render)
+    params = {"as_of": as_of} if as_of else None
+    emit(
+        st,
+        st.api.get(f"/incidents/{incident}/investigations/{investigation}", params=params),
+        _render,
+    )
 
 
 @app.command()
@@ -150,14 +194,18 @@ def briefing(
     ctx: typer.Context,
     incident: Annotated[str, INCIDENT],
     investigation: Annotated[str, INVESTIGATION],
+    as_of: AS_OF = None,
 ) -> None:
     """Everything needed to resume an Investigation: start here, not from the Incident's lists.
 
     Scope, Open Questions, the Agent Runs and Assertions so far, and the history with reasons.
     """
     st = state(ctx)
+    params = {"as_of": as_of} if as_of else None
     emit(
-        st, st.api.get(f"/incidents/{incident}/investigations/{investigation}/briefing"), _briefing
+        st,
+        st.api.get(f"/incidents/{incident}/investigations/{investigation}/briefing", params=params),
+        _briefing,
     )
 
 
@@ -277,7 +325,9 @@ def link(
     ] = None,
     agent_run: Annotated[
         str | None,
-        typer.Option("--agent-run", help="Agent Run id to link; leave out to link your own Run"),
+        typer.Option(
+            "--agent-run", help="Agent Run (RUN-1) to link; leave out to link your own Run"
+        ),
     ] = None,
 ) -> None:
     """Link an Assertion, a coverage State Assertion, or an Agent Run (your own by default).
@@ -304,6 +354,41 @@ def link(
 
 
 @app.command()
+def unlink(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    investigation: Annotated[str, INVESTIGATION],
+    assertion: Annotated[
+        str | None, typer.Option("--assertion", help="Assertion (AST-1) to unlink")
+    ] = None,
+    coverage: Annotated[
+        str | None, typer.Option("--coverage", help="Coverage State Assertion (AST-2) to unlink")
+    ] = None,
+    agent_run: Annotated[
+        str | None, typer.Option("--agent-run", help="Agent Run (RUN-1) to unlink")
+    ] = None,
+) -> None:
+    """Remove a wrong link so the Briefing stops listing it (it stays in the audit log).
+
+    Unlinking what is not linked changes nothing. Link it again if you removed the wrong one.
+    """
+    st = state(ctx)
+    if sum(x is not None for x in (assertion, coverage, agent_run)) != 1:
+        typer.echo("Unlink exactly one of --assertion, --coverage or --agent-run.", err=True)
+        raise typer.Exit(2)
+    params: dict[str, str]
+    if assertion:
+        params = {"kind": "assertion", "assertion": assertion}
+    elif coverage:
+        params = {"kind": "coverage_state_assertion", "assertion": coverage}
+    else:
+        params = {"kind": "agent_run", "agent_run": str(agent_run)}
+    st.api.delete(f"/incidents/{incident}/investigations/{investigation}/links", params=params)
+    if not st.as_json:
+        typer.echo("Unlinked")
+
+
+@app.command()
 def ask(
     ctx: typer.Context,
     incident: Annotated[str, INCIDENT],
@@ -318,7 +403,7 @@ def ask(
             f"/incidents/{incident}/investigations/{investigation}/questions",
             {"question": question},
         ),
-        lambda q: f"Raised question {q['id']}",
+        lambda q: f"Raised question {q['reference']}",
     )
 
 
@@ -327,7 +412,9 @@ def settle(
     ctx: typer.Context,
     incident: Annotated[str, INCIDENT],
     investigation: Annotated[str, INVESTIGATION],
-    question_id: Annotated[str, typer.Argument(metavar="QUESTION_ID", help="From the Briefing")],
+    question_id: Annotated[
+        str, typer.Argument(metavar="QUESTION_ID", help="QST-1 or id, from the Briefing")
+    ],
     status: Annotated[str, typer.Option("--status", help="answered, dropped or open")],
     answer: Annotated[str | None, typer.Option("--answer", help="Needed for answered")] = None,
 ) -> None:
@@ -335,13 +422,13 @@ def settle(
     st = state(ctx)
     base = f"/incidents/{incident}/investigations/{investigation}"
     current = st.api.get(f"{base}/briefing")["open_questions"]
-    found = next((q for q in current if q["id"] == question_id), None)
+    found = next((q for q in current if question_id in (q["id"], q["reference"])), None)
     if found is None:
         typer.echo(f"No question {question_id} in this Investigation.", err=True)
         raise typer.Exit(1)
     body = {"status": status, "answer": answer, "version": found["version"]}
     emit(
         st,
-        st.api.patch(f"{base}/questions/{question_id}", body),
-        lambda q: f"Question {q['id']} is {q['status']}",
+        st.api.patch(f"{base}/questions/{found['id']}", body),
+        lambda q: f"Question {q['reference']} is {q['status']}",
     )

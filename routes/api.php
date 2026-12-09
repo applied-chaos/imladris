@@ -76,8 +76,8 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
 Route::middleware(['principal', 'authorise', 'agent.scope', 'idempotent:required', 'schema'])->group(function (): void {
     Route::get('/agent-runs', [AgentRunController::class, 'index'])->name('api.agent-runs.index');
     Route::post('/agent-runs', [AgentRunController::class, 'store'])->name('api.agent-runs.store');
-    Route::get('/agent-runs/{run}', [AgentRunController::class, 'show'])->whereUuid('run')->name('api.agent-runs.show');
-    Route::post('/agent-runs/{run}/close', [AgentRunController::class, 'close'])->whereUuid('run')->name('api.agent-runs.close');
+    Route::get('/agent-runs/{run}', [AgentRunController::class, 'show'])->name('api.agent-runs.show');
+    Route::post('/agent-runs/{run}/close', [AgentRunController::class, 'close'])->name('api.agent-runs.close');
 });
 
 // An Agent write needs an open Run and an Idempotency-Key (`idempotent` insists for Agents). The Run is checked first so a
@@ -90,8 +90,8 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
 
     Route::get('/settings/allowlist', [AllowlistController::class, 'index'])->name('api.allowlist.index');
     Route::post('/settings/allowlist', [AllowlistController::class, 'store'])->name('api.allowlist.store');
-    Route::patch('/settings/allowlist/{entry}', [AllowlistController::class, 'update'])->whereUuid('entry')->name('api.allowlist.update');
-    Route::delete('/settings/allowlist/{entry}', [AllowlistController::class, 'destroy'])->whereUuid('entry')->name('api.allowlist.destroy');
+    Route::patch('/settings/allowlist/{entry}', [AllowlistController::class, 'update'])->name('api.allowlist.update');
+    Route::delete('/settings/allowlist/{entry}', [AllowlistController::class, 'destroy'])->name('api.allowlist.destroy');
 
     Route::get('/agents', [AgentController::class, 'index'])->name('api.agents.index');
     Route::post('/agents', [AgentController::class, 'store'])->name('api.agents.store');
@@ -101,7 +101,7 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
 
     Route::get('/purges', [PurgeController::class, 'index'])->name('api.purges.index');
     Route::post('/purges', [PurgeController::class, 'store'])->name('api.purges.store');
-    Route::get('/purges/{purge}', [PurgeController::class, 'show'])->whereUuid('purge')->name('api.purges.show');
+    Route::get('/purges/{purge}', [PurgeController::class, 'show'])->name('api.purges.show');
 
     Route::get('/incidents', [IncidentController::class, 'index'])->name('api.incidents.index');
     Route::post('/incidents', [IncidentController::class, 'store'])->name('api.incidents.store');
@@ -110,7 +110,7 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/incidents/{incident}/audit-export', AuditExportController::class)->name('api.incidents.audit-export');
     Route::get('/incidents/{incident}/grants', [RoleGrantController::class, 'index'])->name('api.incidents.grants.index');
     Route::post('/incidents/{incident}/grants', [RoleGrantController::class, 'store'])->name('api.incidents.grants.store');
-    Route::delete('/incidents/{incident}/grants/{grant}', [RoleGrantController::class, 'destroy'])->whereUuid('grant')->name('api.incidents.grants.destroy');
+    Route::delete('/incidents/{incident}/grants/{grant}', [RoleGrantController::class, 'destroy'])->name('api.incidents.grants.destroy');
 
     Route::get('/incidents/{incident}/evidence', [EvidenceController::class, 'index'])->name('api.evidence.index');
     Route::post('/incidents/{incident}/evidence', [EvidenceController::class, 'store'])->name('api.evidence.store');
@@ -125,8 +125,8 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::post('/incidents/{incident}/observations/{observation}/retraction', [ObservationRetractionController::class, 'store'])->name('api.observations.retract');
     Route::get('/incidents/{incident}/clock-skew-corrections', [ClockSkewCorrectionController::class, 'index'])->name('api.clock-skew.index');
     Route::post('/incidents/{incident}/clock-skew-corrections', [ClockSkewCorrectionController::class, 'store'])->name('api.clock-skew.store');
-    Route::patch('/incidents/{incident}/clock-skew-corrections/{correction}', [ClockSkewCorrectionController::class, 'update'])->whereUuid('correction')->name('api.clock-skew.update');
-    Route::delete('/incidents/{incident}/clock-skew-corrections/{correction}', [ClockSkewCorrectionController::class, 'destroy'])->whereUuid('correction')->name('api.clock-skew.destroy');
+    Route::patch('/incidents/{incident}/clock-skew-corrections/{correction}', [ClockSkewCorrectionController::class, 'update'])->name('api.clock-skew.update');
+    Route::delete('/incidents/{incident}/clock-skew-corrections/{correction}', [ClockSkewCorrectionController::class, 'destroy'])->name('api.clock-skew.destroy');
     Route::get('/incidents/{incident}/actions', [ActionController::class, 'index'])->name('api.actions.index');
     Route::post('/incidents/{incident}/actions', [ActionController::class, 'store'])->name('api.actions.store');
     Route::get('/incidents/{incident}/actions/{action}', [ActionController::class, 'show'])->name('api.actions.show');
@@ -157,11 +157,12 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/incidents/{incident}/investigations/{investigation}/revisions', [InvestigationController::class, 'revisions'])->name('api.investigations.revisions');
     Route::patch('/incidents/{incident}/investigations/{investigation}', [InvestigationController::class, 'update'])->name('api.investigations.update');
     Route::post('/incidents/{incident}/investigations/{investigation}/links', [InvestigationController::class, 'link'])->name('api.investigations.link');
+    Route::delete('/incidents/{incident}/investigations/{investigation}/links', [InvestigationController::class, 'unlink'])->name('api.investigations.unlink');
     Route::get('/incidents/{incident}/report', [ReportController::class, 'show'])->name('api.report');
     Route::get('/incidents/{incident}/reports', [ReportController::class, 'index'])->name('api.reports.index');
     Route::post('/incidents/{incident}/reports', [ReportController::class, 'publish'])->name('api.reports.publish');
     Route::get('/incidents/{incident}/reports/{report}', [ReportController::class, 'get'])->name('api.reports.get');
 
     Route::post('/incidents/{incident}/investigations/{investigation}/questions', [InvestigationController::class, 'raise'])->name('api.investigations.questions.raise');
-    Route::patch('/incidents/{incident}/investigations/{investigation}/questions/{question}', [InvestigationController::class, 'settle'])->whereUuid('question')->name('api.investigations.questions.settle');
+    Route::patch('/incidents/{incident}/investigations/{investigation}/questions/{question}', [InvestigationController::class, 'settle'])->name('api.investigations.questions.settle');
 });

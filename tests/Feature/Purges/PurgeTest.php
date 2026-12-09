@@ -313,7 +313,7 @@ it('lists and shows Purges for Administrators', function (): void {
     $id = Purged::purge($admin, $world->observation->reference);
 
     $list = Api::as($admin)->get('/api/v1/purges')->assertOk();
-    expect(Json::rows($list, 'data'))->toHaveCount(1)->and($list->json('data.0'))->toMatchArray(['id' => $id, 'subject' => 'observation', 'reference' => $world->observation->reference, 'requested_by' => $admin->username, 'complete' => true, 'purged_records' => 1]);
+    expect(Json::rows($list, 'data'))->toHaveCount(1)->and($list->json('data.0'))->toMatchArray(['id' => $id, 'subject' => 'observation', 'subject_reference' => $world->observation->reference, 'requested_by' => $admin->username, 'complete' => true, 'purged_records' => 1]);
     Api::as($admin)->get("/api/v1/purges/{$id}")->assertOk()->assertJsonPath('reason', 'Out of scope: personal data, legal ref 2026-114');
     Api::as($admin)->get('/api/v1/purges/'.Str::uuid())->assertNotFound();
 });

@@ -15,7 +15,8 @@ app = typer.Typer(
 def _line(p: dict[str, Any]) -> str:
     done = f"complete {utc(p['completed_at'])}" if p["complete"] else "running"
     return (
-        f"{p['reference']} ({p['incident_reference']})  {done}  by {p['requested_by']}  "
+        f"{p['reference']} {p['subject_reference']} ({p['incident_reference']})  {done}  "
+        f"by {p['requested_by']}  "
         f"{p['purged_records']} record(s) purged  id {p['id']}"
     )
 
@@ -73,6 +74,7 @@ def list_(ctx: typer.Context) -> None:
             [
                 (
                     p["reference"],
+                    p["subject_reference"],
                     p["subject"],
                     "yes" if p["complete"] else "no",
                     p["requested_by"],
@@ -81,7 +83,7 @@ def list_(ctx: typer.Context) -> None:
                 )
                 for p in items
             ],
-            ["RECORD", "KIND", "COMPLETE", "BY", "REQUESTED (UTC)", "ID"],
+            ["PURGE", "RECORD", "KIND", "COMPLETE", "BY", "REQUESTED (UTC)", "ID"],
         )
 
     emit(st, rows, render)

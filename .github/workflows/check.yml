@@ -40,6 +40,13 @@ jobs:
           --health-cmd "valkey-cli ping"
           --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
+      - name: Start S3
+        if: matrix.part == 'php-test'
+        run: |
+          docker run -d --name s3 -p 8333:8333 chrislusf/seaweedfs:4.31 server -s3 -master.volumeSizeLimitMB=256 -volume.max=200
+          for _ in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:8333/ && exit 0; sleep 2; done
+          docker logs s3
+          exit 1
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}

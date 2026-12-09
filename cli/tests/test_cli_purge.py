@@ -7,7 +7,8 @@ from cli_server import Server
 PURGE: dict[str, Any] = {
     "id": "0a1b",
     "subject": "evidence_item",
-    "reference": "EVD-90",
+    "reference": "PRG-1",
+    "subject_reference": "EVD-90",
     "incident_reference": "INC-3",
     "reason": "personal data",
     "requested_by": "priya",
@@ -34,7 +35,7 @@ def test_start_sends_subject_reason_and_confirmation() -> None:
     out = server.ok("start", "EVD-90", "--reason", "personal data", "--confirm", "EVD-90")
     assert server.requests[0].url.path == "/api/v1/purges"
     assert server.sent() == {"subject": "EVD-90", "reason": "personal data", "confirm": "EVD-90"}
-    assert "EVD-90 (INC-3)" in out
+    assert "PRG-1 EVD-90 (INC-3)" in out
     assert "4 record(s) purged" in out
 
 

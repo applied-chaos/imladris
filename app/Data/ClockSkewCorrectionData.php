@@ -17,6 +17,7 @@ final class ClockSkewCorrectionData extends Data
 {
     public function __construct(
         public string $id,
+        public string $reference,
         public int $version,
         public string $incident_reference,
         public string $source,
@@ -25,6 +26,7 @@ final class ClockSkewCorrectionData extends Data
         public string $valid_from,
         public string $valid_until,
         public string $rationale,
+        public ?string $agent_run_id,
         public ?string $recorded_by,
         public string $recorded_at,
     ) {}
@@ -34,6 +36,7 @@ final class ClockSkewCorrectionData extends Data
     {
         return new self(
             $correction->id,
+            $correction->reference,
             $correction->version,
             $correction->incident->reference,
             $correction->sourceReference(),
@@ -42,6 +45,7 @@ final class ClockSkewCorrectionData extends Data
             $correction->valid_from->toIso8601String(),
             $correction->valid_until->toIso8601String(),
             $correction->rationale,
+            $correction->agent_run_id,
             $correction->author?->username,
             $correction->updated_at->toIso8601String(),
         );

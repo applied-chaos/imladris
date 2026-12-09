@@ -3541,7 +3541,7 @@
         "/v1/incidents/{incident}/investigations/{investigation}": {
             "get": {
                 "operationId": "investigations.show",
-                "summary": "One Investigation by UUID or reference (`INV-1`)",
+                "summary": "One Investigation by UUID or reference (`INV-1`). With `as_of` (an instant) it is the Revision in force then, with the Open Question and link counts of that time",
                 "tags": [
                     "Investigation"
                 ],
@@ -3561,6 +3561,14 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "name": "as_of",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
                     }
                 ],
                 "responses": {
@@ -3574,6 +3582,9 @@
                             }
                         }
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "403": {
                         "description": "Needs investigation.read on the Incident",
                         "content": {
@@ -3585,7 +3596,7 @@
                         }
                     },
                     "404": {
-                        "description": "No such Investigation in the Incident",
+                        "description": "No such Investigation in the Incident, or it was not recorded yet at as_of",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3697,7 +3708,7 @@
         "/v1/incidents/{incident}/investigations/{investigation}/briefing": {
             "get": {
                 "operationId": "investigations.briefing",
-                "summary": "Everything a fresh Agent needs to resume, in one read: Incident, Investigation, scope Entities, Open Questions, Agent Runs, linked Assertions with support, and Revision history. Start here",
+                "summary": "Everything a fresh Agent needs to resume, in one read: Incident, Investigation, scope Entities, Open Questions, Agent Runs, linked Assertions with what supports them and what still needs a Reviewer, Actions, the window's timeline, and Revision history. Start here. With `as_of` (an instant) it is all as it stood then",
                 "tags": [
                     "Investigation"
                 ],
@@ -3717,6 +3728,14 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "name": "as_of",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
                     }
                 ],
                 "responses": {
@@ -3730,6 +3749,9 @@
                             }
                         }
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "403": {
                         "description": "Needs investigation.read on the Incident",
                         "content": {
@@ -3741,7 +3763,7 @@
                         }
                     },
                     "404": {
-                        "description": "No such Investigation in the Incident",
+                        "description": "No such Investigation in the Incident, or it was not recorded yet at as_of",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3884,6 +3906,113 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/InvestigationLinkData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs investigation.manage on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "investigations.unlink",
+                "summary": "Remove a link (`?kind=` and `?agent_run=` or `?assertion=`, as when linking) so the Briefing stops listing it. The link stays in the audit log\nand the target can be linked again. Unlinking what is not linked also answers 204",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "investigation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/components/schemas/InvestigationLinkKind"
+                        }
+                    },
+                    {
+                        "name": "agent_run",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "assertion",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Unlinked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The target does not exist in this Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
                                 }
                             }
                         }
@@ -6805,6 +6934,9 @@
                     "id": {
                         "type": "string"
                     },
+                    "reference": {
+                        "type": "string"
+                    },
                     "agent_id": {
                         "type": "string"
                     },
@@ -6857,6 +6989,7 @@
                 },
                 "required": [
                     "id",
+                    "reference",
                     "agent_id",
                     "agent",
                     "incident_id",
@@ -6997,6 +7130,12 @@
                             "null"
                         ]
                     },
+                    "reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "kind": {
                         "$ref": "#/components/schemas/AllowlistKind"
                     },
@@ -7036,6 +7175,7 @@
                 },
                 "required": [
                     "id",
+                    "reference",
                     "kind",
                     "provider",
                     "value",
@@ -7661,6 +7801,12 @@
                     "generated_at": {
                         "type": "string"
                     },
+                    "as_of": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "incident": {
                         "$ref": "#/components/schemas/BriefingIncidentData"
                     },
@@ -7697,6 +7843,27 @@
                             "$ref": "#/components/schemas/AssertionData"
                         }
                     },
+                    "support": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BriefingSupportData"
+                        }
+                    },
+                    "pending_review": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BriefingPendingReviewData"
+                        }
+                    },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ActionData"
+                        }
+                    },
+                    "timeline": {
+                        "$ref": "#/components/schemas/BriefingTimelineData"
+                    },
                     "history": {
                         "type": "array",
                         "items": {
@@ -7706,6 +7873,7 @@
                 },
                 "required": [
                     "generated_at",
+                    "as_of",
                     "incident",
                     "investigation",
                     "entities",
@@ -7713,6 +7881,10 @@
                     "runs",
                     "assertions",
                     "coverage",
+                    "support",
+                    "pending_review",
+                    "actions",
+                    "timeline",
                     "history"
                 ],
                 "title": "BriefingData"
@@ -7743,6 +7915,72 @@
                     "summary"
                 ],
                 "title": "BriefingIncidentData"
+            },
+            "BriefingPendingReviewData": {
+                "type": "object",
+                "properties": {
+                    "assertion": {
+                        "type": "string"
+                    },
+                    "disposition": {
+                        "$ref": "#/components/schemas/Disposition"
+                    },
+                    "review_status": {
+                        "$ref": "#/components/schemas/ReviewStatus"
+                    }
+                },
+                "required": [
+                    "assertion",
+                    "disposition",
+                    "review_status"
+                ],
+                "title": "BriefingPendingReviewData"
+            },
+            "BriefingSupportData": {
+                "type": "object",
+                "properties": {
+                    "assertion": {
+                        "type": "string"
+                    },
+                    "observations": {
+                        "type": "object"
+                    },
+                    "evidence": {
+                        "type": "object"
+                    },
+                    "withheld_evidence": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "assertion",
+                    "observations",
+                    "evidence",
+                    "withheld_evidence"
+                ],
+                "title": "BriefingSupportData"
+            },
+            "BriefingTimelineData": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineItemData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "items",
+                    "next_cursor"
+                ],
+                "title": "BriefingTimelineData"
             },
             "BulkEntitiesRequest": {
                 "type": "object",
@@ -7913,6 +8151,9 @@
                     "id": {
                         "type": "string"
                     },
+                    "reference": {
+                        "type": "string"
+                    },
                     "version": {
                         "type": "integer"
                     },
@@ -7937,6 +8178,12 @@
                     "rationale": {
                         "type": "string"
                     },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "recorded_by": {
                         "type": [
                             "string",
@@ -7949,6 +8196,7 @@
                 },
                 "required": [
                     "id",
+                    "reference",
                     "version",
                     "incident_reference",
                     "source",
@@ -7957,6 +8205,7 @@
                     "valid_from",
                     "valid_until",
                     "rationale",
+                    "agent_run_id",
                     "recorded_by",
                     "recorded_at"
                 ],
@@ -9279,7 +9528,7 @@
             },
             "LinkInvestigationRequest": {
                 "type": "object",
-                "description": "Linking an Agent Run (`agent_run`, its id), an Assertion or a coverage State Assertion (`assertion`, UUID or `AST-n`) to an Investigation.",
+                "description": "Linking an Agent Run (`agent_run`, its id or `RUN-n`), an Assertion or a coverage State Assertion (`assertion`, UUID or `AST-n`) to an Investigation.",
                 "properties": {
                     "kind": {
                         "$ref": "#/components/schemas/InvestigationLinkKind"
@@ -9289,7 +9538,7 @@
                             "string",
                             "null"
                         ],
-                        "format": "uuid"
+                        "maxLength": 100
                     },
                     "assertion": {
                         "type": [
@@ -9788,6 +10037,9 @@
                     "id": {
                         "type": "string"
                     },
+                    "reference": {
+                        "type": "string"
+                    },
                     "investigation_id": {
                         "type": "string"
                     },
@@ -9824,6 +10076,7 @@
                 },
                 "required": [
                     "id",
+                    "reference",
                     "investigation_id",
                     "question",
                     "status",
@@ -10037,10 +10290,13 @@
                     "id": {
                         "type": "string"
                     },
+                    "reference": {
+                        "type": "string"
+                    },
                     "subject": {
                         "$ref": "#/components/schemas/PurgeSubject"
                     },
-                    "reference": {
+                    "subject_reference": {
                         "type": "string"
                     },
                     "incident_reference": {
@@ -10076,8 +10332,9 @@
                 },
                 "required": [
                     "id",
-                    "subject",
                     "reference",
+                    "subject",
+                    "subject_reference",
                     "incident_reference",
                     "reason",
                     "requested_by",
@@ -11379,6 +11636,9 @@
                     "id": {
                         "type": "string"
                     },
+                    "reference": {
+                        "type": "string"
+                    },
                     "version": {
                         "type": "integer"
                     },
@@ -11415,6 +11675,7 @@
                 },
                 "required": [
                     "id",
+                    "reference",
                     "version",
                     "incident_id",
                     "incident_reference",

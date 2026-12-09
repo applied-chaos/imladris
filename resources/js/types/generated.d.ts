@@ -113,6 +113,7 @@ next_cursor: string | null,
 };
 export type AgentRunData = {
 id: string,
+reference: string,
 agent_id: string,
 agent: string,
 incident_id: string | null,
@@ -148,6 +149,7 @@ providers: string[],
 };
 export type AllowlistEntryData = {
 id: string | null,
+reference: string | null,
 kind: App.Auth.Allowlist.AllowlistKind,
 provider: string | null,
 value: string,
@@ -269,6 +271,7 @@ next_cursor: string | null,
 };
 export type BriefingData = {
 generated_at: string,
+as_of: string | null,
 incident: App.Data.BriefingIncidentData,
 investigation: App.Data.InvestigationData,
 entities: App.Data.EntityData[],
@@ -276,6 +279,10 @@ open_questions: App.Data.OpenQuestionData[],
 runs: App.Data.AgentRunData[],
 assertions: App.Data.AssertionData[],
 coverage: App.Data.AssertionData[],
+support: App.Data.BriefingSupportData[],
+pending_review: App.Data.BriefingPendingReviewData[],
+actions: App.Data.ActionData[],
+timeline: App.Data.BriefingTimelineData,
 history: App.Data.InvestigationRevisionData[],
 };
 export type BriefingIncidentData = {
@@ -283,6 +290,21 @@ id: string,
 reference: string,
 title: string,
 summary: string | null,
+};
+export type BriefingPendingReviewData = {
+assertion: string,
+disposition: App.Reviews.Disposition,
+review_status: App.Reviews.ReviewStatus,
+};
+export type BriefingSupportData = {
+assertion: string,
+observations: string[],
+evidence: string[],
+withheld_evidence: number,
+};
+export type BriefingTimelineData = {
+items: App.Data.TimelineItemData[],
+next_cursor: string | null,
 };
 export type BulkEntityResponse = {
 results: App.Data.BulkEntityResult[],
@@ -305,6 +327,7 @@ failed: number,
 };
 export type ClockSkewCorrectionData = {
 id: string,
+reference: string,
 version: number,
 incident_reference: string,
 source: string,
@@ -313,6 +336,7 @@ offset_seconds: number,
 valid_from: string,
 valid_until: string,
 rationale: string,
+agent_run_id: string | null,
 recorded_by: string | null,
 recorded_at: string,
 };
@@ -652,6 +676,7 @@ skew: App.Data.SkewMarkerData | null,
 };
 export type OpenQuestionData = {
 id: string,
+reference: string,
 investigation_id: string,
 question: string,
 status: App.Investigations.OpenQuestionStatus,
@@ -702,8 +727,9 @@ limitations: number,
 };
 export type PurgeData = {
 id: string,
-subject: App.Purges.PurgeSubject,
 reference: string,
+subject: App.Purges.PurgeSubject,
+subject_reference: string,
 incident_reference: string,
 reason: string,
 requested_by: string,
@@ -825,6 +851,7 @@ assertion: App.Data.AssertionData,
 };
 export type RoleGrantData = {
 id: string,
+reference: string,
 version: number,
 incident_id: string,
 incident_reference: string,
@@ -1114,7 +1141,7 @@ export type AuditAction = 'created' | 'updated' | 'deleted' | 'exported' | 'purg
 export type AuditEntity = 'incidents' | 'role_grants' | 'evidence_items' | 'evidence_objects' | 'evidence_access_log' | 'observations' | 'observation_retractions' | 'clock_skew_corrections' | 'assertions' | 'assessments' | 'reviews' | 'actions' | 'investigations' | 'investigation_links' | 'open_questions' | 'published_reports' | 'vulnerability_instance_incidents' | 'vulnerability_instances' | 'vulnerabilities' | 'entities' | 'agent_runs' | 'allowlist_entries' | 'purges' | 'principals';
 }
 namespace References {
-export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN';
+export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN' | 'RUN' | 'GRT' | 'PRG' | 'CSC' | 'QST' | 'ALW';
 }
 namespace Reports {
 export type ReportLimitationKind = 'unreviewed' | 'disputed' | 'stale' | 'single_source';

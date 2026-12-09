@@ -55,15 +55,16 @@ def tokens(ctx: typer.Context, agent_id: Annotated[str, AGENT_ID]) -> None:
         return table(
             [
                 (
-                    t["id"],
                     t["name"],
                     ",".join(t["scopes"]),
                     "revoked" if t["revoked"] else "live",
+                    utc(t["created_at"]),
                     utc(t["expires_at"]) if t["expires_at"] else "-",
+                    t["id"],
                 )
                 for t in held
             ],
-            ["ID", "NAME", "SCOPES", "STATE", "EXPIRES"],
+            ["NAME", "SCOPES", "STATE", "CREATED (UTC)", "EXPIRES (UTC)", "ID"],
         )
 
     emit(st, rows, render)

@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\DB;
 /** The writer of Clock-skew Corrections: it refuses a correction that overlaps another on the same source, so which one applies is never ambiguous. */
 final class ClockSkewCorrections
 {
-    public function record(Incident $incident, EvidenceItem|Entity $source, int $offsetSeconds, CarbonImmutable $from, CarbonImmutable $until, string $rationale, Principal $author): ClockSkewCorrection
+    public function record(Incident $incident, EvidenceItem|Entity $source, int $offsetSeconds, CarbonImmutable $from, CarbonImmutable $until, string $rationale, Principal $author, ?string $agentRunId): ClockSkewCorrection
     {
-        return DB::transaction(function () use ($incident, $source, $offsetSeconds, $from, $until, $rationale, $author): ClockSkewCorrection {
+        return DB::transaction(function () use ($incident, $source, $offsetSeconds, $from, $until, $rationale, $author, $agentRunId): ClockSkewCorrection {
             $this->lock($incident);
             $this->refuseOverlap($incident, $source, $from, $until, null);
 
@@ -31,6 +31,7 @@ final class ClockSkewCorrections
                 'valid_until' => $until,
                 'rationale' => $rationale,
                 'author_id' => $author->id,
+                'agent_run_id' => $agentRunId,
             ]);
         });
     }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
-import { reactive, ref } from 'vue';
+import { router, usePoll } from '@inertiajs/vue3';
+import { reactive, ref, watch } from 'vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -21,7 +21,15 @@ import { subjectLabels } from '@/lib/purges';
 
 defineOptions({ layout: GlobalLayout });
 
-defineProps<{ purges: App.Data.PurgeData[] }>();
+const props = defineProps<{ purges: App.Data.PurgeData[] }>();
+
+// A Purge runs in a queued job, so the list follows it to Complete without a manual reload.
+const poll = usePoll(2000, { only: ['purges'] }, { autoStart: false });
+watch(
+    () => props.purges.some((p) => !p.complete),
+    (running) => (running ? poll.start() : poll.stop()),
+    { immediate: true },
+);
 
 const form = reactive({ subject: '', reason: '', confirm: '' });
 const errors = ref<Record<string, string[]>>({});
@@ -34,7 +42,7 @@ async function purge(): Promise<void> {
     busy.value = true;
     try {
         const started = await api.post<App.Data.PurgeData>('/api/v1/purges', { ...form });
-        toast(started.complete ? `${started.reference} is purged.` : `Purge of ${started.reference} started. It runs in the background.`);
+        toast(started.complete ? `${started.subject_reference} is purged.` : `Purge of ${started.subject_reference} started. It runs in the background.`);
         form.subject = '';
         form.reason = '';
         form.confirm = '';
@@ -61,12 +69,13 @@ async function purge(): Promise<void> {
         <DataTable v-if="purges.length > 0" caption="Purges">
             <template #head>
                 <tr>
-                    <th scope="col">Record</th><th scope="col">Kind</th><th scope="col">Incident</th><th scope="col">Status</th>
+                    <th scope="col">Purge</th><th scope="col">Record</th><th scope="col">Kind</th><th scope="col">Incident</th><th scope="col">Status</th>
                     <th scope="col" class="num">Purged records</th><th scope="col">By</th><th scope="col">Requested (UTC)</th><th scope="col">Reason</th>
                 </tr>
             </template>
             <tr v-for="purge in purges" :key="purge.id">
                 <td class="mono">{{ purge.reference }}</td>
+                <td class="mono">{{ purge.subject_reference }}</td>
                 <td>{{ subjectLabels[purge.subject] }}</td>
                 <td class="mono">{{ purge.incident_reference }}</td>
                 <td>

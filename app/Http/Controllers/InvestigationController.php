@@ -11,7 +11,9 @@ use App\Data\InvestigationPage;
 use App\Data\InvestigationRevisionPage;
 use App\Data\OpenQuestionData;
 use App\Http\Access\RequiresCapability;
+use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
+use App\Http\Requests\AsOfRequest;
 use App\Http\Requests\InvestigationListRequest;
 use App\Http\Requests\LinkInvestigationRequest;
 use App\Http\Requests\OpenInvestigationRequest;
@@ -26,9 +28,11 @@ use App\Investigations\InvestigationRevision;
 use App\Investigations\Investigations;
 use App\Investigations\OpenQuestion;
 use App\Revisions\RevisionContext;
+use Carbon\CarbonImmutable;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 
 /** Investigations (PRD FR-19): a scoped question in an Incident. Each change is a new immutable Revision (ADR 0041); Open Questions are versioned records. */
 final class InvestigationController extends Controller
@@ -49,25 +53,29 @@ final class InvestigationController extends Controller
     }
 
     /**
-     * One Investigation by UUID or reference (`INV-1`).
+     * One Investigation by UUID or reference (`INV-1`). With `as_of` (an instant) it is the Revision in force then, with the Open Question and link counts of that time.
      */
     #[Response(200, 'The Investigation', type: 'InvestigationData')]
     #[Response(403, 'Needs investigation.read on the Incident')]
-    #[Response(404, 'No such Investigation in the Incident')]
+    #[Response(404, 'No such Investigation in the Incident, or it was not recorded yet at as_of')]
     #[RequiresCapability(Capability::InvestigationRead)]
-    public function show(Request $request, string $incident, string $investigation): InvestigationData
+    public function show(AsOfRequest $request, string $incident, string $investigation): InvestigationData
     {
-        return InvestigationPresenter::for($this->principal($request))->current([$this->find($request, $investigation)])[0];
+        $at = $request->asOf();
+
+        return InvestigationPresenter::for($this->principal($request))->current([$this->recordedBy($this->find($request, $investigation), $at)], $at)[0];
     }
 
-    /** Everything a fresh Agent needs to resume, in one read: Incident, Investigation, scope Entities, Open Questions, Agent Runs, linked Assertions with support, and Revision history. Start here. */
+    /** Everything a fresh Agent needs to resume, in one read: Incident, Investigation, scope Entities, Open Questions, Agent Runs, linked Assertions with what supports them and what still needs a Reviewer, Actions, the window's timeline, and Revision history. Start here. With `as_of` (an instant) it is all as it stood then. */
     #[Response(200, 'The Briefing', type: 'BriefingData')]
     #[Response(403, 'Needs investigation.read on the Incident')]
-    #[Response(404, 'No such Investigation in the Incident')]
+    #[Response(404, 'No such Investigation in the Incident, or it was not recorded yet at as_of')]
     #[RequiresCapability(Capability::InvestigationRead)]
-    public function briefing(Request $request, string $incident, string $investigation): BriefingData
+    public function briefing(AsOfRequest $request, string $incident, string $investigation): BriefingData
     {
-        return BriefingBuilder::for($this->principal($request))->build($this->find($request, $investigation));
+        $at = $request->asOf();
+
+        return BriefingBuilder::for($this->principal($request))->build($this->recordedBy($this->find($request, $investigation), $at), $at);
     }
 
     /**
@@ -129,6 +137,21 @@ final class InvestigationController extends Controller
     }
 
     /**
+     * Remove a link (`?kind=` and `?agent_run=` or `?assertion=`, as when linking) so the Briefing stops listing it. The link stays in the audit log
+     * and the target can be linked again. Unlinking what is not linked also answers 204.
+     */
+    #[Response(204, 'Unlinked')]
+    #[Response(403, 'Needs investigation.manage on the Incident')]
+    #[Response(422, 'The target does not exist in this Incident')]
+    #[RequiresCapability(Capability::InvestigationManage)]
+    public function unlink(LinkInvestigationRequest $request, string $incident, string $investigation): HttpResponse
+    {
+        $this->investigations->unlink($this->find($request, $investigation), $request->kind(), $request->target(), RevisionContext::forRequest($request, null));
+
+        return response()->noContent();
+    }
+
+    /**
      * Raise an Open Question: something the Investigation has yet to find out.
      */
     #[Response(201, 'The Open Question', type: 'OpenQuestionData')]
@@ -156,6 +179,16 @@ final class InvestigationController extends Controller
         $settled = $this->investigations->settle($found, $request->status(), $request->answer(), $request->integer('version'), RevisionContext::forRequest($request, null));
 
         return OpenQuestionData::fromQuestion($settled->load('raisedBy'));
+    }
+
+    /** The Investigation itself, 404 when it had not been recorded at `$at`. */
+    private function recordedBy(Investigation $investigation, ?CarbonImmutable $at): Investigation
+    {
+        if ($at !== null && $investigation->revisionAsOf($at) === null) {
+            throw new ApiException(404, 'investigation.not_yet_recorded', 'This Investigation had not been recorded at that time.');
+        }
+
+        return $investigation;
     }
 
     private function find(Request $request, string $investigation): Investigation

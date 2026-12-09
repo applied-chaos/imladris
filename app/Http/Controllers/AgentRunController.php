@@ -87,6 +87,6 @@ final class AgentRunController extends Controller
 
     private function find(Request $request, string $id): AgentRun
     {
-        return AgentRun::visibleTo($this->principal($request))->with(['agent', 'incident'])->findOrFail($id);
+        return AgentRun::visibleTo($this->principal($request))->with(['agent', 'incident'])->whereIdOrReference($id)->firstOrFail();
     }
 }
