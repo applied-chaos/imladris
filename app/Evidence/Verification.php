@@ -82,7 +82,7 @@ final readonly class Verification
             }
 
             DB::transaction(function () use ($item, $digest, $size, $key): void {
-                $object = EvidenceObject::query()->firstOrCreate(['sha256' => $digest], ['size' => $size, 'key' => $key]);
+                $object = EvidenceObject::query()->firstOrCreate(['key' => $key], ['sha256' => $digest, 'size' => $size]);
                 $item->advance([
                     'state' => EvidenceState::Stored,
                     'evidence_object_id' => $object->id,

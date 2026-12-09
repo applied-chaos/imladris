@@ -249,3 +249,19 @@ it('keeps sensitivity, derivation and the access log immutable in the database',
         ->and(fn () => DB::table('evidence_access_log')->where('id', $entry->id)->delete())->toThrow(QueryException::class)
         ->and(fn () => DB::statement('truncate evidence_access_log'))->toThrow(QueryException::class);
 });
+
+it('keeps original and derived bytes under their own prefixes even when the bytes are identical, in either order', function (): void {
+    $store = rangeStore();
+    $incident = Incidents::create();
+    $source = stored($incident, $store, 'source bytes');
+    $derivedFirst = stored($incident, $store, 'same bytes', ['derived_from' => $source->reference]);
+    $originalAfter = stored($incident, $store, 'same bytes');
+    $originalFirst = stored($incident, $store, 'other bytes');
+    $derivedAfter = stored($incident, $store, 'other bytes', ['derived_from' => $source->reference]);
+
+    expect($derivedFirst->object?->key)->toBe('derived/sha256/'.hash('sha256', 'same bytes'))
+        ->and($originalAfter->object?->key)->toBe('originals/sha256/'.hash('sha256', 'same bytes'))
+        ->and($originalFirst->object?->key)->toBe('originals/sha256/'.hash('sha256', 'other bytes'))
+        ->and($derivedAfter->object?->key)->toBe('derived/sha256/'.hash('sha256', 'other bytes'))
+        ->and(stored($incident, $store, 'same bytes')->evidence_object_id)->toBe($originalAfter->evidence_object_id);
+});
