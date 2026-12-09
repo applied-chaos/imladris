@@ -33,6 +33,7 @@ const selected = computed(() => props.workspace.selected);
 const canCreateSub = computed(() => selected.value?.capabilities.includes('incident.create') ?? false);
 const canReadEvidence = computed(() => selected.value?.capabilities.includes('evidence.read') ?? false);
 const canReadInvestigations = computed(() => selected.value?.capabilities.includes('investigation.read') ?? false);
+const canReadReports = computed(() => selected.value?.capabilities.includes('report.read') ?? false);
 const canReadTimeline = computed(() => selected.value?.capabilities.includes('timeline.read') ?? false);
 const canReadFindings = computed(() => selected.value?.capabilities.includes('assertion.read') ?? false);
 const canGrant = computed(() => selected.value?.capabilities.includes('role.grant') ?? false);
@@ -175,6 +176,7 @@ function revoke(): Promise<void> {
                         <Link v-if="canReadFindings" :href="`/incidents/${selected.reference}/findings`">Findings</Link>
                         <Link v-if="canReadFindings" :href="`/incidents/${selected.reference}/review`">Review queue</Link>
                         <Link v-if="canReadInvestigations" :href="`/incidents/${selected.reference}/investigations`">Investigations</Link>
+                        <Link v-if="canReadReports" :href="`/incidents/${selected.reference}/reports`">Reports</Link>
                     </div>
                 </Panel>
 

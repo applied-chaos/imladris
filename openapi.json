@@ -4441,6 +4441,285 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/report": {
+            "get": {
+                "operationId": "report",
+                "summary": "The report as of `as_of` (an instant, default now, never in the future), in JSON (`report`) and Markdown (`markdown`) with the\ndigests a Published Report of it would carry. `report.conclusions` are the accepted Assertions with confidence, review,\nIndependent Support and the Observation and Evidence references behind them; `report.limitations` list unreviewed, disputed\nand stale Assertions (and accepted ones resting on a single source). Only references appear: Observation content and Evidence\nnames are never included, and Restricted Evidence Items are counted, not listed",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "as_of",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The report",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReportView"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "as_of is not a time, or is in the future",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs report.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/reports": {
+            "get": {
+                "operationId": "reports.index",
+                "summary": "The Incident's Published Reports, newest first",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Published Reports",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublishedReportPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs report.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "reports.publish",
+                "summary": "Publish the report as of `as_of` (`publish_report`; body `{as_of?}`, default now): stores its JSON and Markdown with their\ndigests, the as-of time and you as author. Immutable from then on. Publishing the same report again returns the existing one\n(200) and writes nothing; if the Incident changed, the content differs and a new one is stored (201)",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "An identical Published Report already existed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublishedReportData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "as_of is not a time, or is in the future",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "The new Published Report",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublishedReportData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs report.publish on the Incident (a Reviewer)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/reports/{report}": {
+            "get": {
+                "operationId": "reports.get",
+                "summary": "One Published Report as it was stored, by `RPT-n` or id",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Published Report",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublishedReportData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Published Report in this Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs report.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/incidents/{incident}/assertions/{assertion}/reviews": {
             "get": {
                 "operationId": "assertions.reviews",
@@ -9391,6 +9670,116 @@
                 ],
                 "title": "PrincipalKind"
             },
+            "PublishedReportData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "as_of": {
+                        "type": "string"
+                    },
+                    "published_by": {
+                        "type": "string"
+                    },
+                    "published_at": {
+                        "type": "string"
+                    },
+                    "digest": {
+                        "type": "string"
+                    },
+                    "markdown_digest": {
+                        "type": "string"
+                    },
+                    "report": {
+                        "$ref": "#/components/schemas/ReportData"
+                    },
+                    "markdown": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "incident_reference",
+                    "as_of",
+                    "published_by",
+                    "published_at",
+                    "digest",
+                    "markdown_digest",
+                    "report",
+                    "markdown"
+                ],
+                "title": "PublishedReportData"
+            },
+            "PublishedReportPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PublishedReportSummaryData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "PublishedReportPage"
+            },
+            "PublishedReportSummaryData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "as_of": {
+                        "type": "string"
+                    },
+                    "published_by": {
+                        "type": "string"
+                    },
+                    "published_at": {
+                        "type": "string"
+                    },
+                    "digest": {
+                        "type": "string"
+                    },
+                    "conclusions": {
+                        "type": "integer"
+                    },
+                    "limitations": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "as_of",
+                    "published_by",
+                    "published_at",
+                    "digest",
+                    "conclusions",
+                    "limitations"
+                ],
+                "title": "PublishedReportSummaryData"
+            },
             "RaiseQuestionRequest": {
                 "type": "object",
                 "properties": {
@@ -9776,6 +10165,317 @@
                     "uri"
                 ],
                 "title": "RegisterEvidenceUriRequest"
+            },
+            "ReportConclusionData": {
+                "type": "object",
+                "properties": {
+                    "reference": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/AssertionType"
+                    },
+                    "statement": {
+                        "type": "string"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "occurred": {
+                        "$ref": "#/components/schemas/AssertionTimeData"
+                    },
+                    "subject": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AssertionEntityData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "object": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AssertionEntityData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "mitre_techniques": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MitreTechniqueData"
+                        }
+                    },
+                    "confidence": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "review_status": {
+                        "$ref": "#/components/schemas/ReviewStatus"
+                    },
+                    "reviewed_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reviewed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "independent_support": {
+                        "$ref": "#/components/schemas/IndependentSupportData"
+                    },
+                    "observations": {
+                        "type": "object"
+                    },
+                    "evidence": {
+                        "type": "object"
+                    },
+                    "restricted_evidence": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "reference",
+                    "type",
+                    "statement",
+                    "revision",
+                    "occurred",
+                    "subject",
+                    "object",
+                    "mitre_techniques",
+                    "confidence",
+                    "review_status",
+                    "reviewed_by",
+                    "reviewed_at",
+                    "independent_support",
+                    "observations",
+                    "evidence",
+                    "restricted_evidence"
+                ],
+                "title": "ReportConclusionData"
+            },
+            "ReportCountsData": {
+                "type": "object",
+                "properties": {
+                    "accepted": {
+                        "type": "integer"
+                    },
+                    "disputed": {
+                        "type": "integer"
+                    },
+                    "proposed": {
+                        "type": "integer"
+                    },
+                    "refuted": {
+                        "type": "integer"
+                    },
+                    "superseded": {
+                        "type": "integer"
+                    },
+                    "withdrawn": {
+                        "type": "integer"
+                    },
+                    "stale": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "accepted",
+                    "disputed",
+                    "proposed",
+                    "refuted",
+                    "superseded",
+                    "withdrawn",
+                    "stale"
+                ],
+                "title": "ReportCountsData"
+            },
+            "ReportData": {
+                "type": "object",
+                "properties": {
+                    "incident": {
+                        "$ref": "#/components/schemas/ReportIncidentData"
+                    },
+                    "as_of": {
+                        "type": "string"
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/ReportCountsData"
+                    },
+                    "conclusions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportConclusionData"
+                        }
+                    },
+                    "vulnerabilities": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportVulnerabilityData"
+                        }
+                    },
+                    "limitations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportLimitationData"
+                        }
+                    }
+                },
+                "required": [
+                    "incident",
+                    "as_of",
+                    "counts",
+                    "conclusions",
+                    "vulnerabilities",
+                    "limitations"
+                ],
+                "title": "ReportData"
+            },
+            "ReportIncidentData": {
+                "type": "object",
+                "properties": {
+                    "reference": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "reference",
+                    "title"
+                ],
+                "title": "ReportIncidentData"
+            },
+            "ReportLimitationData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/ReportLimitationKind"
+                    },
+                    "assertion": {
+                        "type": "string"
+                    },
+                    "statement": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "assertion",
+                    "statement",
+                    "detail"
+                ],
+                "title": "ReportLimitationData"
+            },
+            "ReportLimitationKind": {
+                "type": "string",
+                "description": "Why a reader should hold an Assertion loosely: no Reviewer has judged it, a Reviewer disputed it, support changed since, or high confidence rests on one source.\n",
+                "enum": [
+                    "unreviewed",
+                    "disputed",
+                    "stale",
+                    "single_source"
+                ],
+                "title": "ReportLimitationKind"
+            },
+            "ReportRequest": {
+                "type": "object",
+                "description": "The `as_of` of a report (query string to read one, body to publish one); omitted means now.",
+                "properties": {
+                    "as_of": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "title": "ReportRequest"
+            },
+            "ReportView": {
+                "type": "object",
+                "properties": {
+                    "report": {
+                        "$ref": "#/components/schemas/ReportData"
+                    },
+                    "markdown": {
+                        "type": "string"
+                    },
+                    "digest": {
+                        "type": "string"
+                    },
+                    "markdown_digest": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "report",
+                    "markdown",
+                    "digest",
+                    "markdown_digest"
+                ],
+                "title": "ReportView"
+            },
+            "ReportVulnerabilityData": {
+                "type": "object",
+                "properties": {
+                    "instance": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "readings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportVulnerabilityReadingData"
+                        }
+                    }
+                },
+                "required": [
+                    "instance",
+                    "name",
+                    "readings"
+                ],
+                "title": "ReportVulnerabilityData"
+            },
+            "ReportVulnerabilityReadingData": {
+                "type": "object",
+                "properties": {
+                    "dimension": {
+                        "$ref": "#/components/schemas/VulnerabilityDimension"
+                    },
+                    "value": {
+                        "$ref": "#/components/schemas/StateValue"
+                    },
+                    "assertion": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "dimension",
+                    "value",
+                    "assertion"
+                ],
+                "title": "ReportVulnerabilityReadingData"
             },
             "RetractObservationRequest": {
                 "type": "object",

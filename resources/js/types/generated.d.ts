@@ -666,6 +666,103 @@ is_admin: boolean,
 kind: App.Models.PrincipalKind,
 avatar_url: string | null,
 };
+export type PublishedReportData = {
+id: string,
+reference: string,
+incident_reference: string,
+as_of: string,
+published_by: string,
+published_at: string,
+digest: string,
+markdown_digest: string,
+report: App.Data.ReportData,
+markdown: string,
+};
+export type PublishedReportPage = {
+data: App.Data.PublishedReportSummaryData[],
+next_cursor: string | null,
+};
+export type PublishedReportPageData = {
+incident: App.Data.IncidentData,
+report: App.Data.PublishedReportData,
+};
+export type PublishedReportSummaryData = {
+id: string,
+reference: string,
+as_of: string,
+published_by: string,
+published_at: string,
+digest: string,
+conclusions: number,
+limitations: number,
+};
+export type ReportConclusionData = {
+reference: string,
+type: App.Assertions.AssertionType,
+statement: string,
+revision: number,
+occurred: App.Data.AssertionTimeData,
+subject: App.Data.AssertionEntityData | null,
+object: App.Data.AssertionEntityData | null,
+mitre_techniques: App.Data.MitreTechniqueData[],
+confidence: App.Assertions.Confidence | null,
+review_status: App.Reviews.ReviewStatus,
+reviewed_by: string | null,
+reviewed_at: string | null,
+independent_support: App.Data.IndependentSupportData,
+observations: string[],
+evidence: string[],
+restricted_evidence: number,
+};
+export type ReportCountsData = {
+accepted: number,
+disputed: number,
+proposed: number,
+refuted: number,
+superseded: number,
+withdrawn: number,
+stale: number,
+};
+export type ReportData = {
+incident: App.Data.ReportIncidentData,
+as_of: string,
+counts: App.Data.ReportCountsData,
+conclusions: App.Data.ReportConclusionData[],
+vulnerabilities: App.Data.ReportVulnerabilityData[],
+limitations: App.Data.ReportLimitationData[],
+};
+export type ReportIncidentData = {
+reference: string,
+title: string,
+};
+export type ReportLimitationData = {
+kind: App.Reports.ReportLimitationKind,
+assertion: string,
+statement: string,
+detail: string,
+};
+export type ReportPageData = {
+incident: App.Data.IncidentData,
+view: App.Data.ReportView,
+as_of: string | null,
+published: App.Data.PublishedReportSummaryData[],
+};
+export type ReportView = {
+report: App.Data.ReportData,
+markdown: string,
+digest: string,
+markdown_digest: string,
+};
+export type ReportVulnerabilityData = {
+instance: string,
+name: string,
+readings: App.Data.ReportVulnerabilityReadingData[],
+};
+export type ReportVulnerabilityReadingData = {
+dimension: App.Vulnerabilities.VulnerabilityDimension,
+value: App.Estate.StateValue,
+assertion: string,
+};
 export type RetractionData = {
 id: string,
 observation_id: string,
@@ -991,7 +1088,10 @@ export type ObservationKind = 'ocsf' | 'other';
 export type SubmitStatus = 'created' | 'duplicate' | 'error';
 }
 namespace References {
-export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'VUL' | 'VIN';
+export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN';
+}
+namespace Reports {
+export type ReportLimitationKind = 'unreviewed' | 'disputed' | 'stale' | 'single_source';
 }
 namespace Reviews {
 export type Disposition = 'proposed' | 'accepted' | 'disputed' | 'refuted' | 'superseded' | 'withdrawn';
