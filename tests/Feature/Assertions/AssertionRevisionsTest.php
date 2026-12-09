@@ -241,3 +241,22 @@ it('lets an Agent revise an Investigator\'s Assertion and records the Run, but n
     expect($revised->json('revision.agent_run_id'))->toBe($run->id)->and($revised->json('revision.recorded_by'))->toBe($agent->username);
     $asAgent->idempotent('w1')->post(Asserted::path($incident, "/{$reference}/withdraw"), ['based_on' => Json::string($revised, 'revision.id')])->assertForbidden()->assertJsonPath('code', 'assertion.not_proposer');
 });
+
+it('filters a list as of a time by the type and withdrawn state of the Revision in force then', function (): void {
+    Date::setTestNow('2026-12-10 09:00:00');
+    [$incident, $investigator, $api] = investigation();
+    $created = propose($api, $incident, $investigator);
+    $reference = Json::string($created, 'reference');
+    travel(2)->hours();
+    $api = Api::as($investigator);
+    $revised = $api->patch(Asserted::path($incident, "/{$reference}"), [
+        'based_on' => Json::string($created, 'revision.id'), 'type' => 'other', 'statement' => 'Something else', 'subject' => ['id' => $created->json('revision.subject.reference')], 'details' => ['label' => 'Unclear'],
+    ])->assertOk();
+    $api->post(Asserted::path($incident, "/{$reference}/withdraw"), ['based_on' => Json::string($revised, 'revision.id'), 'reason' => 'Mistaken'])->assertOk();
+
+    $listed = static fn (string $query): array => Json::column($api->get(Asserted::path($incident, "?as_of=2026-12-10T10:00:00Z&{$query}"))->assertOk(), 'reference', 'data');
+    expect($listed('type=execution'))->toBe([$reference])
+        ->and($listed('type=other'))->toBe([])
+        ->and($listed('withdrawn=0'))->toBe([$reference])
+        ->and($listed('withdrawn=1'))->toBe([]);
+});

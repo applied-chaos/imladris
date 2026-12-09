@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Assertions\Assertion;
+use App\Assertions\AssertionListing;
 use App\Assertions\AssertionParser;
 use App\Assertions\AssertionPresenter;
 use App\Assertions\AssertionRevision;
 use App\Assertions\Assertions;
-use App\Assertions\AssertionType;
 use App\Data\AssertionData;
 use App\Data\AssertionPage;
 use App\Data\AssertionRevisionPage;
@@ -18,15 +18,13 @@ use App\Http\Access\RequiresCapability;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
 use App\Http\RequestInput;
+use App\Http\Requests\AssertionListRequest;
 use App\Incidents\Capability;
 use App\Reviews\Disposition;
-use App\Reviews\ReviewStates;
-use App\Reviews\ReviewStatus;
 use App\Revisions\RevisionContext;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * Assertions of one Incident (ADR 0041, 0043, 0045): typed claims, each Revision fixed, supported or contradicted by named
@@ -37,28 +35,17 @@ final class AssertionController extends Controller
     public function __construct(private readonly AssertionParser $parser, private readonly Assertions $assertions) {}
 
     /**
-     * The Incident's Assertions, by reference. `type` keeps one type (by its current type), `withdrawn` one state, `disposition` and `review_status` keep those derived from Reviews. With `as_of`
-     * (an instant) each is shown as recorded then and those not yet recorded are left out.
+     * The Incident's Assertions, by reference. `type` keeps one type, `withdrawn` one state, `disposition` and `review_status` keep those
+     * derived from Reviews. With `as_of` (an instant) each is shown, and filtered, as recorded then; those not yet recorded are left out.
      */
     #[Response(200, 'A page of Assertions', type: 'AssertionPage')]
     #[Response(403, 'Needs assertion.read on the Incident')]
     #[RequiresCapability(Capability::AssertionRead)]
-    public function index(Request $request, string $incident): AssertionPage
+    public function index(AssertionListRequest $request, string $incident): AssertionPage
     {
-        $request->validate(['type' => ['sometimes', Rule::enum(AssertionType::class)], 'withdrawn' => ['sometimes', 'boolean'], 'as_of' => ['sometimes', 'date'], 'disposition' => ['sometimes', Rule::enum(Disposition::class)], 'review_status' => ['sometimes', Rule::enum(ReviewStatus::class)]]);
-        $asOf = RequestInput::asOf($request);
-        $on = $this->incident($request);
-        $query = Assertion::query()->with('incident')->where('incident_id', $on->id);
-        if ($request->filled('disposition') || $request->filled('review_status')) {
-            $disposition = $request->filled('disposition') ? Disposition::from($request->string('disposition')->toString()) : null;
-            $status = $request->filled('review_status') ? ReviewStatus::from($request->string('review_status')->toString()) : null;
-            $query->whereIn('id', (new ReviewStates)->assertionIds($on, $disposition, $status, $asOf));
-        }
-        $request->filled('type') && $query->where('type', $request->string('type')->toString());
-        $request->has('withdrawn') && $query->where('withdrawn', $request->boolean('withdrawn'));
-        $asOf === null || $query->where('created_at', '<=', $asOf);
-
-        $page = CursorPage::of($query->orderBy('reference_number'), $request, static fn (Assertion $a): Assertion => $a);
+        $asOf = $request->asOf();
+        $query = AssertionListing::query($this->incident($request), $request->type(), $request->withdrawn(), $request->disposition(), $request->reviewStatus(), $asOf);
+        $page = CursorPage::of($query, $request, static fn (Assertion $a): Assertion => $a);
 
         return new AssertionPage(AssertionPresenter::for($this->principal($request))->assertions($page['data'], $asOf), $page['next_cursor']);
     }
