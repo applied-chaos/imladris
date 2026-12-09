@@ -35,6 +35,17 @@ final readonly class EvidenceVisibility
         return $this->originals ? $query : $query->whereNotNull('derived_from_evidence_item_id');
     }
 
+    /** Whether original (not only Derived) Evidence is visible, which is what `scope` keys on. */
+    public function seesOriginals(): bool
+    {
+        return $this->originals;
+    }
+
+    public function readsRestricted(): bool
+    {
+        return $this->restricted;
+    }
+
     public function canSee(EvidenceItem $item): bool
     {
         return $this->originals || $item->isDerived();

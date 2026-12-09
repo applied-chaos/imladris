@@ -4828,6 +4828,243 @@
                 }
             }
         },
+        "/v1/search": {
+            "get": {
+                "operationId": "search",
+                "summary": "Find records by what they say or what they are called, best match first, in pages (`limit` 1 to 200, default 50, and `cursor`).\n`q` is a display reference or UUID (`OBS-12`, any case: that exact record, every kind, ignoring all filters but `incident` and\n`kind`) or words: PostgreSQL full-text over Observation summaries and fields, Assertion statements, Evidence paths and Entity\nnames, where `\"a phrase\"`, `or` and `-excluded` work and a token is matched whole (an IP address, a hash, a host name).\n`namespace` with `identifier` (and `at`, default now) finds the Entity that held that identifier then, following merges, and\nthe Observations, Assertions and Actions about it. Filters: `incident` (INC-1), `entity` (ENT-1, counting Entities merged into\nit), `kind`, `type` (an OCSF class name, an Assertion type or an Action purpose), `from` and `to` (records whose interval overlaps\nthe window; Observation times are skew-corrected), and for Assertions `confidence`, `disposition` and `review_status`. A filter a\nkind cannot honour leaves that kind out. At least one of `q`, `identifier`, `incident`, `entity`, `type`, `from`, `to`,\n`confidence`, `disposition` or `review_status` is needed. Only what you may read is returned: an Observation that cites\nRestricted Evidence you may not read never matches words and shows `content_withheld` when found by reference; there is no total",
+                "tags": [
+                    "Search"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 200
+                        }
+                    },
+                    {
+                        "name": "namespace",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/IdentifierNamespace"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "identifier",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "at",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/SearchKind"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "incident",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 64
+                        }
+                    },
+                    {
+                        "name": "entity",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 64
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "confidence",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/Confidence"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "disposition",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/Disposition"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "review_status",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/ReviewStatus"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 200
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of results",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SearchPage"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Nothing to search for (`search.empty`), or an invalid filter",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs a Role on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/incidents/{incident}/timeline": {
             "get": {
                 "operationId": "timeline",
@@ -9257,6 +9494,172 @@
                     "idle"
                 ],
                 "title": "RunClosure"
+            },
+            "SearchHitData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/SearchKind"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "incident_reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "content_withheld": {
+                        "type": "boolean"
+                    },
+                    "matched": {
+                        "$ref": "#/components/schemas/SearchMatch"
+                    },
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "type_label": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "time": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TimelineTimeData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "confidence": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "disposition": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Disposition"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "review_status": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ReviewStatus"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "status": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ActionStatus"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "retracted": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "id",
+                    "reference",
+                    "incident_reference",
+                    "title",
+                    "content_withheld",
+                    "matched",
+                    "type",
+                    "type_label",
+                    "time",
+                    "confidence",
+                    "disposition",
+                    "review_status",
+                    "status",
+                    "retracted"
+                ],
+                "title": "SearchHitData"
+            },
+            "SearchKind": {
+                "type": "string",
+                "description": "What a search result is. Add a case when a new record type becomes searchable (#140's Vulnerability), then give it an arm in `searchedBy` and a reader in `Search`.\n",
+                "enum": [
+                    "incident",
+                    "evidence",
+                    "observation",
+                    "assertion",
+                    "action",
+                    "entity",
+                    "investigation"
+                ],
+                "title": "SearchKind"
+            },
+            "SearchMatch": {
+                "type": "string",
+                "description": "Why a result is in the list: its display reference or UUID was typed, an Entity Identifier named it, the text matched, or only the filters did.\n",
+                "enum": [
+                    "reference",
+                    "identifier",
+                    "text",
+                    "filter"
+                ],
+                "title": "SearchMatch"
+            },
+            "SearchPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SearchHitData"
+                        }
+                    },
+                    "truncated": {
+                        "type": "boolean"
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "truncated",
+                    "next_cursor"
+                ],
+                "title": "SearchPage"
             },
             "Sensitivity": {
                 "type": "string",
