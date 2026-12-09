@@ -25,7 +25,7 @@ def export(
         typer.Option("--out", help="Write the JSON here instead of printing it"),
     ] = None,
 ) -> None:
-    """Export an Incident's audit history as JSON: its own rows and everything it owns, oldest first."""
+    """Export an Incident's audit history (its rows and what it owns) as JSON, oldest first."""
     entries = all_rows(state(ctx).api, f"/incidents/{incident}/audit-export")
     text = json.dumps(entries, indent=2)
     if out is None:

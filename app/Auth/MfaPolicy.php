@@ -19,7 +19,9 @@ final readonly class MfaPolicy
 
     public static function fromConfig(): self
     {
-        return new self(array_values(config()->array('oidc.required_amr')), array_values(config()->array('oidc.required_acr')));
+        $strings = static fn (string $key): array => array_values(array_filter(config()->array($key), is_string(...)));
+
+        return new self($strings('oidc.required_amr'), $strings('oidc.required_acr'));
     }
 
     /** @throws MfaRequired */

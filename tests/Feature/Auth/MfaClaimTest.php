@@ -22,7 +22,7 @@ it('signs in without checking anything while no claim is required', function ():
 
 it('admits a sign-in whose ID token carries a required amr or acr value', function (array $required, ?array $amr, ?string $acr): void {
     config(['oidc.required_amr' => $required['amr'] ?? [], 'oidc.required_acr' => $required['acr'] ?? []]);
-    FakeIdentityProvider::install(amr: $amr, acr: $acr);
+    FakeIdentityProvider::install(amr: $amr === null ? null : array_values(array_filter($amr, is_string(...))), acr: $acr);
 
     FakeGithub::signIn('oidc')->assertRedirect('/');
 
@@ -35,7 +35,7 @@ it('admits a sign-in whose ID token carries a required amr or acr value', functi
 
 it('refuses a sign-in that lacks the required claim, says why and writes nothing', function (array $required, ?array $amr, ?string $acr, string $why): void {
     config(['oidc.required_amr' => $required['amr'] ?? [], 'oidc.required_acr' => $required['acr'] ?? []]);
-    FakeIdentityProvider::install(amr: $amr, acr: $acr);
+    FakeIdentityProvider::install(amr: $amr === null ? null : array_values(array_filter($amr, is_string(...))), acr: $acr);
 
     FakeGithub::signIn('oidc')->assertForbidden()->assertSee('second factor')->assertSee($why);
 

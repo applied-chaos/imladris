@@ -6,6 +6,7 @@ use App\Evidence\EvidenceAccessEntry;
 use App\Incidents\IncidentOwnership;
 use App\Incidents\Role;
 use App\Models\Principal;
+use App\Support\Scalar;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\Api;
@@ -34,9 +35,9 @@ it('exports the audit history of an Incident and what it owns, in order, and not
 
     $rows = Json::rows(Api::as($admin)->get(exportUri($incident->reference))->assertOk(), 'data');
 
-    $touched = array_unique(array_map(static fn (array $row): string => "{$row['entity_type']}:{$row['entity_id']}", $rows));
+    $touched = array_values(array_unique(array_map(static fn (array $row): string => Scalar::string($row['entity_type']).':'.Scalar::string($row['entity_id']), $rows)));
     sort($touched);
-    $expected = ["incidents:{$incident->id}", "role_grants:{$grant->id}", "evidence_items:{$item->id}", 'evidence_access_log:'.EvidenceAccessEntry::query()->value('id')];
+    $expected = ["incidents:{$incident->id}", "role_grants:{$grant->id}", "evidence_items:{$item->id}", 'evidence_access_log:'.Scalar::string(EvidenceAccessEntry::query()->value('id'))];
     sort($expected);
     $sequences = array_column($rows, 'sequence');
     $sorted = $sequences;
@@ -49,7 +50,7 @@ it('exports the audit history of an Incident and what it owns, in order, and not
         ->and($rows[0]['after'])->toBeArray()->toHaveKey('title', 'Phishing')
         ->and($rows[0]['occurred_at'])->toBeString();
     $grantActions = array_column(array_filter($rows, static fn (array $row): bool => $row['entity_id'] === $grant->id), 'action');
-    expect(array_values($grantActions))->toBe(['created', 'deleted']);
+    expect($grantActions)->toBe(['created', 'deleted']);
 });
 
 it('shows system actions with no author', function (): void {
@@ -102,8 +103,8 @@ it('answers 404 to an Administrator for an Incident that does not exist', functi
 
 it('knows every table that holds an incident_id, so an owned table is never left out of the export', function (): void {
     $exempt = ['agent_runs'];
-    $columns = DB::select("select table_name from information_schema.columns where table_schema = current_schema() and column_name = 'incident_id'");
-    $holders = array_map(static fn (object $row): string => (string) $row->table_name, $columns);
+    $holders = DB::table('information_schema.columns')->whereRaw('table_schema = current_schema()')->where('column_name', 'incident_id')->pluck('table_name')
+        ->map(static fn (mixed $name): string => Scalar::string($name))->all();
 
     $registered = array_map(static fn ($owned): string => $owned->table, IncidentOwnership::tables());
 

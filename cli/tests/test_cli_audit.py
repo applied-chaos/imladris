@@ -17,7 +17,13 @@ ENTRY: dict[str, Any] = {
     "before": None,
     "after": {"title": "Phishing wave"},
 }
-LATER: dict[str, Any] = {**ENTRY, "sequence": 2, "author_id": None, "author": None, "action": "exported"}
+LATER: dict[str, Any] = {
+    **ENTRY,
+    "sequence": 2,
+    "author_id": None,
+    "author": None,
+    "action": "exported",
+}
 
 
 class AuditServer(Server):
