@@ -12,7 +12,7 @@ export type AgentScope = 'agent:read' | 'agent:write';
 export type RunClosure = 'explicit' | 'idle';
 }
 namespace Assertions {
-export type AssertionRefusal = 'assertion.withdrawn' | 'assertion.not_proposer' | 'assertion.link_cycle' | 'assertion.unsupported' | 'assertion.agent_cannot_review';
+export type AssertionRefusal = 'assertion.withdrawn' | 'assertion.not_proposer' | 'assertion.not_author' | 'assertion.link_cycle' | 'assertion.unsupported' | 'assertion.agent_cannot_review';
 export type AssertionType = 'initial_access' | 'execution' | 'persistence' | 'privilege_escalation' | 'credential_access' | 'lateral_movement' | 'discovery' | 'collection' | 'exfiltration' | 'command_and_control' | 'impact' | 'attribution' | 'entity_state' | 'vulnerability_state' | 'other';
 export type AssessmentMethod = 'analyst' | 'model' | 'heuristic';
 export type Confidence = 'unknown' | 'low' | 'medium' | 'high';
@@ -168,6 +168,7 @@ is_current: boolean,
 revision: App.Data.AssertionRevisionData,
 assessment: App.Data.AssessmentData | null,
 assessments: App.Data.AssessmentData[],
+current_assessments: App.Data.AssessmentData[],
 disposition: App.Reviews.Disposition,
 review_status: App.Reviews.ReviewStatus,
 review: App.Data.ReviewData | null,
