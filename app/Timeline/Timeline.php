@@ -33,6 +33,7 @@ use App\Observations\ObservationVisibility;
 use App\Ocsf\Vendor;
 use App\Reviews\SupportChain;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -181,7 +182,18 @@ final class Timeline
         $filter->asOf === null || $query->where('created_at', '<=', $filter->asOf);
         $heads = $query->get();
         $shown = AssertionPresenter::for($this->viewer)->assertions($heads->take(self::CAP), $filter->asOf);
-        $shown = array_values(array_filter($shown, static fn (AssertionData $a): bool => $entity === null || self::about($a, $entity->id)));
+        if ($entity !== null) {
+            $means = Entity::query()->where('merged_into', $entity->id)->pluck('id')->push($entity->id)->all();
+            $instances = [];
+            foreach ($shown as $a) {
+                foreach ([$a->revision->subject, $a->revision->object] as $ref) {
+                    $ref?->kind === SubjectKind::VulnerabilityInstance && $instances[] = $ref->id;
+                }
+            }
+            /** @var array<string, string> $onEntity */
+            $onEntity = DB::table('vulnerability_instances')->whereIn('id', $instances)->pluck('entity_id', 'id')->all();
+            $shown = array_values(array_filter($shown, static fn (AssertionData $a): bool => self::about($a, $means, $onEntity)));
+        }
         $evidence = $this->assertionEvidence($shown);
 
         $items = array_map(static function (AssertionData $a) use ($evidence): TimelineItemData {
@@ -257,9 +269,22 @@ final class Timeline
         return [$items, $found->count() > self::CAP];
     }
 
-    private static function about(AssertionData $a, string $entityId): bool
+    /**
+     * Whether the subject or object is one of `$means`, directly or as the Entity a Vulnerability Instance is on.
+     *
+     * @param  list<string>  $means
+     * @param  array<string, string>  $onEntity  Entity id by Vulnerability Instance id
+     */
+    private static function about(AssertionData $a, array $means, array $onEntity): bool
     {
-        return $a->revision->subject?->id === $entityId || $a->revision->object?->id === $entityId;
+        foreach ([$a->revision->subject, $a->revision->object] as $ref) {
+            $id = $ref === null ? null : ($ref->kind === SubjectKind::VulnerabilityInstance ? ($onEntity[$ref->id] ?? null) : $ref->id);
+            if ($id !== null && in_array($id, $means, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

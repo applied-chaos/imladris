@@ -234,3 +234,16 @@ it('pages with a cursor that never skips or repeats an item, and refuses a bad c
     expect($seen)->toBe($expected);
     $api->get(Timelined::path($incident, ['cursor' => 'garbage']))->assertUnprocessable()->assertJsonPath('code', 'cursor.invalid');
 });
+
+it('counts an Assertion about a Vulnerability Instance as about the Entity the Instance is on', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $host = Asserted::host($investigator);
+    $instance = Tests\Support\Vulnerable::instance($incident, $api, Tests\Support\Vulnerable::register($api), $host);
+    [$reference] = Tests\Support\Vulnerable::propose($incident, $api, $instance, 'exposure', 'exposed');
+
+    $listed = $api->get(Timelined::path($incident, ['entity' => $host->reference]))->assertOk();
+
+    expect([...Timelined::references($listed), ...Timelined::references($listed, 'unknown')])->toContain($reference);
+});
