@@ -12,7 +12,7 @@ Laravel (PHP 8.5) server on PostgreSQL with an Inertia + Vue web UI (ADR 0012, A
 
 ## Product Purpose
 
-Being redesigned from scratch as an OCSF-native security product. Only the platform shell (sign-in, accounts, allowlist, web app, JSON API, CLI) exists today.
+An agent-native, collaborative platform for humans and AI agents to reconstruct security incidents from historical evidence: immutable evidence, revisable and reviewed knowledge, timelines and reports as projections. Not a SIEM. The full requirements, with the ADRs that settled them, are in [docs/prd.md](docs/prd.md); vocabulary is in [GLOSSARY.md](GLOSSARY.md).
 
 ## Brand Commitments
 

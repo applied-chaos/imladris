@@ -4,7 +4,7 @@ Status: accepted
 Date: 2026-12-09
 
 ## Context
-The PRD (`prd-concept-draft.md` §5) requires that knowledge can be revised without losing history, that support and contradiction links point at the exact version they were made against, and that we can answer "what did we believe at time T". The existing `Record` base keeps one mutable row and writes before/after snapshots to `audit_log`; it cannot answer as-of queries, and a link to a Record follows it as it changes.
+The PRD (`docs/prd.md` §5) requires that knowledge can be revised without losing history, that support and contradiction links point at the exact version they were made against, and that we can answer "what did we believe at time T". The existing `Record` base keeps one mutable row and writes before/after snapshots to `audit_log`; it cannot answer as-of queries, and a link to a Record follows it as it changes.
 
 Alternatives: extend `Record` with a history table (temporal-table style), or event-source knowledge and project state. History tables still let links drift with the live row. Event sourcing needs projections and replay that the PRD does not otherwise need.
 
