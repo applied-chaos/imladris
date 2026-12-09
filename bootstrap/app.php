@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Assertions\AssertionRefused;
 use App\Data\EntityClashData;
 use App\Entities\IdentifierClash;
 use App\Entities\MergeRefused;
@@ -54,7 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
-        $exceptions->dontReport([StaleRecord::class, StaleRevision::class, IdentifierClash::class, MergeRefused::class]);
+        $exceptions->dontReport([StaleRecord::class, StaleRevision::class, IdentifierClash::class, MergeRefused::class, AssertionRefused::class]);
         $exceptions->render(static fn (Throwable $e, Request $request) => app(ApiErrors::class)($e, $request));
         $exceptions->render(static fn (StaleRecord $stale) => app(StaleResponse::class)($stale));
         $exceptions->render(static fn (StaleRevision $stale) => app(StaleResponse::class)->revision($stale));

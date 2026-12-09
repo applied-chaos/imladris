@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AgentRunController;
 use App\Http\Controllers\AllowlistController;
+use App\Http\Controllers\AssertionController;
 use App\Http\Controllers\AuditExportController;
 use App\Http\Controllers\EntityController;
 use App\Http\Controllers\EvidenceController;
@@ -84,4 +85,12 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::post('/incidents/{incident}/observations/bulk', [ObservationController::class, 'bulk'])->name('api.observations.bulk');
     Route::get('/incidents/{incident}/observations/{observation}', [ObservationController::class, 'show'])->name('api.observations.show');
     Route::post('/incidents/{incident}/evidence/{evidence}/complete', [EvidenceController::class, 'complete'])->name('api.evidence.complete');
+
+    Route::get('/incidents/{incident}/assertions', [AssertionController::class, 'index'])->name('api.assertions.index');
+    Route::post('/incidents/{incident}/assertions', [AssertionController::class, 'store'])->name('api.assertions.store');
+    Route::get('/incidents/{incident}/assertions/{assertion}', [AssertionController::class, 'show'])->name('api.assertions.show');
+    Route::patch('/incidents/{incident}/assertions/{assertion}', [AssertionController::class, 'update'])->name('api.assertions.update');
+    Route::get('/incidents/{incident}/assertions/{assertion}/revisions', [AssertionController::class, 'revisions'])->name('api.assertions.revisions');
+    Route::post('/incidents/{incident}/assertions/{assertion}/withdraw', [AssertionController::class, 'withdraw'])->name('api.assertions.withdraw');
+    Route::post('/incidents/{incident}/assertions/{assertion}/assessments', [AssertionController::class, 'assess'])->name('api.assertions.assess');
 });

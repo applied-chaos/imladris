@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Assertions\Assertion;
+use App\Assertions\AssertionPresenter;
 use App\Auth\Allowlist\AllowlistEntry;
 use App\Data\EntityData;
 use App\Data\RoleGrantData;
 use App\Data\StaleAllowlistEntry;
+use App\Data\StaleAssertion;
 use App\Data\StaleEntity;
 use App\Data\StaleRoleGrant;
 use App\Entities\Entity;
 use App\Http\Controllers\AllowlistController;
 use App\Incidents\RoleGrant;
+use App\Models\Principal;
 use App\Records\StaleRecord;
 use App\Revisions\StaleRevision;
 use Illuminate\Http\JsonResponse;
@@ -38,7 +42,16 @@ final class StaleResponse
 
         return match (true) {
             $current instanceof Entity => response()->json(new StaleEntity($stale->getMessage(), EntityData::fromEntity($current->load('current.author'))), 409),
+            $current instanceof Assertion => response()->json(new StaleAssertion($stale->getMessage(), AssertionPresenter::for(self::viewer())->assertions([$current->load('incident')])[0]), 409),
             default => null,
         };
+    }
+
+    private static function viewer(): Principal
+    {
+        $viewer = request()->user();
+        assert($viewer instanceof Principal);
+
+        return $viewer;
     }
 }

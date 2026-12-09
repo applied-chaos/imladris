@@ -7,6 +7,15 @@ namespace Agents {
 export type AgentScope = 'agent:read' | 'agent:write';
 export type RunClosure = 'explicit' | 'idle';
 }
+namespace Assertions {
+export type AssertionRefusal = 'assertion.withdrawn' | 'assertion.not_proposer' | 'assertion.link_cycle' | 'assertion.unsupported';
+export type AssertionType = 'initial_access' | 'execution' | 'persistence' | 'privilege_escalation' | 'credential_access' | 'lateral_movement' | 'discovery' | 'collection' | 'exfiltration' | 'command_and_control' | 'impact' | 'attribution' | 'other';
+export type AssessmentMethod = 'analyst' | 'model' | 'heuristic';
+export type Confidence = 'unknown' | 'low' | 'medium' | 'high';
+export type LinkRelation = 'supports' | 'contradicts';
+export type LinkTargetKind = 'observation' | 'assertion';
+export type SubjectKind = 'entity';
+}
 namespace Auth {
 namespace Allowlist {
 export type AllowlistKind = 'email' | 'username';
@@ -86,6 +95,82 @@ source: App.Auth.Allowlist.AllowlistSource,
 version: number | null,
 added_by: string | null,
 added_at: string | null,
+};
+export type AssertionData = {
+id: string,
+reference: string,
+incident_id: string,
+incident_reference: string,
+proposed_by: string,
+hypothesis: boolean,
+is_current: boolean,
+revision: App.Data.AssertionRevisionData,
+assessment: App.Data.AssessmentData | null,
+assessments: App.Data.AssessmentData[],
+created_at: string,
+};
+export type AssertionEntityData = {
+kind: App.Assertions.SubjectKind,
+id: string,
+reference: string,
+name: string,
+};
+export type AssertionLinkData = {
+relation: App.Assertions.LinkRelation,
+kind: App.Assertions.LinkTargetKind,
+target_id: string,
+target_reference: string,
+revision_id: string | null,
+revision_number: number | null,
+target_is_current: boolean | null,
+target_type: App.Assertions.AssertionType | null,
+summary: string | null,
+content_withheld: boolean,
+};
+export type AssertionPage = {
+data: App.Data.AssertionData[],
+next_cursor: string | null,
+};
+export type AssertionRevisionData = {
+id: string,
+number: number,
+recorded_at: string,
+recorded_by: string,
+agent_run_id: string | null,
+reason: string | null,
+type: App.Assertions.AssertionType,
+type_schema_version: number,
+statement: string,
+details: Record<string, any> | null,
+subject: App.Data.AssertionEntityData | null,
+object: App.Data.AssertionEntityData | null,
+occurred: App.Data.AssertionTimeData,
+mitre_techniques: App.Data.MitreTechniqueData[],
+withdrawn: boolean,
+links: App.Data.AssertionLinkData[],
+};
+export type AssertionRevisionPage = {
+data: App.Data.AssertionRevisionData[],
+next_cursor: string | null,
+};
+export type AssertionTimeData = {
+earliest: string | null,
+latest: string | null,
+};
+export type AssessmentData = {
+id: string,
+revision_id: string,
+revision_number: number,
+confidence: App.Assertions.Confidence,
+rationale: string,
+method: App.Assertions.AssessmentMethod,
+assessed_by: string,
+agent_run_id: string | null,
+recorded_at: string,
+};
+export type AssessmentResult = {
+assessment: App.Data.AssessmentData,
+assertion: App.Data.AssertionData,
 };
 export type AuditEntryData = {
 sequence: number,
@@ -257,6 +342,10 @@ export type IssuedAgentToken = {
 token: string,
 details: App.Data.AgentTokenData,
 };
+export type MitreTechniqueData = {
+id: string,
+name: string | null,
+};
 export type ObservationCitationData = {
 evidence_item_id: string,
 evidence_reference: string,
@@ -355,6 +444,11 @@ created: App.Data.EntityData,
 export type StaleAllowlistEntry = {
 message: string,
 current: App.Data.AllowlistEntryData,
+code: string,
+};
+export type StaleAssertion = {
+message: string,
+current: App.Data.AssertionData,
 code: string,
 };
 export type StaleEntity = {

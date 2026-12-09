@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "credential_access details, version 1",
+  "type": "object",
+  "properties": {
+    "method": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "accounts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "maxItems": 100
+    }
+  },
+  "additionalProperties": false
+}

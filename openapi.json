@@ -756,6 +756,435 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/assertions": {
+            "get": {
+                "operationId": "assertions.index",
+                "summary": "The Incident's Assertions, by reference. `type` keeps one type (by its current type), `withdrawn` one state. With `as_of`\n(an instant) each is shown as recorded then and those not yet recorded are left out",
+                "tags": [
+                    "Assertion"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/AssertionType"
+                        }
+                    },
+                    {
+                        "name": "withdrawn",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "as_of",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Assertions",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssertionPage"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs assertion.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "assertions.store",
+                "summary": "Propose an Assertion (`submit_assertion`): `{type, statement, details?, subject?, object?, occurred?, mitre_techniques?, links?,\nassessment?, reason?}`. `details` is checked against the JSON Schema of `type`; `links` name an Observation of this Incident\n(`{relation, observation}`) or one Revision of another Assertion (`{relation, assertion, revision}`). With no supporting link it\nis a Hypothesis (`hypothesis: true`), and its Assessment can only be `unknown`. 422 names every problem by JSON pointer",
+                "tags": [
+                    "Assertion"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "The Assertion, at Revision 1",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssertionData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs assertion.propose on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The proposal is invalid: errors maps JSON pointers to messages",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/assertions/{assertion}": {
+            "get": {
+                "operationId": "assertions.show",
+                "summary": "One Assertion by UUID or reference (`AST-1`). With `as_of` it is the Revision in force then, with the Assessments made by\nthen: 404 `assertion.not_yet_recorded` if none. `revision.id` is the `based_on` for a change",
+                "tags": [
+                    "Assertion"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "assertion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "as_of",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Assertion",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssertionData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs assertion.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Assertion on the Incident, or not yet recorded at as_of",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "assertions.update",
+                "summary": "Record a new Revision: send the whole new content, the Revision you read as `based_on`, and a reason. 409 `version.stale`\n(with the current Assertion) when it has moved on, 409 `assertion.withdrawn`, 422 `assertion.link_cycle` when a link would\nmake the Assertion depend on itself. Earlier Revisions, and the links made against them, stay as they were",
+                "tags": [
+                    "Assertion"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "assertion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Assertion at its new Revision",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssertionData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs assertion.propose on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale based_on (StaleAssertion) or withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The revision is invalid, or a link closes a loop",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/assertions/{assertion}/revisions": {
+            "get": {
+                "operationId": "assertions.revisions",
+                "summary": "Every Revision of the Assertion, newest first: its content, support links, who recorded it, in which Agent Run and why",
+                "tags": [
+                    "Assertion"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "assertion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Revisions",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssertionRevisionPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs assertion.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/assertions/{assertion}/withdraw": {
+            "post": {
+                "operationId": "assertions.withdraw",
+                "summary": "Withdraw the Assertion, as its proposer only: a new Revision marked withdrawn, with the reason. It stays on record and cannot\nbe revised again. Withdrawing twice changes nothing. 403 `assertion.not_proposer` for anyone else",
+                "tags": [
+                    "Assertion"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "assertion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Assertion, withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssertionData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs assertion.propose on the Incident, and to be the proposer",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale based_on",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/assertions/{assertion}/assessments": {
+            "post": {
+                "operationId": "assertions.assess",
+                "summary": "Record an Assessment of the current Revision (`record_assessment`): `{based_on, confidence, rationale, method}`. `based_on` is\nthe Revision you judged; 409 `version.stale` if it is no longer current. Low, medium or high need at least one supporting link\n(422 `assertion.unsupported`). A later Assessment of the same Revision supersedes this one; neither is deleted",
+                "tags": [
+                    "Assertion"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "assertion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "The Assessment and the Assertion",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssessmentResult"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs assertion.propose on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale based_on",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The Assessment is invalid, or unsupported by the links",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/incidents/{incident}/audit-export": {
             "get": {
                 "operationId": "incidents.audit-export",
@@ -2982,6 +3411,419 @@
                 ],
                 "title": "AllowlistSource"
             },
+            "AssertionData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "incident_id": {
+                        "type": "string"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "proposed_by": {
+                        "type": "string"
+                    },
+                    "hypothesis": {
+                        "type": "boolean"
+                    },
+                    "is_current": {
+                        "type": "boolean"
+                    },
+                    "revision": {
+                        "$ref": "#/components/schemas/AssertionRevisionData"
+                    },
+                    "assessment": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AssessmentData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "assessments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AssessmentData"
+                        }
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "incident_id",
+                    "incident_reference",
+                    "proposed_by",
+                    "hypothesis",
+                    "is_current",
+                    "revision",
+                    "assessment",
+                    "assessments",
+                    "created_at"
+                ],
+                "title": "AssertionData"
+            },
+            "AssertionEntityData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/SubjectKind"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "id",
+                    "reference",
+                    "name"
+                ],
+                "title": "AssertionEntityData"
+            },
+            "AssertionLinkData": {
+                "type": "object",
+                "properties": {
+                    "relation": {
+                        "$ref": "#/components/schemas/LinkRelation"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/LinkTargetKind"
+                    },
+                    "target_id": {
+                        "type": "string"
+                    },
+                    "target_reference": {
+                        "type": "string"
+                    },
+                    "revision_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "revision_number": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "target_is_current": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "target_type": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AssertionType"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "summary": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "content_withheld": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "relation",
+                    "kind",
+                    "target_id",
+                    "target_reference",
+                    "revision_id",
+                    "revision_number",
+                    "target_is_current",
+                    "target_type",
+                    "summary",
+                    "content_withheld"
+                ],
+                "title": "AssertionLinkData"
+            },
+            "AssertionPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AssertionData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "AssertionPage"
+            },
+            "AssertionRevisionData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "integer"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "recorded_by": {
+                        "type": "string"
+                    },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/AssertionType"
+                    },
+                    "type_schema_version": {
+                        "type": "integer"
+                    },
+                    "statement": {
+                        "type": "string"
+                    },
+                    "details": {
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    },
+                    "subject": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AssertionEntityData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "object": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AssertionEntityData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "occurred": {
+                        "$ref": "#/components/schemas/AssertionTimeData"
+                    },
+                    "mitre_techniques": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MitreTechniqueData"
+                        }
+                    },
+                    "withdrawn": {
+                        "type": "boolean"
+                    },
+                    "links": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AssertionLinkData"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "number",
+                    "recorded_at",
+                    "recorded_by",
+                    "agent_run_id",
+                    "reason",
+                    "type",
+                    "type_schema_version",
+                    "statement",
+                    "details",
+                    "subject",
+                    "object",
+                    "occurred",
+                    "mitre_techniques",
+                    "withdrawn",
+                    "links"
+                ],
+                "title": "AssertionRevisionData"
+            },
+            "AssertionRevisionPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AssertionRevisionData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "AssertionRevisionPage"
+            },
+            "AssertionTimeData": {
+                "type": "object",
+                "properties": {
+                    "earliest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "latest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "earliest",
+                    "latest"
+                ],
+                "title": "AssertionTimeData"
+            },
+            "AssertionType": {
+                "type": "string",
+                "description": "The closed list of Assertion types (ADR 0041, PRD FR-06), plus `other` for a claim no type fits. Each type owns a versioned JSON Schema for its `details` at `resources/schemas/assertions/<value>/<version>.json` (see `AssertionSchemas`). Add a type: a case here, an arm in `subject()` and `object()`, and a `1.json`; a new schema version is a new file, never an edit of an old one.\n",
+                "enum": [
+                    "initial_access",
+                    "execution",
+                    "persistence",
+                    "privilege_escalation",
+                    "credential_access",
+                    "lateral_movement",
+                    "discovery",
+                    "collection",
+                    "exfiltration",
+                    "command_and_control",
+                    "impact",
+                    "attribution",
+                    "other"
+                ],
+                "title": "AssertionType"
+            },
+            "AssessmentData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "revision_id": {
+                        "type": "string"
+                    },
+                    "revision_number": {
+                        "type": "integer"
+                    },
+                    "confidence": {
+                        "$ref": "#/components/schemas/Confidence"
+                    },
+                    "rationale": {
+                        "type": "string"
+                    },
+                    "method": {
+                        "$ref": "#/components/schemas/AssessmentMethod"
+                    },
+                    "assessed_by": {
+                        "type": "string"
+                    },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "revision_id",
+                    "revision_number",
+                    "confidence",
+                    "rationale",
+                    "method",
+                    "assessed_by",
+                    "agent_run_id",
+                    "recorded_at"
+                ],
+                "title": "AssessmentData"
+            },
+            "AssessmentMethod": {
+                "type": "string",
+                "description": "How an Assessment was reached.\n",
+                "enum": [
+                    "analyst",
+                    "model",
+                    "heuristic"
+                ],
+                "title": "AssessmentMethod"
+            },
+            "AssessmentResult": {
+                "type": "object",
+                "properties": {
+                    "assessment": {
+                        "$ref": "#/components/schemas/AssessmentData"
+                    },
+                    "assertion": {
+                        "$ref": "#/components/schemas/AssertionData"
+                    }
+                },
+                "required": [
+                    "assessment",
+                    "assertion"
+                ],
+                "title": "AssessmentResult"
+            },
             "AuditEntryData": {
                 "type": "object",
                 "properties": {
@@ -3233,6 +4075,17 @@
                     "failing"
                 ],
                 "title": "CheckStatus"
+            },
+            "Confidence": {
+                "type": "string",
+                "description": "How sure an Assessment is. Never a number: uncalibrated probabilities are refused (PRD \u00a75).\n",
+                "enum": [
+                    "unknown",
+                    "low",
+                    "medium",
+                    "high"
+                ],
+                "title": "Confidence"
             },
             "CreateAgentRequest": {
                 "type": "object",
@@ -3908,6 +4761,23 @@
                 ],
                 "title": "IssuedAgentToken"
             },
+            "LinkRelation": {
+                "type": "string",
+                "enum": [
+                    "supports",
+                    "contradicts"
+                ],
+                "title": "LinkRelation"
+            },
+            "LinkTargetKind": {
+                "type": "string",
+                "description": "What a link points at.\n",
+                "enum": [
+                    "observation",
+                    "assertion"
+                ],
+                "title": "LinkTargetKind"
+            },
             "MergeEntityRequest": {
                 "type": "object",
                 "description": "Merge the route's Entity into another: which one (`into`, a reference or id), the Revision read as `based_on`, and why.",
@@ -3931,6 +4801,25 @@
                     "reason"
                 ],
                 "title": "MergeEntityRequest"
+            },
+            "MitreTechniqueData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ],
+                "title": "MitreTechniqueData"
             },
             "ObservationCitationData": {
                 "type": "object",
@@ -4809,6 +5698,14 @@
                     "current"
                 ],
                 "title": "StaleRoleGrant"
+            },
+            "SubjectKind": {
+                "type": "string",
+                "description": "What a subject or object reference points at. Closed so a new kind (a Vulnerability Instance, #140) is a case, not a string.\n",
+                "enum": [
+                    "entity"
+                ],
+                "title": "SubjectKind"
             },
             "SubmitStatus": {
                 "type": "string",
