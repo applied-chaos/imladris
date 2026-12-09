@@ -23,12 +23,14 @@ class State:
     )
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     as_json: bool = False
+    run: str | None = None
     _api: Api | None = field(default=None, init=False)
 
     @property
     def api(self) -> Api:
         if self._api is None:
             self._api = self.api_factory(resolve_url(), resolve_token(self.http_factory))
+            self._api.run = self.run
         return self._api
 
 

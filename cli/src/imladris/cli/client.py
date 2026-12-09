@@ -1,5 +1,6 @@
 import json
 import os
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -136,15 +137,21 @@ SCHEMA_VERSION = 1
 @dataclass
 class Api:
     http: HttpClient
+    run: str | None = None
+    """The Agent Run named in `Agent-Run` on every request, when there is one."""
 
     def request(self, method: str, path: str, *, raw: bool = False, **kwargs: Any) -> Any:
+        headers: dict[str, str] = dict(kwargs.pop("headers", None) or {})
+        if self.run:
+            headers["Agent-Run"] = self.run
         if method != "GET":
+            headers["Idempotency-Key"] = str(uuid.uuid4())
             body = kwargs.get("json")
             if isinstance(body, dict):
                 kwargs["json"] = {"schema_version": SCHEMA_VERSION, **body}
             else:
                 kwargs["params"] = {**kwargs.get("params", {}), "schema_version": SCHEMA_VERSION}
-        response = self.http.request(method, f"/api/v1{path}", **kwargs)
+        response = self.http.request(method, f"/api/v1{path}", headers=headers, **kwargs)
         if response.status_code == 401:
             fail("Not signed in, or your token has expired. Run `imladris login`.")
         if response.is_error:

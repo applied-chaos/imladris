@@ -21,6 +21,14 @@ def _print_version(value: bool) -> None:
 def root(
     ctx: typer.Context,
     as_json: Annotated[bool, typer.Option("--json", help="Print API responses as JSON")] = False,
+    run: Annotated[
+        str | None,
+        typer.Option(
+            "--run",
+            envvar="IMLADRIS_RUN",
+            help="Agent Run to name on every request (Agents: see `run open`)",
+        ),
+    ] = None,
     _version: Annotated[
         bool,
         typer.Option("--version", callback=_print_version, is_eager=True, help="Print the version"),
@@ -29,6 +37,7 @@ def root(
     if ctx.obj is None:
         ctx.obj = State()
     ctx.obj.as_json = as_json
+    ctx.obj.run = run or None
 
 
 def _register_command_groups() -> None:
