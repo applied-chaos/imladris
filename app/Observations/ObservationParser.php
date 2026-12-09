@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observations;
 
+use App\Purges\Frozen;
 use App\Entities\Entities;
 use App\Entities\Entity;
 use App\Evidence\EvidenceItem;
@@ -268,6 +269,11 @@ final class ObservationParser
             $item = $items[$ref] ??= EvidenceItem::query()->where('incident_id', $incident->id)->whereIdOrReference($ref)->first();
             if (! $item instanceof EvidenceItem || ! $visibility->canSee($item)) {
                 $this->fail("{$at}/item", "No Evidence Item {$ref} on this Incident.");
+
+                continue;
+            }
+            if (Frozen::evidenceItem($item)) {
+                $this->fail("{$at}/item", "{$item->reference} is purged or being purged and cannot be cited.");
 
                 continue;
             }

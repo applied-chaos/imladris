@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Assertions;
 
+use App\Purges\Frozen;
 use App\Entities\Entities;
 use App\Entities\Entity;
 use App\Incidents\Incident;
@@ -297,6 +298,11 @@ final class AssertionParser
                 : null;
             if ($observation === null) {
                 $this->fail($pointer.'/observation', 'No such Observation on this Incident.');
+
+                return null;
+            }
+            if (Frozen::observation($observation)) {
+                $this->fail($pointer.'/observation', 'This Observation is purged or being purged and cannot be cited.');
 
                 return null;
             }

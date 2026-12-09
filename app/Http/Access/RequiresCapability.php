@@ -9,6 +9,7 @@ use App\Incidents\Capability;
 use App\Incidents\Incident;
 use App\Incidents\Standing;
 use App\Models\Principal;
+use App\Purges\Frozen;
 use Attribute;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -37,8 +38,10 @@ final readonly class RequiresCapability implements AccessRequirement
             throw new AccessDeniedHttpException("Requires {$this->capability->value} on this Incident");
         }
 
-        if ($incident->purged_at !== null && ! $request->isMethodSafe()) {
-            throw new ApiException(409, 'incident.purged', "{$incident->reference} was purged by an Administrator and takes no more changes.");
+        if (! $request->isMethodSafe() && Frozen::incident($incident)) {
+            throw $incident->purged_at !== null
+                ? new ApiException(409, 'incident.purged', "{$incident->reference} was purged by an Administrator and takes no more changes.")
+                : new ApiException(409, 'incident.purging', "{$incident->reference} is being purged by an Administrator and takes no more changes.");
         }
 
         $request->attributes->set(self::REQUEST_KEY, $incident);

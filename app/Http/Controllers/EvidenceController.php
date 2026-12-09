@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Purges\Frozen;
 use App\Data\EvidenceItemData;
 use App\Data\EvidencePage;
 use App\Data\EvidenceUploadData;
@@ -179,6 +180,9 @@ final class EvidenceController extends Controller
         }
         if (! $visibility->canReadBytes($source)) {
             throw new ApiException(403, 'evidence.restricted', 'The source is Restricted; deriving from it needs evidence.read_restricted.');
+        }
+        if (Frozen::evidenceItem($source)) {
+            throw new ApiException(410, 'evidence.purged', "{$source->reference} is purged or being purged.");
         }
 
         return $source;

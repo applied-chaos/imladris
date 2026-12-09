@@ -34,7 +34,8 @@ use Throwable;
  * What goes: an Evidence Item's bytes (when no other Item shares them) and descriptive text, and the same for Items derived
  * from it; the content of every Observation whose cited Evidence is all purged; for an Incident, every row it owns
  * (`IncidentOwnership::tables()`) except the Incident, Evidence Item and Observation rows, which stay as tombstones.
- * Estate-wide Entities and Vulnerabilities, other Incidents and Agent Runs are never touched.
+ * Agent Runs of the Incident keep their rows but lose their purpose. Estate-wide Entities, Vulnerabilities and other Incidents are
+ * never touched.
  */
 final class Purges
 {
@@ -124,6 +125,15 @@ final class Purges
             throw new LogicException("{$purge->subject_reference} still has sub-incidents; Purge them first.");
         }
 
+        // Writes are refused from the request on, but one already in flight then may land after the first sweep.
+        $this->sweepIncident($purge);
+        $this->sweepIncident($purge);
+
+        $this->blankIncident($purge);
+    }
+
+    private function sweepIncident(Purge $purge): void
+    {
         $this->purgeEvidence($purge, self::keys(EvidenceItem::query()->where('incident_id', $purge->subject_id)));
         $this->purgeObservations($purge, self::keys(Observation::query()->where('incident_id', $purge->subject_id)));
 
@@ -140,7 +150,12 @@ final class Purges
             }
         }
 
-        $this->blankIncident($purge);
+        // Runs outlive the Incident (Observations of other Incidents may name them), so only their free text goes.
+        Purging::within(static function () use ($purge): void {
+            $runs = array_values(array_map(static fn (mixed $id): string => Scalar::string($id), DB::table('agent_runs')->where('incident_id', $purge->subject_id)->where('purpose', '<>', '[purged]')->pluck('id')->all()));
+            Purging::clearAuditContent('agent_runs', $runs);
+            DB::table('agent_runs')->whereIn('id', $runs)->update(['purpose' => '[purged]']);
+        });
     }
 
     /**

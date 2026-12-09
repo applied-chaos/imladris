@@ -9,6 +9,7 @@ use App\Entities\Entity;
 use App\Http\Api\ApiException;
 use App\Incidents\Incident;
 use App\Observations\Observation;
+use App\Purges\Frozen;
 use App\Observations\ObservationVisibility;
 use App\Revisions\RevisionContext;
 use App\Revisions\Revisions;
@@ -116,6 +117,8 @@ final class Actions
                 $errors["supporting_observations.{$index}"] = ["No such Observation in this Incident: {$reference}."];
             } elseif ($observation->retraction !== null) {
                 $errors["supporting_observations.{$index}"] = ["{$observation->reference} has been retracted and cannot support an Action."];
+            } elseif (Frozen::observation($observation)) {
+                $errors["supporting_observations.{$index}"] = ["{$observation->reference} is purged or being purged and cannot support an Action."];
             } else {
                 $ids[] = $observation->id;
             }

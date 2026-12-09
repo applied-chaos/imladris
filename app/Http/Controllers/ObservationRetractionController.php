@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Data\RetractionData;
 use App\Http\Access\RequiresCapability;
 use App\Http\Api\ApiException;
+use App\Purges\Frozen;
 use App\Http\Requests\RetractObservationRequest;
 use App\Incidents\Capability;
 use App\Observations\Observation;
@@ -33,6 +34,7 @@ final class ObservationRetractionController extends Controller
     #[Response(403, 'Needs observation.retract on the Incident')]
     #[Response(404, 'No such Observation on the Incident, or one citing Evidence the caller may not see')]
     #[Response(409, 'Already retracted with another reason or replacement')]
+    #[Response(410, 'The Observation is purged or being purged')]
     #[Response(422, 'No reason, or the replacement is not a live Observation of the Incident')]
     #[RequiresCapability(Capability::ObservationRetract)]
     public function store(RetractObservationRequest $request, string $incident, string $observation): JsonResponse
@@ -40,11 +42,14 @@ final class ObservationRetractionController extends Controller
         $visibility = ObservationVisibility::of($this->principal($request));
         $on = $this->incident($request);
         $target = $visibility->scope(Observation::query())->where('observations.incident_id', $on->id)->whereIdOrReference($observation)->first() ?? throw new NotFoundHttpException;
+        if (Frozen::observation($target)) {
+            throw new ApiException(410, 'observation.purged', "{$target->reference} is purged or being purged and takes no more changes.");
+        }
 
         $replacement = null;
         if ($request->replacedBy() !== null) {
             $replacement = Observation::query()->where('incident_id', $on->id)->whereIdOrReference($request->replacedBy())->first();
-            if ($replacement === null) {
+            if ($replacement === null || Frozen::observation($replacement)) {
                 throw new ApiException(422, 'validation.failed', 'No such Observation on this Incident.', ['replaced_by' => ['No such Observation on this Incident.']]);
             }
         }

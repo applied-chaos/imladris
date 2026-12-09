@@ -316,3 +316,39 @@ it('lists and shows Purges for Administrators', function (): void {
     Api::as($admin)->get("/api/v1/purges/{$id}")->assertOk()->assertJsonPath('reason', 'Out of scope: personal data, legal ref 2026-114');
     Api::as($admin)->get('/api/v1/purges/'.Str::uuid())->assertNotFound();
 });
+
+it('freezes an Incident from the moment its Purge is requested, before the run starts', function (): void {
+    $world = Purged::world();
+    Purged::ask(purger(), $world->incident->reference)->assertStatus(202);
+    $api = Api::as($world->investigator);
+
+    $api->post(Observed::path($world->incident), Observed::body($world->item, ['event' => Observed::authentication('late')]))->assertConflict()->assertJsonPath('code', 'incident.purging');
+    $api->post(Asserted::path($world->incident), Asserted::body($world->host))->assertConflict()->assertJsonPath('code', 'incident.purging');
+    $api->get(Asserted::path($world->incident))->assertOk();
+});
+
+it('refuses new citations of Evidence or Observations that are purged or being purged, and writes to them', function (): void {
+    $world = Purged::world();
+    $admin = purger();
+    $api = Api::as($world->investigator);
+    Purged::ask($admin, $world->item->reference)->assertStatus(202);
+
+    $api->post(Observed::path($world->incident), Observed::body($world->item, ['event' => Observed::authentication('late')]))->assertUnprocessable()->assertJsonPath('errors./evidence/0/item.0', fn (string $m): bool => str_contains($m, 'purged'));
+    $api->post(Observed::path($world->incident), Observed::body($world->derived, ['event' => Observed::authentication('late')]))->assertUnprocessable();
+    $api->post("/api/v1/incidents/{$world->incident->reference}/evidence", [...Tests\Support\Evidence::body("from a purged source\n"), 'derived_from' => $world->derived->reference])->assertStatus(410)->assertJsonPath('code', 'evidence.purged');
+
+    Purged::purge($admin, $world->observation->reference);
+    $api->post(Asserted::path($world->incident), Asserted::body($world->host, ['links' => [Asserted::supports($world->observation)]]))->assertUnprocessable();
+    $api->post(Observed::path($world->incident, "/{$world->observation->reference}/retraction"), ['reason' => 'late'])->assertStatus(410)->assertJsonPath('code', 'observation.purged');
+});
+
+it('blanks the purpose of Agent Runs opened in a purged Incident and clears their earlier audit content', function (): void {
+    $world = Purged::world();
+    $run = Agents::openRun(Agents::create());
+    $run->forceFill(['incident_id' => $world->incident->id, 'purpose' => 'Look into whose laptop this is'])->save();
+
+    Purged::purge(purger(), $world->incident->reference);
+
+    expect(DB::table('agent_runs')->where('id', $run->id)->value('purpose'))->toBe('[purged]')
+        ->and(json_encode(auditRows('agent_runs', $run->id)))->not->toContain('laptop');
+});
