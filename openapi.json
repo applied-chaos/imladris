@@ -3182,6 +3182,668 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/investigations": {
+            "get": {
+                "operationId": "investigations.index",
+                "summary": "The Incident's Investigations, by reference. `status` filters",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/InvestigationStatus"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Investigations",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InvestigationPage"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs investigation.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "investigations.store",
+                "summary": "Open an Investigation: `{question, entities?, window?, reason?}`. `entities` are the scope (`ENT-1`), `window` is\n`{from?, until?}` and either end may be left out (unbounded). It starts open",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OpenInvestigationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Investigation, at Revision 1",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InvestigationData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid, or an unknown scope Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs investigation.manage on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/investigations/{investigation}": {
+            "get": {
+                "operationId": "investigations.show",
+                "summary": "One Investigation by UUID or reference (`INV-1`)",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "investigation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Investigation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InvestigationData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs investigation.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Investigation in the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "investigations.update",
+                "summary": "Record a new Revision: send its whole new content, the Revision you read as `based_on`, and a reason. The status may only\nmove along `next_statuses` (422 `investigation.invalid_transition`) and `concluded` needs a `conclusion`; 409\n`version.stale` (with the current Investigation) when it has moved on",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "investigation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviseInvestigationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Investigation at its new Revision",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InvestigationData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid, a status that cannot follow, or concluded without a conclusion",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs investigation.manage on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale based_on",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/investigations/{investigation}/briefing": {
+            "get": {
+                "operationId": "investigations.briefing",
+                "summary": "Everything a fresh Agent needs to resume the Investigation, in one read: the Incident, the Investigation and the Revision to\nbuild on, scope Entities with identifiers, every Open Question, the Agent Runs that worked on it, the Assertions it links\nwith their support, and its Revision history with reasons. Start here, not from the Incident's lists",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "investigation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Briefing",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BriefingData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs investigation.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Investigation in the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/investigations/{investigation}/revisions": {
+            "get": {
+                "operationId": "investigations.revisions",
+                "summary": "Every Revision of the Investigation, newest first: what it said, who recorded it, in which Agent Run and why",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "investigation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Revisions",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InvestigationRevisionPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs investigation.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/investigations/{investigation}/links": {
+            "post": {
+                "operationId": "investigations.link",
+                "summary": "Link an Agent Run (`{kind: \"agent_run\", agent_run}`, its id; an Agent in an open Run may leave it out to link that one) or an\nAssertion (`{kind: \"assertion\", assertion}`, UUID or `AST-1`) of this Incident. Linking again returns the existing link (200).\nCoverage State Assertions are not linkable yet",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "investigation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LinkInvestigationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Already linked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InvestigationLinkData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid, or the target is not part of this Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "The new link",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InvestigationLinkData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs investigation.manage on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/investigations/{investigation}/questions": {
+            "post": {
+                "operationId": "investigations.questions.raise",
+                "summary": "Raise an Open Question: something the Investigation has yet to find out",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "investigation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RaiseQuestionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Open Question",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OpenQuestionData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs investigation.manage on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/investigations/{investigation}/questions/{question}": {
+            "patch": {
+                "operationId": "investigations.questions.settle",
+                "summary": "Answer, drop or reopen an Open Question: `{status, answer?, version}`. `answered` needs the `answer`. 409 `version.stale`\n(with the current question) when `version` is no longer the stored one",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "investigation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "question",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SettleQuestionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Open Question",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OpenQuestionData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid, or answered without an answer",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs investigation.manage on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/{entity}/observations": {
             "get": {
                 "operationId": "entities.observations",
@@ -5045,6 +5707,88 @@
                 ],
                 "title": "AvatarChoice"
             },
+            "BriefingData": {
+                "type": "object",
+                "properties": {
+                    "generated_at": {
+                        "type": "string"
+                    },
+                    "incident": {
+                        "$ref": "#/components/schemas/BriefingIncidentData"
+                    },
+                    "investigation": {
+                        "$ref": "#/components/schemas/InvestigationData"
+                    },
+                    "entities": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EntityData"
+                        }
+                    },
+                    "open_questions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OpenQuestionData"
+                        }
+                    },
+                    "runs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AgentRunData"
+                        }
+                    },
+                    "assertions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AssertionData"
+                        }
+                    },
+                    "history": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InvestigationRevisionData"
+                        }
+                    }
+                },
+                "required": [
+                    "generated_at",
+                    "incident",
+                    "investigation",
+                    "entities",
+                    "open_questions",
+                    "runs",
+                    "assertions",
+                    "history"
+                ],
+                "title": "BriefingData"
+            },
+            "BriefingIncidentData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "summary": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "title",
+                    "summary"
+                ],
+                "title": "BriefingIncidentData"
+            },
             "BulkEntitiesRequest": {
                 "type": "object",
                 "description": "Only the envelope is validated here: each item is checked on its own so one bad item does not fail the batch (ADR 0044).",
@@ -5193,7 +5937,9 @@
                     "timeline.read",
                     "report.read",
                     "report.publish",
-                    "run.record"
+                    "run.record",
+                    "investigation.read",
+                    "investigation.manage"
                 ],
                 "title": "Capability"
             },
@@ -5930,6 +6676,312 @@
                 ],
                 "title": "IncidentPage"
             },
+            "InvestigationData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "incident_id": {
+                        "type": "string"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "question": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/InvestigationStatus"
+                    },
+                    "next_statuses": {
+                        "type": "object"
+                    },
+                    "entities": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InvestigationEntityData"
+                        }
+                    },
+                    "window_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "window_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "conclusion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "open_question_count": {
+                        "type": "integer"
+                    },
+                    "run_count": {
+                        "type": "integer"
+                    },
+                    "assertion_count": {
+                        "type": "integer"
+                    },
+                    "revision_id": {
+                        "type": "string"
+                    },
+                    "revision_number": {
+                        "type": "integer"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "recorded_by": {
+                        "type": "string"
+                    },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "incident_id",
+                    "incident_reference",
+                    "question",
+                    "status",
+                    "next_statuses",
+                    "entities",
+                    "window_from",
+                    "window_until",
+                    "conclusion",
+                    "open_question_count",
+                    "run_count",
+                    "assertion_count",
+                    "revision_id",
+                    "revision_number",
+                    "recorded_at",
+                    "recorded_by",
+                    "agent_run_id",
+                    "reason",
+                    "created_at"
+                ],
+                "title": "InvestigationData"
+            },
+            "InvestigationEntityData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/EntityKind"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "name",
+                    "kind"
+                ],
+                "title": "InvestigationEntityData"
+            },
+            "InvestigationLinkData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/InvestigationLinkKind"
+                    },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "assertion_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "linked_by": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "agent_run_id",
+                    "assertion_id",
+                    "linked_by",
+                    "created_at"
+                ],
+                "title": "InvestigationLinkData"
+            },
+            "InvestigationLinkKind": {
+                "type": "string",
+                "description": "What an Investigation may point at. #138 adds `CoverageStateAssertion` here: it names an Assertion (so it reuses `investigation_links.assertion_id`; widen the table's check constraint, add no table) and the Briefing lists it beside `assertions`.\n",
+                "enum": [
+                    "agent_run",
+                    "assertion"
+                ],
+                "title": "InvestigationLinkKind"
+            },
+            "InvestigationPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InvestigationData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "InvestigationPage"
+            },
+            "InvestigationRevisionData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "integer"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "recorded_by": {
+                        "type": "string"
+                    },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "question": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/InvestigationStatus"
+                    },
+                    "entities": {
+                        "type": "object"
+                    },
+                    "window_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "window_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "conclusion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "number",
+                    "recorded_at",
+                    "recorded_by",
+                    "agent_run_id",
+                    "reason",
+                    "question",
+                    "status",
+                    "entities",
+                    "window_from",
+                    "window_until",
+                    "conclusion"
+                ],
+                "title": "InvestigationRevisionData"
+            },
+            "InvestigationRevisionPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InvestigationRevisionData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "InvestigationRevisionPage"
+            },
+            "InvestigationStatus": {
+                "type": "string",
+                "description": "Where an Investigation stands. The moves between statuses are the table in `next()`, the only place that says what may follow what.\n",
+                "enum": [
+                    "open",
+                    "paused",
+                    "concluded"
+                ],
+                "title": "InvestigationStatus"
+            },
             "IssueAgentTokenRequest": {
                 "type": "object",
                 "properties": {
@@ -5966,6 +7018,33 @@
                     "details"
                 ],
                 "title": "IssuedAgentToken"
+            },
+            "LinkInvestigationRequest": {
+                "type": "object",
+                "description": "Linking an Agent Run (`agent_run`, its id) or an Assertion (`assertion`, UUID or `AST-n`) to an Investigation.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/InvestigationLinkKind"
+                    },
+                    "agent_run": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "assertion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100
+                    }
+                },
+                "required": [
+                    "kind"
+                ],
+                "title": "LinkInvestigationRequest"
             },
             "LinkRelation": {
                 "type": "string",
@@ -6385,6 +7464,125 @@
                 ],
                 "title": "ObservationTimeData"
             },
+            "OpenInvestigationRequest": {
+                "type": "object",
+                "description": "Opening an Investigation: always open, so no status is accepted.",
+                "properties": {
+                    "question": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 1000
+                    },
+                    "entities": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        },
+                        "maxItems": 200
+                    },
+                    "window": {
+                        "type": "object",
+                        "properties": {
+                            "from": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            },
+                            "until": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            }
+                        }
+                    },
+                    "conclusion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 4000
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "question"
+                ],
+                "title": "OpenInvestigationRequest"
+            },
+            "OpenQuestionData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "investigation_id": {
+                        "type": "string"
+                    },
+                    "question": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/OpenQuestionStatus"
+                    },
+                    "answer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "raised_by": {
+                        "type": "string"
+                    },
+                    "raised_in_run": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "investigation_id",
+                    "question",
+                    "status",
+                    "answer",
+                    "raised_by",
+                    "raised_in_run",
+                    "version",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "OpenQuestionData"
+            },
+            "OpenQuestionStatus": {
+                "type": "string",
+                "enum": [
+                    "open",
+                    "answered",
+                    "dropped"
+                ],
+                "title": "OpenQuestionStatus"
+            },
             "OpenRunRequest": {
                 "type": "object",
                 "properties": {
@@ -6460,6 +7658,20 @@
                     "agent"
                 ],
                 "title": "PrincipalKind"
+            },
+            "RaiseQuestionRequest": {
+                "type": "object",
+                "properties": {
+                    "question": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "question"
+                ],
+                "title": "RaiseQuestionRequest"
             },
             "RecordActionRequest": {
                 "type": "object",
@@ -7016,6 +8228,69 @@
                 ],
                 "title": "ReviseEntityRequest"
             },
+            "ReviseInvestigationRequest": {
+                "type": "object",
+                "description": "A new Revision of an Investigation: the whole new content, the Revision it was based on, and why.",
+                "properties": {
+                    "question": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 1000
+                    },
+                    "entities": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        },
+                        "maxItems": 200
+                    },
+                    "window": {
+                        "type": "object",
+                        "properties": {
+                            "from": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            },
+                            "until": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            }
+                        }
+                    },
+                    "conclusion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 4000
+                    },
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/InvestigationStatus"
+                    },
+                    "based_on": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "question",
+                    "reason",
+                    "status",
+                    "based_on"
+                ],
+                "title": "ReviseInvestigationRequest"
+            },
             "Role": {
                 "type": "string",
                 "description": "What a Principal may do on one Incident and its sub-incidents; `CapabilityMatrix` says what each Role may do.\n",
@@ -7121,6 +8396,31 @@
                     "restricted"
                 ],
                 "title": "Sensitivity"
+            },
+            "SettleQuestionRequest": {
+                "type": "object",
+                "description": "Moving an Open Question to a status, with the answer for `answered`, from the `version` the caller read.",
+                "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/OpenQuestionStatus"
+                    },
+                    "answer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 4000
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "status",
+                    "version"
+                ],
+                "title": "SettleQuestionRequest"
             },
             "SkewMarkerData": {
                 "type": "object",

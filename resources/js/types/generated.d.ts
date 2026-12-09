@@ -249,6 +249,22 @@ export type AuditExportPage = {
 data: App.Data.AuditEntryData[],
 next_cursor: string | null,
 };
+export type BriefingData = {
+generated_at: string,
+incident: App.Data.BriefingIncidentData,
+investigation: App.Data.InvestigationData,
+entities: App.Data.EntityData[],
+open_questions: App.Data.OpenQuestionData[],
+runs: App.Data.AgentRunData[],
+assertions: App.Data.AssertionData[],
+history: App.Data.InvestigationRevisionData[],
+};
+export type BriefingIncidentData = {
+id: string,
+reference: string,
+title: string,
+summary: string | null,
+};
 export type BulkEntityResponse = {
 results: App.Data.BulkEntityResult[],
 created: number,
@@ -428,6 +444,65 @@ selected: App.Data.IncidentData | null,
 grants: App.Data.RoleGrantData[],
 can_create_top_level: boolean,
 };
+export type InvestigationData = {
+id: string,
+reference: string,
+incident_id: string,
+incident_reference: string,
+question: string,
+status: App.Investigations.InvestigationStatus,
+next_statuses: App.Investigations.InvestigationStatus[],
+entities: App.Data.InvestigationEntityData[],
+window_from: string | null,
+window_until: string | null,
+conclusion: string | null,
+open_question_count: number,
+run_count: number,
+assertion_count: number,
+revision_id: string,
+revision_number: number,
+recorded_at: string,
+recorded_by: string,
+agent_run_id: string | null,
+reason: string | null,
+created_at: string,
+};
+export type InvestigationEntityData = {
+id: string,
+reference: string,
+name: string,
+kind: App.Entities.EntityKind,
+};
+export type InvestigationLinkData = {
+id: string,
+kind: App.Investigations.InvestigationLinkKind,
+agent_run_id: string | null,
+assertion_id: string | null,
+linked_by: string,
+created_at: string,
+};
+export type InvestigationPage = {
+data: App.Data.InvestigationData[],
+next_cursor: string | null,
+};
+export type InvestigationRevisionData = {
+id: string,
+number: number,
+recorded_at: string,
+recorded_by: string,
+agent_run_id: string | null,
+reason: string | null,
+question: string,
+status: App.Investigations.InvestigationStatus,
+entities: string[],
+window_from: string | null,
+window_until: string | null,
+conclusion: string | null,
+};
+export type InvestigationRevisionPage = {
+data: App.Data.InvestigationRevisionData[],
+next_cursor: string | null,
+};
 export type IssuedAgentToken = {
 token: string,
 details: App.Data.AgentTokenData,
@@ -499,6 +574,18 @@ imported_at: string,
 effective_earliest: string | null,
 effective_latest: string | null,
 skew: App.Data.SkewMarkerData | null,
+};
+export type OpenQuestionData = {
+id: string,
+investigation_id: string,
+question: string,
+status: App.Investigations.OpenQuestionStatus,
+answer: string | null,
+raised_by: string,
+raised_in_run: string | null,
+version: number,
+created_at: string,
+updated_at: string,
 };
 export type PrincipalData = {
 id: string,
@@ -576,6 +663,16 @@ message: string,
 current: App.Data.EntityData,
 code: string,
 };
+export type StaleInvestigation = {
+message: string,
+current: App.Data.InvestigationData,
+code: string,
+};
+export type StaleOpenQuestion = {
+message: string,
+current: App.Data.OpenQuestionData,
+code: string,
+};
 export type StaleRoleGrant = {
 message: string,
 current: App.Data.RoleGrantData,
@@ -609,8 +706,13 @@ namespace Health {
 export type CheckStatus = 'ok' | 'failing';
 }
 namespace Incidents {
-export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.read_derived' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'observation.retract' | 'clock_skew.manage' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.register' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record';
+export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.read_derived' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'observation.retract' | 'clock_skew.manage' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.register' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record' | 'investigation.read' | 'investigation.manage';
 export type Role = 'investigator' | 'reviewer' | 'blue_team_operator' | 'agent' | 'read_only_stakeholder';
+}
+namespace Investigations {
+export type InvestigationLinkKind = 'agent_run' | 'assertion';
+export type InvestigationStatus = 'open' | 'paused' | 'concluded';
+export type OpenQuestionStatus = 'open' | 'answered' | 'dropped';
 }
 namespace Models {
 export type PrincipalKind = 'person' | 'agent';
@@ -621,6 +723,6 @@ export type ObservationKind = 'ocsf' | 'other';
 export type SubmitStatus = 'created' | 'duplicate' | 'error';
 }
 namespace References {
-export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT';
+export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV';
 }
 }

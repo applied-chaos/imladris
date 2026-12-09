@@ -11,16 +11,22 @@ use App\Assertions\AssertionPresenter;
 use App\Auth\Allowlist\AllowlistEntry;
 use App\Data\ClockSkewCorrectionData;
 use App\Data\EntityData;
+use App\Data\OpenQuestionData;
 use App\Data\RoleGrantData;
 use App\Data\StaleAction;
 use App\Data\StaleAllowlistEntry;
 use App\Data\StaleAssertion;
 use App\Data\StaleClockSkewCorrection;
 use App\Data\StaleEntity;
+use App\Data\StaleInvestigation;
+use App\Data\StaleOpenQuestion;
 use App\Data\StaleRoleGrant;
 use App\Entities\Entity;
 use App\Http\Controllers\AllowlistController;
 use App\Incidents\RoleGrant;
+use App\Investigations\Investigation;
+use App\Investigations\InvestigationPresenter;
+use App\Investigations\OpenQuestion;
 use App\Models\Principal;
 use App\Observations\ClockSkew\ClockSkewCorrection;
 use App\Records\StaleRecord;
@@ -38,6 +44,7 @@ final class StaleResponse
             $current instanceof AllowlistEntry => response()->json(new StaleAllowlistEntry($stale->getMessage(), AllowlistController::entry($current)), 409),
             $current instanceof RoleGrant => response()->json(new StaleRoleGrant($stale->getMessage(), RoleGrantData::fromGrant($current->load(['incident', 'principal', 'author']))), 409),
             $current instanceof ClockSkewCorrection => response()->json(new StaleClockSkewCorrection($stale->getMessage(), ClockSkewCorrectionData::fromCorrection($current->load(ClockSkewCorrection::RELATIONS))), 409),
+            $current instanceof OpenQuestion => response()->json(new StaleOpenQuestion($stale->getMessage(), OpenQuestionData::fromQuestion($current->load('raisedBy'))), 409),
             default => null,
         };
     }
@@ -51,6 +58,7 @@ final class StaleResponse
             $current instanceof Entity => response()->json(new StaleEntity($stale->getMessage(), EntityData::fromEntity($current->load('current.author'))), 409),
             $current instanceof Assertion => response()->json(new StaleAssertion($stale->getMessage(), AssertionPresenter::for(self::viewer())->assertions([$current->load('incident')])[0]), 409),
             $current instanceof Action => response()->json(new StaleAction($stale->getMessage(), ActionPresenter::for(self::viewer())->current([$current])[0]), 409),
+            $current instanceof Investigation => response()->json(new StaleInvestigation($stale->getMessage(), InvestigationPresenter::for(self::viewer())->current([$current])[0]), 409),
             default => null,
         };
     }

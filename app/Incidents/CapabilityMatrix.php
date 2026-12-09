@@ -18,6 +18,7 @@ final class CapabilityMatrix
         $read = [
             Capability::IncidentView, Capability::EvidenceRead, Capability::EvidenceReadDerived, Capability::ObservationRead, Capability::AssertionRead,
             Capability::EntityRead, Capability::ActionRead, Capability::VulnerabilityRead, Capability::TimelineRead, Capability::ReportRead,
+            Capability::InvestigationRead,
         ];
 
         return match ($role) {
@@ -26,11 +27,11 @@ final class CapabilityMatrix
                 Capability::IncidentCreate, Capability::RoleGrant, Capability::EvidenceRegister, Capability::EvidenceReadRestricted,
                 Capability::ObservationSubmit, Capability::ObservationRetract, Capability::ClockSkewManage,
                 Capability::AssertionPropose, Capability::EntityRegister, Capability::EntityManage, Capability::VulnerabilityManage,
-                Capability::ActionRecord,
+                Capability::ActionRecord, Capability::InvestigationManage,
             ],
             Role::Reviewer => [...$read, Capability::EvidenceReadRestricted, Capability::AssertionReview, Capability::ReportPublish],
             Role::BlueTeamOperator => [...$read, Capability::ActionRecord],
-            Role::Agent => [...$read, Capability::EvidenceRegister, Capability::ObservationSubmit, Capability::AssertionPropose, Capability::EntityRegister, Capability::RunRecord],
+            Role::Agent => [...$read, Capability::EvidenceRegister, Capability::ObservationSubmit, Capability::AssertionPropose, Capability::EntityRegister, Capability::RunRecord, Capability::InvestigationManage],
             Role::ReadOnlyStakeholder => [
                 Capability::IncidentView, Capability::EvidenceReadDerived, Capability::AssertionRead, Capability::TimelineRead, Capability::ReportRead,
             ],
