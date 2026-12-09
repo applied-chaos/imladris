@@ -18,8 +18,8 @@ final class EventValidator
 {
     private const int MAX_ERRORS = 25;
 
-    /** @var array<string, array<string, mixed>> decoded schema files by path */
-    private static array $documents = [];
+    /** @var array<string, array<string, mixed>> decoded schema files by path; the singleton keeps them for the worker's life */
+    private array $documents = [];
 
     private readonly Validator $validator;
 
@@ -185,13 +185,13 @@ final class EventValidator
     /** @return array<string, mixed> */
     private function document(string $path): array
     {
-        if (! isset(self::$documents[$path])) {
+        if (! isset($this->documents[$path])) {
             $raw = file_get_contents(Vendor::directory().'/'.$path);
             /** @var array<string, mixed> $decoded */
             $decoded = $raw === false ? [] : json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-            self::$documents[$path] = $decoded;
+            $this->documents[$path] = $decoded;
         }
 
-        return self::$documents[$path];
+        return $this->documents[$path];
     }
 }
