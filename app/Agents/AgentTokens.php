@@ -10,10 +10,12 @@ use App\Records\AuditAction;
 use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\Support\Scalar;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /** Creates Agents and issues and revokes their personal access tokens, audited. Plain text exists only in the issue response. */
 final readonly class AgentTokens
@@ -68,5 +70,21 @@ final readonly class AgentTokens
         if (! $exists) {
             $this->clients->createPersonalAccessGrantClient(self::CLIENT_NAME, 'principals');
         }
+    }
+
+    /**
+     * The Agent's tokens, oldest first, revoked ones included.
+     *
+     * @return Builder<Token>
+     */
+    public static function listing(Principal $agent): Builder
+    {
+        return Passport::token()->newQuery()->where('user_id', $agent->id)->orderBy('created_at')->orderBy('id');
+    }
+
+    /** The Agent's token by id; 404 otherwise. */
+    public static function find(Principal $agent, string $id): Token
+    {
+        return Passport::token()->newQuery()->where('user_id', $agent->id)->whereKey($id)->first() ?? throw new NotFoundHttpException;
     }
 }

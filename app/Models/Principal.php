@@ -8,6 +8,7 @@ use App\Accounts\AvatarChoice;
 use App\Auth\Identity;
 use Carbon\CarbonImmutable;
 use Database\Factories\PrincipalFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -77,5 +78,15 @@ final class Principal extends Authenticatable implements OAuthenticatable
         $id = $token instanceof AccessToken ? ($token->toArray()['oauth_access_token_id'] ?? null) : null;
 
         return is_string($id) ? $id : null;
+    }
+
+    /**
+     * Every Agent, oldest first.
+     *
+     * @return Builder<self>
+     */
+    public static function agents(): Builder
+    {
+        return self::query()->where('kind', PrincipalKind::Agent->value)->orderBy('created_at')->orderBy('id');
     }
 }

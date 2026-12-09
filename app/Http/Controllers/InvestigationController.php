@@ -12,6 +12,7 @@ use App\Data\InvestigationRevisionPage;
 use App\Data\OpenQuestionData;
 use App\Http\Access\RequiresCapability;
 use App\Http\Api\CursorPage;
+use App\Http\Requests\InvestigationListRequest;
 use App\Http\Requests\LinkInvestigationRequest;
 use App\Http\Requests\OpenInvestigationRequest;
 use App\Http\Requests\RaiseQuestionRequest;
@@ -23,13 +24,11 @@ use App\Investigations\Investigation;
 use App\Investigations\InvestigationPresenter;
 use App\Investigations\InvestigationRevision;
 use App\Investigations\Investigations;
-use App\Investigations\InvestigationStatus;
 use App\Investigations\OpenQuestion;
 use App\Revisions\RevisionContext;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * Investigations: a question in an Incident with a scope, Open Questions, and links to the Agent Runs and Assertions that worked
@@ -46,16 +45,9 @@ final class InvestigationController extends Controller
     #[Response(200, 'A page of Investigations', type: 'InvestigationPage')]
     #[Response(403, 'Needs investigation.read on the Incident')]
     #[RequiresCapability(Capability::InvestigationRead)]
-    public function index(Request $request, string $incident): InvestigationPage
+    public function index(InvestigationListRequest $request, string $incident): InvestigationPage
     {
-        $request->validate(['status' => ['sometimes', Rule::enum(InvestigationStatus::class)]]);
-        $query = Investigation::query()->select('investigations.*')->with(['current.author', 'incident'])
-            ->join('investigation_revisions as current_revision', 'current_revision.id', '=', 'investigations.current_revision_id')
-            ->where('investigations.incident_id', $this->incident($request)->id)
-            ->orderBy('investigations.reference_number');
-        $request->filled('status') && $query->whereRaw("current_revision.payload->>'status' = ?", [$request->string('status')->toString()]);
-
-        $page = CursorPage::of($query, $request, static fn (Investigation $investigation): Investigation => $investigation);
+        $page = CursorPage::of(Investigation::listing($this->incident($request), $request->status()), $request, static fn (Investigation $investigation): Investigation => $investigation);
 
         return new InvestigationPage(InvestigationPresenter::for($this->principal($request))->current($page['data']), $page['next_cursor']);
     }
@@ -95,7 +87,7 @@ final class InvestigationController extends Controller
     public function revisions(Request $request, string $incident, string $investigation): InvestigationRevisionPage
     {
         $found = $this->find($request, $investigation);
-        $page = CursorPage::of(InvestigationRevision::query()->where('record_id', $found->id)->with('author')->orderByDesc('number'), $request, static fn (InvestigationRevision $r): InvestigationRevision => $r);
+        $page = CursorPage::of(InvestigationRevision::historyOf($found), $request, static fn (InvestigationRevision $r): InvestigationRevision => $r);
 
         return new InvestigationRevisionPage(InvestigationPresenter::for($this->principal($request))->revisions($page['data']), $page['next_cursor']);
     }
@@ -174,7 +166,7 @@ final class InvestigationController extends Controller
     #[RequiresCapability(Capability::InvestigationManage)]
     public function settle(SettleQuestionRequest $request, string $incident, string $investigation, string $question): OpenQuestionData
     {
-        $found = OpenQuestion::query()->where('investigation_id', $this->find($request, $investigation)->id)->whereKey($question)->firstOr(static fn () => abort(404));
+        $found = OpenQuestion::inInvestigation($this->find($request, $investigation), $question);
         $settled = $this->investigations->settle($found, $request->status(), $request->answer(), $request->integer('version'), RevisionContext::forRequest($request, null));
 
         return OpenQuestionData::fromQuestion($settled->load('raisedBy'));
@@ -182,6 +174,6 @@ final class InvestigationController extends Controller
 
     private function find(Request $request, string $investigation): Investigation
     {
-        return Investigation::query()->with('incident')->where('incident_id', $this->incident($request)->id)->whereIdOrReference($investigation)->firstOr(static fn () => abort(404));
+        return Investigation::inIncident($this->incident($request), $investigation);
     }
 }

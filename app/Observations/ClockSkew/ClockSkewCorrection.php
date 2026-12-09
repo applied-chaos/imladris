@@ -10,7 +10,9 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Records\Record;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * A recorded offset between one source's clock and real time over a window (ADR 0046). The source is an Evidence Item or
@@ -81,5 +83,21 @@ final class ClockSkewCorrection extends Record
             'valid_from' => 'immutable_datetime',
             'valid_until' => 'immutable_datetime',
         ];
+    }
+
+    /** The Incident's live correction by id; 404 otherwise. */
+    public static function inIncident(Incident $incident, string $id): self
+    {
+        return self::query()->where('incident_id', $incident->id)->whereKey($id)->first() ?? throw new NotFoundHttpException;
+    }
+
+    /**
+     * The Incident's live corrections, oldest first.
+     *
+     * @return Builder<self>
+     */
+    public static function listing(Incident $incident): Builder
+    {
+        return self::query()->where('incident_id', $incident->id)->with(self::RELATIONS)->orderBy('id');
     }
 }

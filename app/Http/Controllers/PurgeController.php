@@ -6,8 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Data\PurgeData;
 use App\Data\PurgePage;
-use App\Evidence\EvidenceItem;
-use App\Evidence\EvidenceState;
 use App\Http\Access\RequiresAdmin;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
@@ -15,7 +13,6 @@ use App\Http\Requests\PurgeRequest;
 use App\Incidents\Incident;
 use App\Purges\Purge;
 use App\Purges\Purges;
-use App\Purges\PurgeSubject;
 use App\Purges\PurgeTarget;
 use App\Purges\RunPurge;
 use Dedoc\Scramble\Attributes\Response;
@@ -35,7 +32,7 @@ final class PurgeController extends Controller
     public function index(Request $request): PurgePage
     {
         $page = CursorPage::of(
-            Purge::query()->with('requester')->orderByDesc('requested_at')->orderByDesc('id'),
+            Purge::newestFirst(),
             $request,
             static fn (Purge $purge): PurgeData => PurgeData::fromPurge($purge),
         );
@@ -49,7 +46,7 @@ final class PurgeController extends Controller
     #[RequiresAdmin]
     public function show(Request $request, string $purge): PurgeData
     {
-        return PurgeData::fromPurge(Purge::query()->find($purge) ?? throw new NotFoundHttpException);
+        return PurgeData::fromPurge(Purge::named($purge));
     }
 
     /**
@@ -89,12 +86,10 @@ final class PurgeController extends Controller
 
     private function refuseWhatCannotRunYet(PurgeTarget $target): void
     {
-        if ($target->subject === PurgeSubject::Incident
-            && Incident::query()->where('parent_id', $target->id)->whereNull('purged_at')->exists()) {
+        if ($target->hasUnpurgedSubIncidents()) {
             throw new ApiException(422, 'purge.sub_incidents', "{$target->reference} has sub-incidents that are not purged; purge them first.", ['subject' => ['Purge its sub-incidents first.']]);
         }
-        if ($target->subject === PurgeSubject::EvidenceItem
-            && EvidenceItem::query()->whereKey($target->id)->where('state', EvidenceState::Verifying->value)->exists()) {
+        if ($target->isBeingVerified()) {
             throw new ApiException(409, 'purge.verifying', "{$target->reference} is still being verified; try again when it has finished.");
         }
     }

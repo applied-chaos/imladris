@@ -7,6 +7,7 @@ namespace App\Investigations;
 use App\Models\Principal;
 use App\Records\Record;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Something an Investigation has yet to find out (glossary: Open Question). Raised by a person or an Agent, answered or
@@ -41,5 +42,11 @@ final class OpenQuestion extends Record
     public function raisedBy(): BelongsTo
     {
         return $this->belongsTo(Principal::class, 'raised_by_id');
+    }
+
+    /** The Investigation's Open Question by id; 404 otherwise. */
+    public static function inInvestigation(Investigation $investigation, string $id): self
+    {
+        return self::query()->where('investigation_id', $investigation->id)->whereKey($id)->first() ?? throw new NotFoundHttpException;
     }
 }

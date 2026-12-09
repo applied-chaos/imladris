@@ -88,4 +88,14 @@ abstract class Revision extends Model
             ->orderByDesc('r.recorded_at')->orderByDesc('r.number')->limit(1);
         $query->where("{$table}.id", '=', $latest);
     }
+
+    /**
+     * The record's Revisions, newest first, with their authors.
+     *
+     * @return Builder<static>
+     */
+    public static function historyOf(Model $record): Builder
+    {
+        return static::query()->where('record_id', $record->getKey())->with('author')->orderByDesc('number');
+    }
 }

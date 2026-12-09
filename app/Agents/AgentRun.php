@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Date;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * One session of an Agent working: what model and tools it used and why. Every Agent write names an open Run.
@@ -95,5 +96,35 @@ final class AgentRun extends Model
     public function touchActivity(): void
     {
         self::query()->whereKey($this->id)->whereNull('closed_at')->update(['last_activity_at' => Date::now()]);
+    }
+
+    /**
+     * The Runs the principal may see: an Agent's own, or all for an Administrator; 403 for anyone else.
+     *
+     * @return Builder<self>
+     */
+    public static function visibleTo(Principal $principal): Builder
+    {
+        return match (true) {
+            $principal->isAgent() => self::query()->where('agent_id', $principal->id),
+            $principal->is_admin => self::query(),
+            default => throw new AccessDeniedHttpException('Only Agents and Administrators see Agent Runs'),
+        };
+    }
+
+    /** @param list<string> $tools */
+    public static function open(Principal $agent, ?Incident $incident, string $model, array $tools, string $purpose): self
+    {
+        $now = Date::now();
+
+        return self::query()->create([
+            'agent_id' => $agent->id,
+            'incident_id' => $incident?->id,
+            'model' => $model,
+            'tools' => $tools,
+            'purpose' => $purpose,
+            'opened_at' => $now,
+            'last_activity_at' => $now,
+        ]);
     }
 }

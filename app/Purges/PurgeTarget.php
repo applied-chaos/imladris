@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Purges;
 
 use App\Evidence\EvidenceItem;
+use App\Evidence\EvidenceState;
 use App\Incidents\Incident;
 use App\Observations\Observation;
 use App\References\Reference;
@@ -31,5 +32,19 @@ final readonly class PurgeTarget
             PurgeSubject::Observation => ($observation = Observation::query()->with('incident')->where('reference_number', $number)->first()) === null
                 ? null : new self($subject, $observation->id, $observation->reference, $observation->incident->reference),
         };
+    }
+
+    /** An Incident target with a sub-incident that is not purged yet. */
+    public function hasUnpurgedSubIncidents(): bool
+    {
+        return $this->subject === PurgeSubject::Incident
+            && Incident::query()->where('parent_id', $this->id)->whereNull('purged_at')->exists();
+    }
+
+    /** An Evidence Item target still being verified. */
+    public function isBeingVerified(): bool
+    {
+        return $this->subject === PurgeSubject::EvidenceItem
+            && EvidenceItem::query()->whereKey($this->id)->where('state', EvidenceState::Verifying->value)->exists();
     }
 }

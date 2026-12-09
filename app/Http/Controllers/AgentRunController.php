@@ -14,13 +14,10 @@ use App\Http\Requests\OpenRunRequest;
 use App\Incidents\Capability;
 use App\Incidents\Incident;
 use App\Incidents\Standing;
-use App\Models\Principal;
 use App\Models\PrincipalKind;
 use Dedoc\Scramble\Attributes\Response;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Date;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 final class AgentRunController extends Controller
@@ -33,7 +30,7 @@ final class AgentRunController extends Controller
     public function index(Request $request): AgentRunPage
     {
         $page = CursorPage::of(
-            $this->visible($this->principal($request))->with(['agent', 'incident'])->orderByDesc('opened_at')->orderByDesc('id'),
+            AgentRun::visibleTo($this->principal($request))->with(['agent', 'incident'])->orderByDesc('opened_at')->orderByDesc('id'),
             $request,
             static fn (AgentRun $run): AgentRunData => AgentRunData::fromRun($run),
         );
@@ -69,16 +66,7 @@ final class AgentRunController extends Controller
             }
         }
 
-        $now = Date::now();
-        $run = AgentRun::query()->create([
-            'agent_id' => $agent->id,
-            'incident_id' => $incident?->id,
-            'model' => trim($request->string('model')->toString()),
-            'tools' => $request->tools(),
-            'purpose' => trim($request->string('purpose')->toString()),
-            'opened_at' => $now,
-            'last_activity_at' => $now,
-        ]);
+        $run = AgentRun::open($agent, $incident, trim($request->string('model')->toString()), $request->tools(), trim($request->string('purpose')->toString()));
 
         return response()->json(AgentRunData::fromRun($run->load(['agent', 'incident'])), 201);
     }
@@ -99,16 +87,6 @@ final class AgentRunController extends Controller
 
     private function find(Request $request, string $id): AgentRun
     {
-        return $this->visible($this->principal($request))->with(['agent', 'incident'])->findOrFail($id);
-    }
-
-    /** @return Builder<AgentRun> */
-    private function visible(Principal $principal): Builder
-    {
-        return match (true) {
-            $principal->isAgent() => AgentRun::query()->where('agent_id', $principal->id),
-            $principal->is_admin => AgentRun::query(),
-            default => throw new AccessDeniedHttpException('Only Agents and Administrators see Agent Runs'),
-        };
+        return AgentRun::visibleTo($this->principal($request))->with(['agent', 'incident'])->findOrFail($id);
     }
 }

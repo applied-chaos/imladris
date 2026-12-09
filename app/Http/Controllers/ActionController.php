@@ -7,10 +7,8 @@ namespace App\Http\Controllers;
 use App\Actions\Action;
 use App\Actions\ActionListing;
 use App\Actions\ActionPresenter;
-use App\Actions\ActionPurpose;
 use App\Actions\ActionRevision;
 use App\Actions\Actions;
-use App\Actions\ActionStatus;
 use App\Actions\ActionVisibility;
 use App\Data\ActionData;
 use App\Data\ActionPage;
@@ -20,17 +18,16 @@ use App\Http\Access\RequiresCapability;
 use App\Http\Access\RequiresCapabilityAnywhere;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
-use App\Http\RequestInput;
+use App\Http\Requests\ActionListRequest;
+use App\Http\Requests\AsOfRequest;
 use App\Http\Requests\RecordActionRequest;
 use App\Http\Requests\ReviseActionRequest;
 use App\Incidents\Capability;
 use App\Observations\ObservationVisibility;
 use App\Revisions\RevisionContext;
-use Carbon\CarbonImmutable;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * Actions staff or Agents took or planned in an Incident (PRD FR-10). Attacker activity is never an Action. Every change is
@@ -46,15 +43,10 @@ final class ActionController extends Controller
     #[Response(200, 'A page of Actions', type: 'ActionPage')]
     #[Response(403, 'Needs action.read on the Incident')]
     #[RequiresCapability(Capability::ActionRead)]
-    public function index(Request $request, string $incident): ActionPage
+    public function index(ActionListRequest $request, string $incident): ActionPage
     {
-        $request->validate([
-            'status' => ['sometimes', Rule::enum(ActionStatus::class)],
-            'purpose' => ['sometimes', Rule::enum(ActionPurpose::class)],
-            'entity' => ['sometimes', 'string'],
-        ]);
-        $entity = $request->filled('entity') ? Entity::findByIdOrReference($request->string('entity')->toString()) : null;
-        if ($request->filled('entity') && $entity === null) {
+        $entity = $request->entity() === null ? null : Entity::findByIdOrReference($request->entity());
+        if ($request->entity() !== null && $entity === null) {
             return new ActionPage([], null);
         }
 
@@ -64,8 +56,8 @@ final class ActionController extends Controller
                 ActionVisibility::of($this->principal($request)),
                 $this->incident($request),
                 $entity,
-                $request->filled('status') ? ActionStatus::from($request->string('status')->toString()) : null,
-                $request->filled('purpose') ? ActionPurpose::from($request->string('purpose')->toString()) : null,
+                $request->status(),
+                $request->purpose(),
             ),
             $request,
             static fn (Action $action): Action => $action,
@@ -99,16 +91,16 @@ final class ActionController extends Controller
     #[Response(403, 'Needs action.read on the Incident')]
     #[Response(404, 'No such Action in the Incident, or it was not recorded yet at as_of')]
     #[RequiresCapability(Capability::ActionRead)]
-    public function show(Request $request, string $incident, string $action): ActionData
+    public function show(AsOfRequest $request, string $incident, string $action): ActionData
     {
-        $request->validate(['as_of' => ['sometimes', 'date']]);
         $found = $this->find($request, $action);
         $presenter = ActionPresenter::for($this->principal($request));
-        if (! $request->filled('as_of')) {
+        $at = $request->asOf();
+        if ($at === null) {
             return $presenter->current([$found])[0];
         }
 
-        $revision = $found->revisionAsOf(RequestInput::asOf($request) ?? CarbonImmutable::now('UTC'));
+        $revision = $found->revisionAsOf($at);
         if (! $revision instanceof ActionRevision) {
             throw new ApiException(404, 'action.not_yet_recorded', 'This Action had not been recorded at that time.');
         }
@@ -126,7 +118,7 @@ final class ActionController extends Controller
     {
         $found = $this->find($request, $action);
         $presenter = ActionPresenter::for($this->principal($request));
-        $page = CursorPage::of(ActionRevision::query()->where('record_id', $found->id)->with('author')->orderByDesc('number'), $request, static fn (ActionRevision $r): ActionRevision => $r);
+        $page = CursorPage::of(ActionRevision::historyOf($found), $request, static fn (ActionRevision $r): ActionRevision => $r);
 
         return new ActionRevisionPage($presenter->revisions($page['data']), $page['next_cursor']);
     }
@@ -169,6 +161,6 @@ final class ActionController extends Controller
 
     private function find(Request $request, string $action): Action
     {
-        return Action::query()->with('incident')->where('incident_id', $this->incident($request)->id)->whereIdOrReference($action)->firstOr(static fn () => abort(404));
+        return Action::inIncident($this->incident($request), $action);
     }
 }

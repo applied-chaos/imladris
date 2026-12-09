@@ -18,7 +18,7 @@ final class PurgesController extends Controller
     #[RequiresAdmin]
     public function __invoke(Request $request): Response
     {
-        $purges = Purge::query()->with('requester')->orderByDesc('requested_at')->orderByDesc('id')->limit(CursorPage::MAX_LIMIT)->get();
+        $purges = Purge::newestFirst()->limit(CursorPage::MAX_LIMIT)->get();
 
         return Inertia::render('Settings/Purges', ['purges' => $purges->map(PurgeData::fromPurge(...))->all()]);
     }

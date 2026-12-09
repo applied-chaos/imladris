@@ -15,12 +15,10 @@ use App\Http\Api\CursorPage;
 use App\Http\Requests\CreateAgentRequest;
 use App\Http\Requests\IssueAgentTokenRequest;
 use App\Models\Principal;
-use App\Models\PrincipalKind;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
-use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
 
 final class AgentController extends Controller
@@ -36,7 +34,7 @@ final class AgentController extends Controller
     public function index(Request $request): AgentPage
     {
         $page = CursorPage::of(
-            Principal::query()->where('kind', PrincipalKind::Agent->value)->orderBy('created_at')->orderBy('id'),
+            Principal::agents(),
             $request,
             fn (Principal $agent): AgentData => AgentData::fromAgent($agent),
         );
@@ -67,7 +65,7 @@ final class AgentController extends Controller
     public function tokens(Request $request, string $agent): AgentTokenPage
     {
         $page = CursorPage::of(
-            Passport::token()->newQuery()->where('user_id', $this->agent($agent)->id)->orderBy('created_at')->orderBy('id'),
+            AgentTokens::listing($this->agent($agent)),
             $request,
             static fn (Token $token): AgentTokenData => AgentTokenData::fromToken($token),
         );
@@ -97,7 +95,7 @@ final class AgentController extends Controller
     #[RequiresAdmin]
     public function revoke(Request $request, string $agent, string $token): HttpResponse
     {
-        $held = Passport::token()->newQuery()->where('user_id', $this->agent($agent)->id)->whereKey($token)->firstOr(static fn () => abort(404));
+        $held = AgentTokens::find($this->agent($agent), $token);
         $this->tokens->revoke($held, $this->principal($request));
 
         return response()->noContent();
@@ -105,6 +103,6 @@ final class AgentController extends Controller
 
     private function agent(string $id): Principal
     {
-        return Principal::query()->where('kind', PrincipalKind::Agent->value)->findOrFail($id);
+        return Principal::agents()->findOrFail($id);
     }
 }

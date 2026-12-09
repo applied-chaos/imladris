@@ -41,7 +41,7 @@ final class ClockSkewCorrectionController extends Controller
     public function index(Request $request, string $incident): ClockSkewCorrectionPage
     {
         $page = CursorPage::of(
-            ClockSkewCorrection::query()->where('incident_id', $this->incident($request)->id)->with(ClockSkewCorrection::RELATIONS)->orderBy('id'),
+            ClockSkewCorrection::listing($this->incident($request)),
             $request,
             static fn (ClockSkewCorrection $c): ClockSkewCorrectionData => ClockSkewCorrectionData::fromCorrection($c),
         );
@@ -120,6 +120,6 @@ final class ClockSkewCorrectionController extends Controller
 
     private function find(Request $request, string $correction): ClockSkewCorrection
     {
-        return ClockSkewCorrection::query()->where('incident_id', $this->incident($request)->id)->whereKey($correction)->firstOr(static fn () => abort(404));
+        return ClockSkewCorrection::inIncident($this->incident($request), $correction);
     }
 }

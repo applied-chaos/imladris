@@ -15,14 +15,14 @@ use App\Data\SplitEntityResponse;
 use App\Entities\Entities;
 use App\Entities\Entity;
 use App\Entities\EntityInput;
-use App\Entities\EntityKind;
 use App\Entities\EntityRevision;
 use App\Entities\ImportStatus;
 use App\Http\Access\RequiresCapabilityAnywhere;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
-use App\Http\RequestInput;
+use App\Http\Requests\AsOfRequest;
 use App\Http\Requests\BulkEntitiesRequest;
+use App\Http\Requests\EntityListRequest;
 use App\Http\Requests\MergeEntityRequest;
 use App\Http\Requests\RegisterEntityRequest;
 use App\Http\Requests\ResolveEntityRequest;
@@ -30,12 +30,10 @@ use App\Http\Requests\ReviseEntityRequest;
 use App\Http\Requests\SplitEntityRequest;
 use App\Incidents\Capability;
 use App\Revisions\RevisionContext;
-use Carbon\CarbonImmutable;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 
 /**
  * The estate-wide Entity registry (ADR 0047). Entities belong to no one Incident, so access is a Capability held on any
@@ -51,11 +49,10 @@ final class EntityController extends Controller
     #[Response(200, 'A page of Entities', type: 'EntityPage')]
     #[Response(403, 'Needs entity.read on some Incident')]
     #[RequiresCapabilityAnywhere(Capability::EntityRead)]
-    public function index(Request $request): EntityPage
+    public function index(EntityListRequest $request): EntityPage
     {
-        $request->validate(['kind' => ['sometimes', Rule::enum(EntityKind::class)], 'q' => ['sometimes', 'string', 'max:100']]);
         $page = CursorPage::of(
-            $this->entities->listing($request->filled('kind') ? EntityKind::from($request->string('kind')->toString()) : null, $request->filled('q') ? $request->string('q')->toString() : null),
+            $this->entities->listing($request->kind(), $request->text()),
             $request,
             EntityData::fromEntity(...),
         );
@@ -87,14 +84,14 @@ final class EntityController extends Controller
     #[Response(403, 'Needs entity.read on some Incident')]
     #[Response(404, 'No such Entity, or it was not recorded yet at as_of')]
     #[RequiresCapabilityAnywhere(Capability::EntityRead)]
-    public function show(Request $request, Entity $entity): EntityData
+    public function show(AsOfRequest $request, Entity $entity): EntityData
     {
-        $request->validate(['as_of' => ['sometimes', 'date']]);
-        if (! $request->filled('as_of')) {
+        $at = $request->asOf();
+        if ($at === null) {
             return EntityData::fromEntity($entity->load('current.author'));
         }
 
-        $revision = $entity->revisionAsOf(RequestInput::asOf($request) ?? CarbonImmutable::now('UTC'));
+        $revision = $entity->revisionAsOf($at);
         if (! $revision instanceof EntityRevision) {
             throw new ApiException(404, 'entity.not_yet_recorded', 'This Entity had not been recorded at that time.');
         }
@@ -110,7 +107,7 @@ final class EntityController extends Controller
     #[RequiresCapabilityAnywhere(Capability::EntityRead)]
     public function revisions(Request $request, Entity $entity): EntityRevisionPage
     {
-        $page = CursorPage::of(EntityRevision::query()->where('record_id', $entity->id)->with('author')->orderByDesc('number'), $request, EntityRevisionData::fromRevision(...));
+        $page = CursorPage::of(EntityRevision::historyOf($entity), $request, EntityRevisionData::fromRevision(...));
 
         return new EntityRevisionPage($page['data'], $page['next_cursor']);
     }

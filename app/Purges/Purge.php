@@ -6,9 +6,11 @@ namespace App\Purges;
 
 use App\Models\Principal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * An Administrator's request to Purge one record, kept for good. Only `completed_at` and `last_error` ever change; a run that
@@ -45,5 +47,21 @@ final class Purge extends Model
     protected function casts(): array
     {
         return ['subject_type' => PurgeSubject::class, 'requested_at' => 'immutable_datetime', 'completed_at' => 'immutable_datetime'];
+    }
+
+    /**
+     * Every Purge, newest first.
+     *
+     * @return Builder<self>
+     */
+    public static function newestFirst(): Builder
+    {
+        return self::query()->with('requester')->orderByDesc('requested_at')->orderByDesc('id');
+    }
+
+    /** The Purge by id; 404 otherwise. */
+    public static function named(string $id): self
+    {
+        return self::query()->find($id) ?? throw new NotFoundHttpException;
     }
 }

@@ -58,12 +58,7 @@ final class RoleGrantController extends Controller
         $on = $this->incident($request);
 
         try {
-            $grant = RoleGrant::query()->create([
-                'incident_id' => $on->id,
-                'principal_id' => $request->principal()->id,
-                'role' => $role,
-                'author_id' => $this->principal($request)->id,
-            ]);
+            $grant = RoleGrant::give($on, $request->principal(), $role, $this->principal($request));
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['role' => 'They already hold that Role on this Incident.']);
         }
@@ -81,7 +76,7 @@ final class RoleGrantController extends Controller
     #[RequiresCapability(Capability::RoleGrant)]
     public function destroy(VersionRequest $request, string $incident, string $grant): HttpResponse
     {
-        $held = RoleGrant::query()->where('incident_id', $this->incident($request)->id)->whereKey($grant)->firstOr(static fn () => abort(404));
+        $held = RoleGrant::inIncident($this->incident($request), $grant);
         $this->requireAdministratorForReviewer($this->principal($request), $held->role);
         $held->tombstone($request->integer('version'), $this->principal($request));
 

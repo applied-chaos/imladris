@@ -8,6 +8,7 @@ use App\Models\Principal;
 use App\Records\Record;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Gives a Principal a Role on an Incident and, by inheritance, on its sub-incidents.
@@ -54,5 +55,19 @@ final class RoleGrant extends Record
     protected function casts(): array
     {
         return [...parent::casts(), 'role' => Role::class];
+    }
+
+    /**
+     * Gives `$person` the Role on the Incident; throws `UniqueConstraintViolationException` when they already hold it.
+     */
+    public static function give(Incident $incident, Principal $person, Role $role, Principal $author): self
+    {
+        return self::query()->create(['incident_id' => $incident->id, 'principal_id' => $person->id, 'role' => $role, 'author_id' => $author->id]);
+    }
+
+    /** The grant held directly on the Incident, by id; 404 otherwise. */
+    public static function inIncident(Incident $incident, string $id): self
+    {
+        return self::query()->where('incident_id', $incident->id)->whereKey($id)->first() ?? throw new NotFoundHttpException;
     }
 }
