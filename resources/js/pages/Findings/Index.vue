@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import { Link, router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import Badge from '@/components/ui/Badge.vue';
+import DataTable from '@/components/ui/DataTable.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
+import Explainer from '@/components/ui/Explainer.vue';
+import Field from '@/components/ui/Field.vue';
+import PageHeader from '@/components/ui/PageHeader.vue';
+import Time from '@/components/ui/Time.vue';
+import GlobalLayout from '@/layouts/GlobalLayout.vue';
+import { confidenceLabels, confidenceTones, findingHref, intervalText, linkGroups, typeLabels, types } from '@/lib/assertions';
+
+defineOptions({ layout: GlobalLayout });
+
+const props = defineProps<{ findings: App.Data.FindingsListData }>();
+
+const incident = computed(() => props.findings.incident);
+const type = ref<App.Assertions.AssertionType | ''>(props.findings.type ?? '');
+const crumbs = computed(() => [{ label: 'Incidents', href: '/incidents' }, { label: incident.value.reference, href: `/incidents/${incident.value.reference}` }, { label: 'Findings' }]);
+
+function filter(): void {
+    router.get(`/incidents/${incident.value.reference}/findings`, type.value === '' ? {} : { type: type.value }, { preserveState: true });
+}
+</script>
+
+<template>
+    <PageHeader :crumbs="crumbs" :title="`Findings for ${incident.reference}`" />
+    <div class="stack">
+        <Explainer id="findings">A finding is an Assertion: a claim about what happened, backed by the Observations and other Assertions it names. One with no supporting link is a Hypothesis. Confidence is a judgement recorded with a rationale, not a score.</Explainer>
+
+        <search>
+            <form class="row row--wrap row--top" @submit.prevent="filter">
+                <Field v-slot="{ id }" label="Type">
+                    <select :id="id" v-model="type" class="select" @change="filter">
+                        <option value="">All types</option>
+                        <option v-for="option in types" :key="option" :value="option">{{ typeLabels[option] }}</option>
+                    </select>
+                </Field>
+            </form>
+        </search>
+
+        <DataTable v-if="findings.items.length > 0" caption="Assertions on this Incident, by reference">
+            <template #head>
+                <tr>
+                    <th scope="col">Reference</th><th scope="col">Type</th><th scope="col">Claim</th><th scope="col">About</th><th scope="col">When</th>
+                    <th scope="col" class="num">Support</th><th scope="col" class="num">Against</th><th scope="col">Confidence</th><th scope="col" class="num">Revision</th><th scope="col">Recorded (UTC)</th>
+                </tr>
+            </template>
+            <tr v-for="item in findings.items" :key="item.id">
+                <td class="mono nowrap"><Link :href="findingHref(incident.reference, item.reference)">{{ item.reference }}</Link></td>
+                <td><Badge tone="plain">{{ typeLabels[item.revision.type] }}</Badge></td>
+                <td>
+                    {{ item.revision.statement }}
+                    <Badge v-if="item.revision.withdrawn" tone="bad">Withdrawn</Badge>
+                    <Badge v-else-if="item.hypothesis" tone="proposed">Hypothesis</Badge>
+                </td>
+                <td>
+                    <Link v-if="item.revision.subject" :href="`/entities/${item.revision.subject.reference}`">{{ item.revision.subject.name }}</Link>
+                    <template v-if="item.revision.object"> to <Link :href="`/entities/${item.revision.object.reference}`">{{ item.revision.object.name }}</Link></template>
+                </td>
+                <td class="nowrap">{{ intervalText(item.revision.occurred) }}</td>
+                <td class="num">{{ linkGroups(item.revision.links).supports.length }}</td>
+                <td class="num">{{ linkGroups(item.revision.links).contradicts.length }}</td>
+                <td>
+                    <Badge v-if="item.assessment" :tone="confidenceTones[item.assessment.confidence]">{{ confidenceLabels[item.assessment.confidence] }}</Badge>
+                    <span v-else class="muted">Not assessed</span>
+                </td>
+                <td class="num">{{ item.revision.number }}</td>
+                <td class="nowrap"><Time :at="item.revision.recorded_at" /></td>
+            </tr>
+        </DataTable>
+        <EmptyState v-else title="No Assertions found" icon="findings">
+            <p>Propose one from a terminal: <code>imladris assertion propose {{ incident.reference }} --type execution --statement "..." --subject ENT-1</code></p>
+        </EmptyState>
+        <p v-if="findings.truncated" class="muted">Showing the first {{ findings.items.length }} Assertions.</p>
+    </div>
+</template>

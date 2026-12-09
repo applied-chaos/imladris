@@ -7,6 +7,7 @@ use App\Assertions\AssertionSchemas;
 use App\Assertions\AssertionType;
 use App\Assertions\MitreTechniques;
 use App\Incidents\Role;
+use App\Models\Principal;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agents;
@@ -257,4 +258,21 @@ it('refuses to change or remove links and Assessments', function (): void {
     foreach (['update assertion_links set relation = \'contradicts\'', 'delete from assertion_links', 'truncate assertion_links', 'update assessments set rationale = \'x\'', 'delete from assessments', 'truncate assessments'] as $sql) {
         expect(fn () => DB::transaction(fn () => DB::unprepared($sql)))->toThrow(QueryException::class, 'append-only');
     }
+});
+
+it('is part of the Incident\'s audit export: the Assertion, each of its Revisions and its Assessments', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $observation = Asserted::observation($incident, $investigator);
+    $created = $api->post(Asserted::path($incident), Asserted::body(Asserted::host($investigator), ['links' => [Asserted::supports($observation)]]))->assertCreated();
+    $api->patch(Asserted::path($incident, '/'.Json::string($created, 'reference')), ['based_on' => Json::string($created, 'revision.id'), 'type' => 'execution', 'statement' => 'Reworded', 'subject' => ['id' => $created->json('revision.subject.reference')]])->assertOk();
+    $api->post(Asserted::path($incident, '/'.Json::string($created, 'reference').'/assessments'), ['based_on' => DB::table('assertions')->value('current_revision_id'), 'confidence' => 'unknown', 'rationale' => 'x', 'method' => 'analyst'])->assertCreated();
+
+    $rows = Json::rows(Api::as(Principal::factory()->admin()->create())->get("/api/v1/incidents/{$incident->reference}/audit-export")->assertOk(), 'data');
+
+    $byType = static fn (string $type): array => array_values(array_filter($rows, static fn (array $row): bool => $row['entity_type'] === $type));
+    expect(array_column($byType('assertions'), 'action'))->toBe(['created', 'updated'])
+        ->and($byType('assertions')[1]['after']['number'] ?? null)->toBe(2)
+        ->and($byType('assessments'))->toHaveCount(1);
 });

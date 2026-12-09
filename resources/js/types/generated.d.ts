@@ -307,6 +307,18 @@ export type EvidenceUploadData = {
 item: App.Data.EvidenceItemData,
 upload: App.Data.UploadPlanData,
 };
+export type FindingData = {
+incident: App.Data.IncidentData,
+assertion: App.Data.AssertionData,
+revisions: App.Data.AssertionRevisionData[],
+as_of: string | null,
+};
+export type FindingsListData = {
+incident: App.Data.IncidentData,
+items: App.Data.AssertionData[],
+truncated: boolean,
+type: App.Assertions.AssertionType | null,
+};
 export type HealthChecks = {
 database: App.Health.CheckStatus,
 valkey: App.Health.CheckStatus,

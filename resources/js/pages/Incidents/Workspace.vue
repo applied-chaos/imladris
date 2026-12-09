@@ -30,6 +30,7 @@ const rows = computed(() => flattenTree(props.workspace.incidents));
 const selected = computed(() => props.workspace.selected);
 const canCreateSub = computed(() => selected.value?.capabilities.includes('incident.create') ?? false);
 const canReadEvidence = computed(() => selected.value?.capabilities.includes('evidence.read') ?? false);
+const canReadFindings = computed(() => selected.value?.capabilities.includes('assertion.read') ?? false);
 const canGrant = computed(() => selected.value?.capabilities.includes('role.grant') ?? false);
 const roleOptions = computed(() => grantableRoles(props.workspace.can_create_top_level));
 
@@ -166,6 +167,7 @@ function revoke(): Promise<void> {
                             <span class="muted">Under</span><Link :href="`/incidents/${selected.parent_reference}`" class="mono">{{ selected.parent_reference }}</Link>
                         </template>
                         <Link v-if="canReadEvidence" :href="`/incidents/${selected.reference}/evidence`">Evidence</Link>
+                        <Link v-if="canReadFindings" :href="`/incidents/${selected.reference}/findings`">Findings</Link>
                     </div>
                 </Panel>
 
