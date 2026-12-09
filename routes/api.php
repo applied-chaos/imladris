@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AllowlistController;
+use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\RevokeTokenController;
+use App\Http\Controllers\RoleGrantController;
 use App\Http\Controllers\WhoAmIController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,4 +26,12 @@ Route::middleware(['principal', 'authorise', 'idempotent', 'schema'])->group(fun
     Route::post('/settings/allowlist', [AllowlistController::class, 'store'])->name('api.allowlist.store');
     Route::patch('/settings/allowlist/{entry}', [AllowlistController::class, 'update'])->whereUuid('entry')->name('api.allowlist.update');
     Route::delete('/settings/allowlist/{entry}', [AllowlistController::class, 'destroy'])->whereUuid('entry')->name('api.allowlist.destroy');
+
+    Route::get('/incidents', [IncidentController::class, 'index'])->name('api.incidents.index');
+    Route::post('/incidents', [IncidentController::class, 'store'])->name('api.incidents.store');
+    Route::get('/incidents/{incident}', [IncidentController::class, 'show'])->name('api.incidents.show');
+    Route::post('/incidents/{incident}/sub-incidents', [IncidentController::class, 'storeSub'])->name('api.incidents.sub.store');
+    Route::get('/incidents/{incident}/grants', [RoleGrantController::class, 'index'])->name('api.incidents.grants.index');
+    Route::post('/incidents/{incident}/grants', [RoleGrantController::class, 'store'])->name('api.incidents.grants.store');
+    Route::delete('/incidents/{incident}/grants/{grant}', [RoleGrantController::class, 'destroy'])->whereUuid('grant')->name('api.incidents.grants.destroy');
 });

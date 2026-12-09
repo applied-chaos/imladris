@@ -67,7 +67,7 @@ final class DataToSchema extends TypeToSchemaExtension
         return ClassBasedReference::create('schemas', $type->name, $this->components);
     }
 
-    /** An array is a list of strings (#[StringList]), a list of the Data class named by #[DataCollectionOf], else a free-form object. */
+    /** An array is a list of strings (#[StringList]), of enum cases (#[EnumList]), of the Data class named by #[DataCollectionOf], else a free-form object. */
     /** @param class-string<Data> $class */
     private function array(string $class, ReflectionParameter $parameter): OpenApi\Type
     {
@@ -76,6 +76,14 @@ final class DataToSchema extends TypeToSchemaExtension
             $strings->setItems(new OpenApi\StringType);
 
             return $strings;
+        }
+
+        $enums = (new ReflectionProperty($class, $parameter->getName()))->getAttributes(EnumList::class)[0] ?? null;
+        if ($enums !== null) {
+            $list = new OpenApi\ArrayType;
+            $list->setItems($this->openApiTransformer->transform(new ObjectType($enums->newInstance()->enum)));
+
+            return $list;
         }
 
         // A promoted parameter's attribute only instantiates through the property, which is the target it allows.

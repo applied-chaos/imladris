@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Auth\Allowlist\AllowlistEntry;
+use App\Data\RoleGrantData;
 use App\Data\StaleAllowlistEntry;
+use App\Data\StaleRoleGrant;
 use App\Http\Controllers\AllowlistController;
+use App\Incidents\RoleGrant;
 use App\Records\StaleRecord;
 use Illuminate\Http\JsonResponse;
 
@@ -19,6 +22,7 @@ final class StaleResponse
 
         return match (true) {
             $current instanceof AllowlistEntry => response()->json(new StaleAllowlistEntry($stale->getMessage(), AllowlistController::entry($current)), 409),
+            $current instanceof RoleGrant => response()->json(new StaleRoleGrant($stale->getMessage(), RoleGrantData::fromGrant($current->load(['incident', 'principal', 'author']))), 409),
             default => null,
         };
     }

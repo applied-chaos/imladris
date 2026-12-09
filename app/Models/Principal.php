@@ -57,6 +57,12 @@ final class Principal extends Authenticatable implements OAuthenticatable
         return $this->preferred_name ?? $this->display_name;
     }
 
+    /** Agents are their own Principal kind (ADR 0043); until that kind exists every Principal is a person. */
+    public function isAgent(): bool
+    {
+        return false;
+    }
+
     /** @return HasMany<Identity, $this> */
     public function identities(): HasMany
     {

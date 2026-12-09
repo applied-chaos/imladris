@@ -55,6 +55,28 @@ export type HealthReport = {
 status: App.Health.CheckStatus,
 checks: App.Data.HealthChecks,
 };
+export type IncidentData = {
+id: string,
+reference: string,
+parent_id: string | null,
+parent_reference: string | null,
+title: string,
+summary: string | null,
+version: number,
+created_at: string,
+roles: App.Incidents.Role[],
+capabilities: App.Incidents.Capability[],
+};
+export type IncidentPage = {
+data: App.Data.IncidentData[],
+next_cursor: string | null,
+};
+export type IncidentWorkspaceData = {
+incidents: App.Data.IncidentData[],
+selected: App.Data.IncidentData | null,
+grants: App.Data.RoleGrantData[],
+can_create_top_level: boolean,
+};
 export type PrincipalData = {
 id: string,
 username: string,
@@ -68,14 +90,40 @@ host: string,
 port: number,
 scheme: string,
 };
+export type RoleGrantData = {
+id: string,
+version: number,
+incident_id: string,
+incident_reference: string,
+principal_id: string,
+username: string,
+display_name: string,
+role: App.Incidents.Role,
+inherited: boolean,
+granted_by: string | null,
+granted_at: string,
+};
+export type RoleGrantPage = {
+data: App.Data.RoleGrantData[],
+next_cursor: string | null,
+};
 export type StaleAllowlistEntry = {
 message: string,
 current: App.Data.AllowlistEntryData,
 code: string,
 };
+export type StaleRoleGrant = {
+message: string,
+current: App.Data.RoleGrantData,
+code: string,
+};
 }
 namespace Health {
 export type CheckStatus = 'ok' | 'failing';
+}
+namespace Incidents {
+export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record';
+export type Role = 'investigator' | 'reviewer' | 'blue_team_operator' | 'agent' | 'read_only_stakeholder';
 }
 namespace References {
 export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST';

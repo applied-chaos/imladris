@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Incidents;
+
+use App\Models\Principal;
+use App\Records\Record;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Gives a Principal a Role on an Incident and, by inheritance, on its sub-incidents.
+ *
+ * @property string $incident_id
+ * @property string $principal_id
+ * @property Role $role
+ * @property-read Incident $incident
+ * @property-read Principal $principal
+ * @property-read Principal|null $author
+ */
+final class RoleGrant extends Record
+{
+    protected $table = 'role_grants';
+
+    /**
+     * Grants in force on the Incident: its own and its ancestors', with what the response shows loaded.
+     *
+     * @param  Builder<RoleGrant>  $query
+     */
+    public function scopeInForceOn(Builder $query, Incident $incident): void
+    {
+        $query->whereIn('incident_id', $incident->lineageIds())->with(['incident', 'principal', 'author']);
+    }
+
+    /** @return BelongsTo<Incident, $this> */
+    public function incident(): BelongsTo
+    {
+        return $this->belongsTo(Incident::class);
+    }
+
+    /** @return BelongsTo<Principal, $this> */
+    public function principal(): BelongsTo
+    {
+        return $this->belongsTo(Principal::class);
+    }
+
+    /** @return BelongsTo<Principal, $this> */
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(Principal::class, 'author_id');
+    }
+
+    protected function casts(): array
+    {
+        return [...parent::casts(), 'role' => Role::class];
+    }
+}

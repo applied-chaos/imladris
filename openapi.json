@@ -408,6 +408,164 @@
                 }
             }
         },
+        "/v1/incidents": {
+            "get": {
+                "operationId": "incidents.index",
+                "summary": "The Incidents you may see, ordered by reference: all of them for an Administrator, else those you hold a Role on\n(directly or through an ancestor). `roles` and `capabilities` are yours on each",
+                "tags": [
+                    "Incident"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Incidents",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IncidentPage"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "incidents.store",
+                "summary": "Create a top-level Incident (Administrator only). It gives no one a Role: grant one next",
+                "tags": [
+                    "Incident"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateIncidentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IncidentData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}": {
+            "get": {
+                "operationId": "incidents.show",
+                "summary": "One Incident by UUID or reference (`INC-1`)",
+                "tags": [
+                    "Incident"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IncidentData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs incident.view on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/sub-incidents": {
+            "post": {
+                "operationId": "incidents.sub.store",
+                "summary": "Create a sub-incident of `{incident}` (`incident.create`: Investigators), at any depth",
+                "tags": [
+                    "Incident"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateIncidentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The sub-incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IncidentData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs incident.create on the parent Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/token": {
             "delete": {
                 "operationId": "token.revoke",
@@ -422,6 +580,170 @@
                             "application/json": {
                                 "schema": {
                                     "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/grants": {
+            "get": {
+                "operationId": "incidents.grants.index",
+                "summary": "Who holds which Role on the Incident: grants on it and on its ancestors (`inherited`), oldest first",
+                "tags": [
+                    "RoleGrant"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Role Grants",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RoleGrantPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs incident.view on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "incidents.grants.store",
+                "summary": "Give a person a Role on the Incident and its sub-incidents (`role.grant`: Investigators, Administrators). Reviewer\nis Administrator-only, and an Administrator may grant it to themselves; every grant is audited",
+                "tags": [
+                    "RoleGrant"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GrantRoleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Role Grant",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RoleGrantData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs role.grant on the Incident, or an Administrator for Reviewer",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/grants/{grant}": {
+            "delete": {
+                "operationId": "incidents.grants.destroy",
+                "summary": "Remove a Role Grant held directly on this Incident (revoke an inherited one on its own Incident). Send `?version=`.\nThe grant stays in the audit log",
+                "tags": [
+                    "RoleGrant"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "grant",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Revoked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs role.grant on the Incident, or an Administrator for Reviewer",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current grant",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleRoleGrant"
                                 }
                             }
                         }
@@ -672,6 +994,34 @@
                 ],
                 "title": "AvatarChoice"
             },
+            "Capability": {
+                "type": "string",
+                "description": "One thing a route may require on an Incident. Add a case here, then list it under the Roles that hold it in `CapabilityMatrix`.\n",
+                "enum": [
+                    "incident.view",
+                    "incident.create",
+                    "role.grant",
+                    "evidence.read",
+                    "evidence.register",
+                    "evidence.read_restricted",
+                    "observation.read",
+                    "observation.submit",
+                    "assertion.read",
+                    "assertion.propose",
+                    "assertion.review",
+                    "entity.read",
+                    "entity.manage",
+                    "action.read",
+                    "action.record",
+                    "vulnerability.read",
+                    "vulnerability.manage",
+                    "timeline.read",
+                    "report.read",
+                    "report.publish",
+                    "run.record"
+                ],
+                "title": "Capability"
+            },
             "CheckStatus": {
                 "type": "string",
                 "enum": [
@@ -679,6 +1029,42 @@
                     "failing"
                 ],
                 "title": "CheckStatus"
+            },
+            "CreateIncidentRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "summary": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    }
+                },
+                "required": [
+                    "title"
+                ],
+                "title": "CreateIncidentRequest"
+            },
+            "GrantRoleRequest": {
+                "type": "object",
+                "properties": {
+                    "principal": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/Role"
+                    }
+                },
+                "required": [
+                    "principal",
+                    "role"
+                ],
+                "title": "GrantRoleRequest"
             },
             "HealthChecks": {
                 "type": "object",
@@ -716,6 +1102,91 @@
                 ],
                 "title": "HealthReport"
             },
+            "IncidentData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "parent_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "parent_reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "summary": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Role"
+                        }
+                    },
+                    "capabilities": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Capability"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "parent_id",
+                    "parent_reference",
+                    "title",
+                    "summary",
+                    "version",
+                    "created_at",
+                    "roles",
+                    "capabilities"
+                ],
+                "title": "IncidentData"
+            },
+            "IncidentPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/IncidentData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "IncidentPage"
+            },
             "PrincipalData": {
                 "type": "object",
                 "properties": {
@@ -747,6 +1218,95 @@
                 ],
                 "title": "PrincipalData"
             },
+            "Role": {
+                "type": "string",
+                "description": "What a Principal may do on one Incident and its sub-incidents; `CapabilityMatrix` says what each Role may do.\n",
+                "enum": [
+                    "investigator",
+                    "reviewer",
+                    "blue_team_operator",
+                    "agent",
+                    "read_only_stakeholder"
+                ],
+                "title": "Role"
+            },
+            "RoleGrantData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "incident_id": {
+                        "type": "string"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "principal_id": {
+                        "type": "string"
+                    },
+                    "username": {
+                        "type": "string"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/Role"
+                    },
+                    "inherited": {
+                        "type": "boolean"
+                    },
+                    "granted_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "granted_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "version",
+                    "incident_id",
+                    "incident_reference",
+                    "principal_id",
+                    "username",
+                    "display_name",
+                    "role",
+                    "inherited",
+                    "granted_by",
+                    "granted_at"
+                ],
+                "title": "RoleGrantData"
+            },
+            "RoleGrantPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RoleGrantData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "RoleGrantPage"
+            },
             "StaleAllowlistEntry": {
                 "type": "object",
                 "properties": {
@@ -765,6 +1325,25 @@
                     "current"
                 ],
                 "title": "StaleAllowlistEntry"
+            },
+            "StaleRoleGrant": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/RoleGrantData"
+                    },
+                    "code": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleRoleGrant"
             },
             "UpdateAccountRequest": {
                 "type": "object",

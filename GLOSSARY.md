@@ -28,6 +28,10 @@ _Avoid_: Permission, group
 The record that gives a **Principal** a **Role** on an **Incident**.
 _Avoid_: Membership, assignment
 
+**Capability**:
+One thing a **Principal** may do on an **Incident**, such as registering evidence or reviewing an **Assertion**. A **Role** is a fixed set of Capabilities; nobody is granted a Capability directly.
+_Avoid_: Permission, right
+
 **Agent Run**:
 One working session of an **Agent**, recording its model, tools and purpose; everything an **Agent** submits belongs to a Run.
 _Avoid_: Job, session, execution
