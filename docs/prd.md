@@ -1,4 +1,4 @@
-# Product Requirements Document — Agent-Native Security Incident Investigation Platform
+# Product Requirements Document: Agent-Native Security Incident Investigation Platform
 
 **Version:** 0.1 | **Status:** Adopted as the product spec; annotated with the decisions that settled or changed it | **Deployment:** Self-hosted on AWS
 
