@@ -7,7 +7,6 @@ import {
     itemHref,
     layoutTrack,
     skewNote,
-    timeText,
     trackLabels,
     trackOrder,
 } from './timeline';
@@ -42,18 +41,6 @@ describe('timeline helpers', () => {
             'Remediation',
             'Investigation',
         ]);
-    });
-
-    it('prints an instant, a range and unknown bounds without inventing a time', () => {
-        expect(timeText(time('2026-10-14T02:14:07+00:00', '2026-10-14T02:14:07+00:00'))).toBe(
-            '2026-10-14 02:14',
-        );
-        expect(timeText(time('2026-10-14T02:00:00+00:00', '2026-10-14T04:00:00+00:00'))).toBe(
-            '2026-10-14 02:00 to 2026-10-14 04:00',
-        );
-        expect(timeText(time(null, '2026-10-14T05:00:00+00:00'))).toBe('… to 2026-10-14 05:00');
-        expect(timeText(time(null, null))).toBe('Time unknown');
-        expect(timeText(time(null, null, { source_timestamp: 'about 3am' }))).toBe('about 3am');
     });
 
     it('explains a skew correction with the stored time, and says nothing without one', () => {

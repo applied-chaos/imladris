@@ -1,5 +1,4 @@
 import type { Tone } from '@/components/ui/Badge.vue';
-import { formatUtc } from '@/lib/format';
 
 type Hit = App.Data.SearchHitData;
 type Kind = App.Search.SearchKind;
@@ -8,7 +7,9 @@ type Match = App.Search.SearchMatch;
 export type SearchForm = { [K in keyof App.Data.SearchQueryData]: string };
 
 export function searchForm(query: App.Data.SearchQueryData): SearchForm {
-    return Object.fromEntries(Object.entries(query).map(([key, value]) => [key, value ?? ''])) as SearchForm;
+    return Object.fromEntries(
+        Object.entries(query).map(([key, value]) => [key, value ?? '']),
+    ) as SearchForm;
 }
 
 export const kindLabels: Record<Kind, string> = {
@@ -69,18 +70,6 @@ export function hitHref(hit: Hit): string {
 
 export function hitTitle(hit: Hit): string {
     return hit.content_withheld ? withheldText : (hit.title ?? hit.reference);
-}
-
-export function timeText(time: App.Data.TimelineTimeData | null): string | null {
-    const start = time?.earliest ?? null;
-    const end = time?.latest ?? null;
-    if (start === null && end === null) {
-        return null;
-    }
-    if (start === null || end === null || start === end) {
-        return formatUtc((start ?? end) as string);
-    }
-    return `${formatUtc(start)} to ${formatUtc(end)}`;
 }
 
 /** Query parameters for the form: only what is filled in, with the cursor when asked for the next page. */

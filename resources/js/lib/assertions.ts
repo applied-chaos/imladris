@@ -1,5 +1,4 @@
 import type { Tone } from '@/components/ui/Badge.vue';
-import { formatUtc } from '@/lib/format';
 
 type Type = App.Assertions.AssertionType;
 type Confidence = App.Assertions.Confidence;
@@ -44,18 +43,6 @@ export const methodLabels: Record<App.Assertions.AssessmentMethod, string> = {
     model: 'Model',
     heuristic: 'Heuristic',
 };
-
-/** The interval a claim covers, never filled in when a bound is unknown. */
-export function intervalText(time: App.Data.AssertionTimeData): string {
-    const { earliest, latest } = time;
-    if (earliest === null && latest === null) {
-        return 'Time unknown';
-    }
-    if (earliest === latest && earliest !== null) {
-        return formatUtc(earliest);
-    }
-    return `${earliest === null ? '…' : formatUtc(earliest)} to ${latest === null ? '…' : formatUtc(latest)}`;
-}
 
 export interface LinkGroups {
     supports: Link[];

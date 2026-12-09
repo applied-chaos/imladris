@@ -4,8 +4,9 @@ import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import { statusLabels as actionStatusLabels, statusTones as actionStatusTones } from '@/lib/actions';
 import { confidenceLabels, confidenceTones } from '@/lib/assertions';
+import { formatInterval } from '@/lib/format';
 import { dispositionLabels, dispositionTones, statusLabels, statusTones } from '@/lib/reviews';
-import { evidenceHref, itemAnchor, itemHref, kindLabels, kindTones, skewNote, timeText, trackLabels } from '@/lib/timeline';
+import { evidenceHref, itemAnchor, itemHref, kindLabels, kindTones, skewNote, trackLabels } from '@/lib/timeline';
 
 defineProps<{ incident: string; items: App.Data.TimelineItemData[]; caption: string }>();
 
@@ -40,7 +41,7 @@ const kindIcons = { observation: 'observations', assertion: 'assertions', action
                 </div>
             </td>
             <td class="nowrap mono">
-                {{ timeText(item.time) }}
+                {{ formatInterval(item.time, { unknown: item.time.source_timestamp ?? 'Time unknown', openEnded: true }) }}
                 <Badge v-if="item.time.skew" tone="warn" icon="clock" :title="skewNote(item.time) ?? ''">Skew corrected</Badge>
             </td>
             <td>

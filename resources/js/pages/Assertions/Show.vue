@@ -13,18 +13,17 @@ import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import {
+    assertionHref,
     confidenceLabels,
     confidenceTones,
     detailEntries,
-    assertionHref,
-    intervalText,
     linkGroups,
     linkHref,
     methodLabels,
     staleLinkNote,
     typeLabels,
 } from '@/lib/assertions';
-import { parseUtc } from '@/lib/format';
+import { formatInterval, parseUtc } from '@/lib/format';
 import {
     changeLabels,
     decisionHints,
@@ -149,7 +148,7 @@ function showAsOf(): void {
                     <template v-if="revision.object">
                         <dt>Related to</dt><dd><Link :href="`/entities/${revision.object.reference}`">{{ revision.object.name }}</Link> <span class="mono muted">{{ revision.object.reference }}</span></dd>
                     </template>
-                    <dt>Occurred (UTC)</dt><dd>{{ intervalText(revision.occurred) }}</dd>
+                    <dt>Occurred (UTC)</dt><dd>{{ formatInterval(revision.occurred, { openEnded: true }) }}</dd>
                     <template v-if="revision.mitre_techniques.length > 0">
                         <dt>ATT&amp;CK</dt>
                         <dd><span v-for="technique in revision.mitre_techniques" :key="technique.id" class="technique"><span class="mono">{{ technique.id }}</span> {{ technique.name }}</span></dd>

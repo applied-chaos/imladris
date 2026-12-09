@@ -11,8 +11,9 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { statusLabels as actionLabels } from '@/lib/actions';
 import { confidenceLabels } from '@/lib/assertions';
+import { formatInterval } from '@/lib/format';
 import { dispositionLabels, statusLabels as reviewLabels } from '@/lib/reviews';
-import { hitHref, hitTitle, kindLabels, kinds, kindTones, matchLabels, searchForm, searchQuery, timeText } from '@/lib/search';
+import { hitHref, hitTitle, kindLabels, kinds, kindTones, matchLabels, searchForm, searchQuery } from '@/lib/search';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -111,7 +112,7 @@ function nextHref(cursor: string): string {
                     </td>
                     <td><Badge :tone="kindTones[hit.kind]">{{ kindLabels[hit.kind] }}</Badge> <span v-if="hit.type_label" class="muted">{{ hit.type_label }}</span></td>
                     <td><span class="mono">{{ hit.incident_reference ?? '' }}</span></td>
-                    <td>{{ timeText(hit.time) }}</td>
+                    <td>{{ hit.time === null ? '' : formatInterval(hit.time, { unknown: '' }) }}</td>
                     <td>
                         <template v-if="hit.kind === 'assertion'">
                             <Badge v-if="hit.confidence" tone="plain">{{ confidenceLabels[hit.confidence] }}</Badge>

@@ -7,6 +7,24 @@ export function formatUtc(iso: string): string {
     return date.toISOString().slice(0, 16).replace('T', ' ');
 }
 
+/**
+ * An occurrence's time: one instant, or `A to B`. `unknown` is what no time at all reads as; with `openEnded` a missing
+ * end prints as an ellipsis instead of collapsing to the other end.
+ */
+export function formatInterval(
+    time: { earliest: string | null; latest: string | null },
+    options: { unknown?: string; openEnded?: boolean } = {},
+): string {
+    const { earliest, latest } = time;
+    if (earliest === null && latest === null) {
+        return options.unknown ?? 'Time unknown';
+    }
+    if (earliest === latest || ((earliest === null || latest === null) && !options.openEnded)) {
+        return formatUtc((earliest ?? latest) as string);
+    }
+    return `${earliest === null ? '…' : formatUtc(earliest)} to ${latest === null ? '…' : formatUtc(latest)}`;
+}
+
 export function formatDate(iso: string): string {
     return formatUtc(iso).slice(0, 10);
 }

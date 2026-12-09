@@ -9,7 +9,8 @@ import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { confidenceLabels, confidenceTones, assertionHref, intervalText, linkGroups, typeLabels, types } from '@/lib/assertions';
+import { assertionHref, confidenceLabels, confidenceTones, linkGroups, typeLabels, types } from '@/lib/assertions';
+import { formatInterval } from '@/lib/format';
 import { dispositionLabels, dispositionTones, reviewQueueHref, statusLabels, statusTones } from '@/lib/reviews';
 
 defineOptions({ layout: GlobalLayout });
@@ -62,7 +63,7 @@ function filter(): void {
                     <template v-if="item.revision.subject"><Link v-if="item.revision.subject.kind === 'entity'" :href="`/entities/${item.revision.subject.reference}`">{{ item.revision.subject.name }}</Link><span v-else>{{ item.revision.subject.name }}</span></template>
                     <template v-if="item.revision.object"> to <Link :href="`/entities/${item.revision.object.reference}`">{{ item.revision.object.name }}</Link></template>
                 </td>
-                <td class="nowrap">{{ intervalText(item.revision.occurred) }}</td>
+                <td class="nowrap">{{ formatInterval(item.revision.occurred, { openEnded: true }) }}</td>
                 <td class="num">{{ linkGroups(item.revision.links).supports.length }}</td>
                 <td class="num">{{ linkGroups(item.revision.links).contradicts.length }}</td>
                 <td>

@@ -11,7 +11,7 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { confidenceLabels } from '@/lib/assertions';
-import { formatUtc, parseUtc } from '@/lib/format';
+import { formatInterval, formatUtc, parseUtc } from '@/lib/format';
 import { statusLabels } from '@/lib/reviews';
 import {
     axisTicks,
@@ -22,7 +22,6 @@ import {
     kinds,
     layoutTrack,
     skewNote,
-    timeText,
     trackHints,
     trackLabels,
     trackOrder,
@@ -83,7 +82,7 @@ function clear(): void {
 
 function markTitle(item: App.Data.TimelineItemData): string {
     const note = skewNote(item.time);
-    return `${item.reference}: ${item.content_withheld ? 'content withheld' : item.title}, ${timeText(item.time)}${note === null ? '' : `. ${note}`}`;
+    return `${item.reference}: ${item.content_withheld ? 'content withheld' : item.title}, ${formatInterval(item.time, { unknown: item.time.source_timestamp ?? 'Time unknown', openEnded: true })}${note === null ? '' : `. ${note}`}`;
 }
 </script>
 

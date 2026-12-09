@@ -3,8 +3,8 @@ import { Link } from '@inertiajs/vue3';
 import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Panel from '@/components/ui/Panel.vue';
-import { confidenceLabels, confidenceTones, assertionHref, intervalText, typeLabels } from '@/lib/assertions';
-import { humanise } from '@/lib/format';
+import { assertionHref, confidenceLabels, confidenceTones, typeLabels } from '@/lib/assertions';
+import { formatInterval, humanise } from '@/lib/format';
 import { limitationLabels, limitationTones } from '@/lib/reports';
 import { statusLabels, statusTones } from '@/lib/reviews';
 
@@ -33,7 +33,7 @@ defineProps<{ report: App.Data.ReportData }>();
                         {{ c.statement }}
                         <div class="muted">
                             <span v-if="c.subject">{{ c.subject.reference }} {{ c.subject.name }}. </span>
-                            <span>{{ intervalText(c.occurred) }}. Revision {{ c.revision }}.</span>
+                            <span>{{ formatInterval(c.occurred, { openEnded: true }) }}. Revision {{ c.revision }}.</span>
                         </div>
                     </td>
                     <td><Badge v-if="c.confidence" :tone="confidenceTones[c.confidence]">{{ confidenceLabels[c.confidence] }}</Badge><span v-else class="muted">Not assessed</span></td>

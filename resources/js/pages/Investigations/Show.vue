@@ -7,7 +7,7 @@ import Panel from '@/components/ui/Panel.vue';
 import RecordView from '@/components/ui/RecordView.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { confidenceLabels, confidenceTones, assertionHref } from '@/lib/assertions';
+import { assertionHref, confidenceLabels, confidenceTones } from '@/lib/assertions';
 import { stateBadge } from '@/lib/estate';
 import { questionLabels, questionTones, statusLabels, statusTones, windowText } from '@/lib/investigations';
 import { dispositionLabels, dispositionTones, statusLabels as reviewLabels, statusTones as reviewTones } from '@/lib/reviews';

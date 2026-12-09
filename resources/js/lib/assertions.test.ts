@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-    detailEntries,
     assertionHref,
-    intervalText,
+    detailEntries,
     linkGroups,
     linkHref,
     staleLinkNote,
@@ -27,19 +26,6 @@ describe('assertion helpers', () => {
     it('labels every type', () => {
         expect(types).toHaveLength(Object.keys(typeLabels).length);
         expect(typeLabels.other).toBe('Other');
-    });
-
-    it('prints an interval and leaves an unknown bound unknown', () => {
-        expect(intervalText({ earliest: null, latest: null })).toBe('Time unknown');
-        expect(
-            intervalText({
-                earliest: '2026-10-14T03:14:00+00:00',
-                latest: '2026-10-14T03:14:00+00:00',
-            }),
-        ).toBe('2026-10-14 03:14');
-        expect(intervalText({ earliest: '2026-10-14T03:14:00+00:00', latest: null })).toBe(
-            '2026-10-14 03:14 to …',
-        );
     });
 
     it('splits links by relation', () => {

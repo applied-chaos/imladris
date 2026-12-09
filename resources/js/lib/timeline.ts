@@ -43,18 +43,6 @@ export const kindTones: Record<Kind, Tone> = {
     action: 'accent',
 };
 
-/** When an item happened as the page prints it: one instant, or the range, with `…` for a bound nobody knows. */
-export function timeText(time: App.Data.TimelineTimeData): string {
-    const { earliest, latest } = time;
-    if (earliest === null && latest === null) {
-        return time.source_timestamp ?? 'Time unknown';
-    }
-    if (earliest === latest && earliest !== null) {
-        return formatUtc(earliest);
-    }
-    return `${earliest === null ? '…' : formatUtc(earliest)} to ${latest === null ? '…' : formatUtc(latest)}`;
-}
-
 /** What a Clock-skew Correction did to an Observation's time, for a marker's title; null when the time is as stored. */
 export function skewNote(time: App.Data.TimelineTimeData): string | null {
     const { skew } = time;

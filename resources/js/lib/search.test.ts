@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hitHref, hitTitle, searchForm, searchQuery, timeText, withheldText } from './search';
+import { hitHref, hitTitle, searchForm, searchQuery, withheldText } from './search';
 
 function hit(
     kind: App.Search.SearchKind,
@@ -74,28 +74,11 @@ describe('hitTitle', () => {
     });
 });
 
-describe('timeText', () => {
-    it('shows an instant, an interval or nothing', () => {
-        expect(timeText(null)).toBeNull();
-        const base = {
-            stored_earliest: null,
-            stored_latest: null,
-            source_timestamp: null,
-            skew: null,
-        };
-        expect(
-            timeText({ ...base, earliest: '2026-10-14T02:14:00Z', latest: '2026-10-14T02:14:00Z' }),
-        ).toBe('2026-10-14 02:14');
-        expect(
-            timeText({ ...base, earliest: '2026-10-14T02:00:00Z', latest: '2026-10-14T03:00:00Z' }),
-        ).toBe('2026-10-14 02:00 to 2026-10-14 03:00');
-        expect(timeText({ ...base, earliest: null, latest: null })).toBeNull();
-    });
-});
-
 describe('searchQuery', () => {
     it('keeps only filled fields and the cursor', () => {
-        expect(searchQuery({ ...searchForm(empty), q: ' zebra ', kind: 'assertion' }, 'abc')).toEqual({
+        expect(
+            searchQuery({ ...searchForm(empty), q: ' zebra ', kind: 'assertion' }, 'abc'),
+        ).toEqual({
             q: 'zebra',
             kind: 'assertion',
             cursor: 'abc',
@@ -103,18 +86,32 @@ describe('searchQuery', () => {
     });
 
     it('drops namespace and time without an identifier', () => {
-        expect(searchQuery({ ...searchForm(empty), q: 'a', namespace: 'ip', at: '2026-01-01' })).toEqual({
+        expect(
+            searchQuery({ ...searchForm(empty), q: 'a', namespace: 'ip', at: '2026-01-01' }),
+        ).toEqual({
             q: 'a',
         });
         expect(
-            searchQuery({ ...searchForm(empty), namespace: 'ip', identifier: '10.0.0.1', at: '2026-01-01' }),
+            searchQuery({
+                ...searchForm(empty),
+                namespace: 'ip',
+                identifier: '10.0.0.1',
+                at: '2026-01-01',
+            }),
         ).toEqual({ namespace: 'ip', identifier: '10.0.0.1', at: '2026-01-01' });
     });
 });
 
 describe('searchForm', () => {
     it('turns unset enum filters into empty text', () => {
-        const form = searchForm({ ...empty, q: 'x', kind: null, confidence: 'high', disposition: null, review_status: null });
+        const form = searchForm({
+            ...empty,
+            q: 'x',
+            kind: null,
+            confidence: 'high',
+            disposition: null,
+            review_status: null,
+        });
         expect(form.kind).toBe('');
         expect(form.confidence).toBe('high');
         expect(form.q).toBe('x');
