@@ -4722,6 +4722,117 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/redaction-reviews": {
+            "get": {
+                "operationId": "redactions.index",
+                "summary": "The Incident's redaction reviews, oldest first; `?open=1` keeps those not yet cleared",
+                "tags": [
+                    "RedactionReview"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "open",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of redaction reviews",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RedactionReviewPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs assertion.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/redaction-reviews/{review}/clear": {
+            "post": {
+                "operationId": "redactions.clear",
+                "summary": "Clear a redaction review with a note saying what the Reviewer decided (revised the Assertion, nothing to redact). Reviewers only,\nnever an Agent; clearing a cleared review changes nothing",
+                "tags": [
+                    "RedactionReview"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "review",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClearRedactionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The cleared review",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RedactionReviewData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs assertion.review on the Incident, and not an Agent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/incidents/{incident}/report": {
             "get": {
                 "operationId": "report",
@@ -7610,6 +7721,7 @@
                     "observations",
                     "observation_retractions",
                     "clock_skew_corrections",
+                    "redaction_reviews",
                     "assertions",
                     "assessments",
                     "reviews",
@@ -7978,6 +8090,19 @@
                     "failing"
                 ],
                 "title": "CheckStatus"
+            },
+            "ClearRedactionRequest": {
+                "type": "object",
+                "properties": {
+                    "note": {
+                        "type": "string",
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "note"
+                ],
+                "title": "ClearRedactionRequest"
             },
             "ClockSkewCorrectionData": {
                 "type": "object",
@@ -10473,6 +10598,98 @@
                     "title"
                 ],
                 "title": "RecordVulnerabilityRequest"
+            },
+            "RedactionReviewData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "subject_type": {
+                        "$ref": "#/components/schemas/RedactionSubject"
+                    },
+                    "subject_id": {
+                        "type": "string"
+                    },
+                    "subject_reference": {
+                        "type": "string"
+                    },
+                    "purged_reference": {
+                        "type": "string"
+                    },
+                    "opened_at": {
+                        "type": "string"
+                    },
+                    "cleared_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cleared_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "version",
+                    "incident_reference",
+                    "subject_type",
+                    "subject_id",
+                    "subject_reference",
+                    "purged_reference",
+                    "opened_at",
+                    "cleared_at",
+                    "cleared_by",
+                    "note"
+                ],
+                "title": "RedactionReviewData"
+            },
+            "RedactionReviewPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RedactionReviewData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "RedactionReviewPage"
+            },
+            "RedactionSubject": {
+                "type": "string",
+                "description": "What a redaction review asks a Reviewer to look at again.\n",
+                "enum": [
+                    "assertion",
+                    "published_report"
+                ],
+                "title": "RedactionSubject"
             },
             "RegisterEntityRequest": {
                 "type": "object",

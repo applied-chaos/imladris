@@ -18,6 +18,7 @@ use App\Http\Controllers\InvestigationController;
 use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\ObservationRetractionController;
 use App\Http\Controllers\PurgeController;
+use App\Http\Controllers\RedactionReviewController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
@@ -146,6 +147,8 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/incidents/{incident}/assertions/{assertion}/reviews', [ReviewController::class, 'index'])->name('api.assertions.reviews');
     Route::post('/incidents/{incident}/assertions/{assertion}/reviews', [ReviewController::class, 'store'])->name('api.assertions.review');
     Route::get('/incidents/{incident}/review-queue', [ReviewController::class, 'queue'])->name('api.review-queue');
+    Route::get('/incidents/{incident}/redaction-reviews', [RedactionReviewController::class, 'index'])->name('api.redactions.index');
+    Route::post('/incidents/{incident}/redaction-reviews/{review}/clear', [RedactionReviewController::class, 'clear'])->whereUuid('review')->name('api.redactions.clear');
 
     Route::get('/incidents/{incident}/vulnerability-instances', [VulnerabilityInstanceController::class, 'index'])->name('api.vulnerability-instances.index');
     Route::post('/incidents/{incident}/vulnerability-instances', [VulnerabilityInstanceController::class, 'store'])->name('api.vulnerability-instances.store');

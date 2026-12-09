@@ -255,7 +255,8 @@ it('is exercised against every table an Incident owns, so a new owned table must
 
     $unvisited = collect(IncidentOwnership::tables())->filter(static fn ($owned): bool => $owned->idsFor([$world->incident->id])->count() === 0)->map(static fn ($owned): string => $owned->table)->values()->all();
 
-    expect($unvisited)->toBe([]);
+    // A redaction review only exists once an Evidence Item or Observation is purged (RedactionReviewTest).
+    expect($unvisited)->toBe(['redaction_reviews']);
 });
 
 it('refuses an Incident that still has sub-incidents which are not purged', function (): void {

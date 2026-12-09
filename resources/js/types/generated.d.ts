@@ -723,6 +723,23 @@ export type PurgePage = {
 data: App.Data.PurgeData[],
 next_cursor: string | null,
 };
+export type RedactionReviewData = {
+id: string,
+version: number,
+incident_reference: string,
+subject_type: App.Redactions.RedactionSubject,
+subject_id: string,
+subject_reference: string,
+purged_reference: string,
+opened_at: string,
+cleared_at: string | null,
+cleared_by: string | null,
+note: string | null,
+};
+export type RedactionReviewPage = {
+data: App.Data.RedactionReviewData[],
+next_cursor: string | null,
+};
 export type ReportConclusionData = {
 reference: string,
 type: App.Assertions.AssertionType,
@@ -824,6 +841,7 @@ export type ReviewQueueData = {
 incident: App.Data.IncidentData,
 items: App.Data.AssertionData[],
 truncated: boolean,
+redactions: App.Data.RedactionReviewData[],
 };
 export type ReviewResult = {
 review: App.Data.ReviewData,
@@ -1119,7 +1137,10 @@ export type PurgeSubject = 'incident' | 'evidence_item' | 'observation';
 }
 namespace Records {
 export type AuditAction = 'created' | 'updated' | 'deleted' | 'exported' | 'purge_requested' | 'completed' | 'purged' | 'closed' | 'token_issued' | 'token_revoked';
-export type AuditEntity = 'incidents' | 'role_grants' | 'evidence_items' | 'evidence_objects' | 'evidence_access_log' | 'observations' | 'observation_retractions' | 'clock_skew_corrections' | 'assertions' | 'assessments' | 'reviews' | 'actions' | 'investigations' | 'investigation_links' | 'open_questions' | 'published_reports' | 'vulnerability_instance_incidents' | 'vulnerability_instances' | 'vulnerabilities' | 'entities' | 'agent_runs' | 'allowlist_entries' | 'purges' | 'principals';
+export type AuditEntity = 'incidents' | 'role_grants' | 'evidence_items' | 'evidence_objects' | 'evidence_access_log' | 'observations' | 'observation_retractions' | 'clock_skew_corrections' | 'redaction_reviews' | 'assertions' | 'assessments' | 'reviews' | 'actions' | 'investigations' | 'investigation_links' | 'open_questions' | 'published_reports' | 'vulnerability_instance_incidents' | 'vulnerability_instances' | 'vulnerabilities' | 'entities' | 'agent_runs' | 'allowlist_entries' | 'purges' | 'principals';
+}
+namespace Redactions {
+export type RedactionSubject = 'assertion' | 'published_report';
 }
 namespace References {
 export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN';

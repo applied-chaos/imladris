@@ -53,7 +53,9 @@ export function skewNote(time: App.Data.TimelineTimeData): string | null {
     const size =
         Math.abs(seconds) % 60 === 0 ? `${Math.abs(seconds) / 60} min` : `${Math.abs(seconds)} s`;
     const stored = time.stored_earliest ?? time.stored_latest;
-    const partly = skew.partial ? ' at one end only: the other end lies outside every correction window' : '';
+    const partly = skew.partial
+        ? ' at one end only: the other end lies outside every correction window'
+        : '';
     return `Clock-skew corrected by ${seconds < 0 ? '-' : '+'}${size}${partly} (${skew.rationale})${stored === null ? '' : `; recorded as ${formatUtc(stored)}`}`;
 }
 

@@ -8,11 +8,13 @@ use App\Assertions\Assertion;
 use App\Assertions\AssertionListing;
 use App\Assertions\AssertionPresenter;
 use App\Data\IncidentData;
+use App\Data\RedactionReviewData;
 use App\Data\ReviewQueueData;
 use App\Http\Access\RequiresCapability;
 use App\Http\Controllers\Controller;
 use App\Incidents\Capability;
 use App\Incidents\Standing;
+use App\Redactions\RedactionReview;
 use App\Reviews\ReviewState;
 use App\Reviews\ReviewStates;
 use App\Reviews\ReviewStatus;
@@ -39,6 +41,7 @@ final class ReviewQueueController extends Controller
             IncidentData::fromIncident($on->loadMissing('parent'), Standing::of($this->principal($request))),
             AssertionPresenter::for($this->principal($request))->assertions(array_slice($found, 0, self::LIMIT)),
             count($found) > self::LIMIT,
+            array_values(RedactionReview::listing($on, true)->limit(self::LIMIT)->get()->map(RedactionReviewData::fromReview(...))->all()),
         )]);
     }
 }

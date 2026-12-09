@@ -58,9 +58,9 @@ describe('estate', () => {
         const state: App.Data.EstateStateData = {
             dimension: 'compromise',
             value: 'not_compromised',
-            current: assertion('not_compromised', 'accepted'),
+            current: assertion('not_compromised', 'reviewed'),
             pending: [],
-            conflicts: [assertion('confirmed', 'accepted')],
+            conflicts: [assertion('confirmed', 'reviewed')],
         };
         expect(conflictLines(state)).toEqual(['Confirmed (AST-4, INC-1)']);
     });

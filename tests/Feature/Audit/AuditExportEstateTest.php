@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Entities\IdentifierNamespace;
 use App\Incidents\Role;
 use App\Models\Principal;
-use Tests\Support\Agents;
+use App\Vulnerabilities\Vulnerability;
 use Tests\Support\Api;
 use Tests\Support\Estate;
 use Tests\Support\Incidents;
@@ -59,5 +59,5 @@ it('exports the Revisions of Entities and Vulnerabilities the Incident touches, 
     expect(exportedAbout($admin, $incident->reference, 'entities', $absorbed->id))->toBe(['entities:created', 'entities:updated'])
         ->and(exportedAbout($admin, $incident->reference, 'entities', $kept->id))->toBe(['entities:created'])
         ->and(exportedAbout($admin, $incident->reference, 'entities', $untouched->id))->toBe([])
-        ->and(exportedAbout($admin, $incident->reference, 'vulnerabilities', ...\App\Vulnerabilities\Vulnerability::query()->pluck('id')->all()))->toBe(['vulnerabilities:created']);
+        ->and(exportedAbout($admin, $incident->reference, 'vulnerabilities', ...Vulnerability::query()->pluck('id')->all()))->toBe(['vulnerabilities:created']);
 });

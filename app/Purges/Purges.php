@@ -17,6 +17,7 @@ use App\Observations\Observation;
 use App\Records\AuditAction;
 use App\Records\AuditEntity;
 use App\Records\AuditTrail;
+use App\Redactions\RedactionReviews;
 use App\Support\Scalar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -32,7 +33,7 @@ final class Purges
     /** Owned tables whose rows stay as tombstones; every other owned table's rows are deleted. */
     private const array TOMBSTONED = ['incidents', 'evidence_items', 'observations'];
 
-    public function __construct(private readonly ObjectStore $store) {}
+    public function __construct(private readonly ObjectStore $store, private readonly RedactionReviews $redactions) {}
 
     /**
      * @return array{bool, Purge} whether this call created the Purge, and the Purge now covering the record (an earlier one, or the
@@ -77,7 +78,7 @@ final class Purges
         try {
             match ($purge->subject_type) {
                 PurgeSubject::EvidenceItem => $this->purgeEvidenceItem($purge),
-                PurgeSubject::Observation => $this->purgeObservations($purge, [$purge->subject_id]),
+                PurgeSubject::Observation => $this->purgeObservation($purge),
                 PurgeSubject::Incident => $this->purgeIncident($purge),
             };
             $this->forgetStoredResponses($purge);
@@ -107,6 +108,33 @@ final class Purges
         $closure = $this->derivedClosure([$purge->subject_id]);
         $this->purgeEvidence($purge, $closure);
         $this->purgeObservations($purge, $this->observationsLeftWithoutEvidence($closure));
+        $this->queueRedactionReviews($purge, $this->observationsCiting($closure));
+    }
+
+    /**
+     * Assertions and Published Reports keep quoting what went; a Reviewer decides whether any needs revising (ADR 0053).
+     *
+     * @param  list<string>  $observationIds
+     */
+    private function queueRedactionReviews(Purge $purge, array $observationIds): void
+    {
+        $incidentId = Incident::findByIdOrReference($purge->incident_reference)?->id;
+        $incidentId === null || $this->redactions->queue($purge, $incidentId, $observationIds);
+    }
+
+    /**
+     * @param  list<string>  $itemIds
+     * @return list<string>
+     */
+    private function observationsCiting(array $itemIds): array
+    {
+        return array_values(array_map(static fn (mixed $id): string => Scalar::string($id), DB::table('observation_evidence')->whereIn('evidence_item_id', $itemIds)->distinct()->pluck('observation_id')->all()));
+    }
+
+    private function purgeObservation(Purge $purge): void
+    {
+        $this->purgeObservations($purge, [$purge->subject_id]);
+        $this->queueRedactionReviews($purge, [$purge->subject_id]);
     }
 
     private function purgeIncident(Purge $purge): void
