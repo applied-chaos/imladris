@@ -8,6 +8,7 @@ use App\Data\EvidenceItemData;
 use App\Data\EvidenceListData;
 use App\Data\IncidentData;
 use App\Evidence\EvidenceItem;
+use App\Evidence\EvidenceVisibility;
 use App\Http\Access\RequiresCapability;
 use App\Http\Controllers\Controller;
 use App\Incidents\Capability;
@@ -20,16 +21,17 @@ final class EvidenceListController extends Controller
 {
     private const int LIMIT = 200;
 
-    #[RequiresCapability(Capability::EvidenceRead)]
+    #[RequiresCapability(Capability::EvidenceReadDerived)]
     public function __invoke(Request $request, string $incident): Response
     {
         $on = $this->incident($request);
-        $items = EvidenceItem::query()->where('incident_id', $on->id)->with(['incident', 'registrar', 'object'])
+        $visibility = EvidenceVisibility::of($this->principal($request), $on);
+        $items = $visibility->scope(EvidenceItem::query())->where('incident_id', $on->id)->with(['incident', 'registrar', 'object', 'derivedFrom'])
             ->orderBy('reference_number')->limit(self::LIMIT + 1)->get()->all();
 
         return Inertia::render('Evidence/Index', ['evidence' => new EvidenceListData(
             IncidentData::fromIncident($on->loadMissing('parent'), Standing::of($this->principal($request))),
-            array_map(EvidenceItemData::forViewing(...), array_slice($items, 0, self::LIMIT)),
+            array_map(static fn (EvidenceItem $item): EvidenceItemData => EvidenceItemData::forViewing($item, $visibility), array_slice($items, 0, self::LIMIT)),
             count($items) > self::LIMIT,
         )]);
     }

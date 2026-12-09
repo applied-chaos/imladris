@@ -1,4 +1,5 @@
 import hashlib
+import sys
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -23,6 +24,18 @@ ACQUIRED = Annotated[
 ORIGINAL_PATH = Annotated[
     str | None, typer.Option("--original-path", help="Path it had at the source")
 ]
+RESTRICTED = Annotated[
+    bool,
+    typer.Option(
+        "--restricted", help="Only holders of evidence.read_restricted may read the bytes"
+    ),
+]
+DERIVED_FROM = Annotated[
+    str | None,
+    typer.Option(
+        "--derived-from", help="Evidence reference (EVD-1) of the Item this one was made from"
+    ),
+]
 NO_WAIT = Annotated[bool, typer.Option("--no-wait", help="Return once registered or uploaded")]
 TIMEOUT = Annotated[int, typer.Option("--timeout", help="Seconds to wait for verification")]
 
@@ -39,6 +52,8 @@ def _render_item(item: dict[str, Any]) -> str:
     lines = [
         f"{item['reference']}  {item['state']}",
         f"Source: {item['source']}  Path: {item['original_path']}",
+        f"Access: {item['sensitivity']}"
+        + (f"  Derived from: {item['derived_from']}" if item["derived_from"] else ""),
         f"Collector: {item['collector']}  Acquired: {utc(item['acquired_at'])}",
         f"Claimed: {item['claimed_sha256']} ({item['claimed_size']} bytes)",
     ]
@@ -60,6 +75,11 @@ def _digest(path: Path) -> tuple[str, int]:
             hasher.update(chunk)
             size += len(chunk)
     return hasher.hexdigest(), size
+
+
+def _classification(restricted: bool, derived_from: str | None) -> dict[str, str]:
+    body = {"sensitivity": "restricted"} if restricted else {}
+    return body | ({"derived_from": derived_from} if derived_from else {})
 
 
 def _idempotency_key(*parts: str) -> str:
@@ -130,6 +150,7 @@ def list_(ctx: typer.Context, incident: Annotated[str, INCIDENT]) -> None:
                 (
                     i["reference"],
                     i["state"],
+                    i["sensitivity"],
                     i["source"],
                     i["original_path"],
                     short(i["stored_sha256"] or i["claimed_sha256"]),
@@ -137,7 +158,7 @@ def list_(ctx: typer.Context, incident: Annotated[str, INCIDENT]) -> None:
                 )
                 for i in items
             ],
-            ["REFERENCE", "STATE", "SOURCE", "PATH", "SHA-256", "BYTES"],
+            ["REFERENCE", "STATE", "ACCESS", "SOURCE", "PATH", "SHA-256", "BYTES"],
         )
 
     emit(st, rows, render)
@@ -167,6 +188,8 @@ def upload(
         str | None,
         typer.Option("--sha256", help="Claimed digest; computed from the file if omitted"),
     ] = None,
+    restricted: RESTRICTED = False,
+    derived_from: DERIVED_FROM = None,
     no_wait: NO_WAIT = False,
     timeout: TIMEOUT = 600,
 ) -> None:
@@ -196,8 +219,11 @@ def upload(
             "acquired_at": acquired_at,
             "sha256": digest,
             "size": size,
+            **_classification(restricted, derived_from),
         }
-        key = _idempotency_key(incident, digest, path, source)
+        key = _idempotency_key(
+            incident, digest, path, source, *_classification(restricted, derived_from).values()
+        )
         registered = st.api.request("POST", base, json=body, headers={"Idempotency-Key": key})
         item, plan = registered["item"], registered["upload"]
         saved.write_text(item["reference"])
@@ -220,6 +246,8 @@ def register_uri(
     sha256: Annotated[str, typer.Option("--sha256", help="Claimed digest")],
     size: Annotated[int, typer.Option("--size", help="Claimed size in bytes")],
     original_path: ORIGINAL_PATH = None,
+    restricted: RESTRICTED = False,
+    derived_from: DERIVED_FROM = None,
     no_wait: NO_WAIT = False,
     timeout: TIMEOUT = 600,
 ) -> None:
@@ -234,7 +262,42 @@ def register_uri(
         "acquired_at": acquired_at,
         "sha256": sha256.lower(),
         "size": size,
+        **_classification(restricted, derived_from),
     }
-    key = _idempotency_key(incident, sha256.lower(), uri, source)
+    key = _idempotency_key(
+        incident, sha256.lower(), uri, source, *_classification(restricted, derived_from).values()
+    )
     item = st.api.request("POST", f"{base}/by-uri", json=body, headers={"Idempotency-Key": key})
     _register_and_finish(st, base, item, not no_wait, timeout)
+
+
+@app.command()
+def read(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    evidence: Annotated[str, typer.Argument(metavar="EVIDENCE", help="Evidence reference (EVD-1)")],
+    bytes_: Annotated[
+        str | None,
+        typer.Option("--bytes", help="Byte range first-last, from 0, inclusive (0-99)"),
+    ] = None,
+    lines: Annotated[
+        str | None,
+        typer.Option("--lines", help="Line range first-last, from 1, inclusive (10-20)"),
+    ] = None,
+    output: Annotated[
+        Path | None, typer.Option("--output", "-o", help="Write to this file, not stdout")
+    ] = None,
+) -> None:
+    """Read a byte or line range of a stored Item. Reading Restricted bytes is logged."""
+    if (bytes_ is None) == (lines is None):
+        fail("Give exactly one of --bytes or --lines.")
+    kind, span = ("bytes", bytes_) if bytes_ is not None else ("lines", lines)
+    st = state(ctx)
+    content = st.api.get(
+        f"/incidents/{incident}/evidence/{evidence}/content", params={kind: span}, raw=True
+    )
+    if output is not None:
+        output.write_bytes(content)
+        return
+    sys.stdout.buffer.write(content)
+    sys.stdout.buffer.flush()

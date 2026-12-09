@@ -27,6 +27,9 @@ interface ObjectStore
 
     public function read(string $key): StreamInterface;
 
+    /** Bytes `$first` to `$last` inclusive (zero-based); `$last` must lie within the object. */
+    public function readRange(string $key, int $first, int $last): StreamInterface;
+
     /** Server-side copy from `$bucket` into the app's bucket. */
     public function copyFrom(string $bucket, string $sourceKey, string $key): void;
 

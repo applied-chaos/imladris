@@ -20,13 +20,13 @@ final readonly class Intake
 
     public function __construct(private ObjectStore $store) {}
 
-    public function registerUpload(Incident $incident, Principal $by, Provenance $provenance): EvidenceItem
+    public function registerUpload(Incident $incident, Principal $by, Provenance $provenance, ?EvidenceItem $derivedFrom = null): EvidenceItem
     {
         $id = (string) Str::uuid7();
         $partSize = $this->partSize($provenance->size);
         $uploadId = $this->store->initiateMultipart("staging/{$id}");
 
-        return $this->create($incident, $by, $provenance, [
+        return $this->create($incident, $by, $provenance, $derivedFrom, [
             'id' => $id,
             'state' => EvidenceState::Registered,
             'upload_id' => $uploadId,
@@ -34,7 +34,7 @@ final readonly class Intake
         ]);
     }
 
-    public function registerUri(Incident $incident, Principal $by, Provenance $provenance, ImportSource $source): EvidenceItem
+    public function registerUri(Incident $incident, Principal $by, Provenance $provenance, ImportSource $source, ?EvidenceItem $derivedFrom = null): EvidenceItem
     {
         if (! in_array($source->bucket, config()->array('evidence.import_buckets'), true)
             || ($source->bucket === $this->store->bucket() && Keys::isReserved($source->key))) {
@@ -44,7 +44,7 @@ final readonly class Intake
             throw new ApiException(422, 'evidence.source_missing', 'No object exists at that URI.', ['uri' => ['No object exists at that URI.']]);
         }
 
-        $item = $this->create($incident, $by, $provenance, ['state' => EvidenceState::Verifying, 'source_uri' => $source->uri()]);
+        $item = $this->create($incident, $by, $provenance, $derivedFrom, ['state' => EvidenceState::Verifying, 'source_uri' => $source->uri()]);
         VerifyEvidence::dispatch($item->id);
 
         return $item;
@@ -136,7 +136,7 @@ final readonly class Intake
     }
 
     /** @param array<string, mixed> $progress */
-    private function create(Incident $incident, Principal $by, Provenance $provenance, array $progress): EvidenceItem
+    private function create(Incident $incident, Principal $by, Provenance $provenance, ?EvidenceItem $derivedFrom, array $progress): EvidenceItem
     {
         return DB::transaction(static fn (): EvidenceItem => EvidenceItem::query()->create([
             ...$progress,
@@ -148,6 +148,8 @@ final readonly class Intake
             'acquired_at' => $provenance->acquiredAt,
             'claimed_sha256' => $provenance->sha256,
             'claimed_size' => $provenance->size,
+            'sensitivity' => $provenance->sensitivity,
+            'derived_from_evidence_item_id' => $derivedFrom?->id,
         ]));
     }
 }

@@ -36,10 +36,13 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $actual_size
  * @property string|null $failure
  * @property CarbonImmutable|null $verified_at
+ * @property Sensitivity $sensitivity
+ * @property string|null $derived_from_evidence_item_id
  * @property CarbonImmutable $created_at
  * @property-read Incident $incident
  * @property-read Principal $registrar
  * @property-read EvidenceObject|null $object
+ * @property-read EvidenceItem|null $derivedFrom
  */
 final class EvidenceItem extends Model
 {
@@ -98,6 +101,17 @@ final class EvidenceItem extends Model
         return $this->belongsTo(EvidenceObject::class, 'evidence_object_id');
     }
 
+    /** @return BelongsTo<EvidenceItem, $this> the Item this Derived Evidence was made from */
+    public function derivedFrom(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'derived_from_evidence_item_id');
+    }
+
+    public function isDerived(): bool
+    {
+        return $this->derived_from_evidence_item_id !== null;
+    }
+
     /** Parts the upload is split into: ceil(claimed size / part size). */
     public function partCount(): int
     {
@@ -118,6 +132,7 @@ final class EvidenceItem extends Model
     {
         return [
             'state' => EvidenceState::class,
+            'sensitivity' => Sensitivity::class,
             'acquired_at' => 'immutable_datetime',
             'verified_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

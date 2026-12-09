@@ -8,6 +8,7 @@ use App\Data\EvidenceDetailData;
 use App\Data\EvidenceItemData;
 use App\Data\IncidentData;
 use App\Evidence\EvidenceItem;
+use App\Evidence\EvidenceVisibility;
 use App\Http\Access\RequiresCapability;
 use App\Http\Controllers\Controller;
 use App\Incidents\Capability;
@@ -19,15 +20,16 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class EvidenceItemController extends Controller
 {
-    #[RequiresCapability(Capability::EvidenceRead)]
+    #[RequiresCapability(Capability::EvidenceReadDerived)]
     public function __invoke(Request $request, string $incident, string $evidence): Response
     {
         $on = $this->incident($request);
-        $item = EvidenceItem::query()->where('incident_id', $on->id)->whereIdOrReference($evidence)->first() ?? throw new NotFoundHttpException;
+        $visibility = EvidenceVisibility::of($this->principal($request), $on);
+        $item = $visibility->scope(EvidenceItem::query())->where('incident_id', $on->id)->whereIdOrReference($evidence)->first() ?? throw new NotFoundHttpException;
 
         return Inertia::render('Evidence/Show', ['detail' => new EvidenceDetailData(
             IncidentData::fromIncident($on->loadMissing('parent'), Standing::of($this->principal($request))),
-            EvidenceItemData::forViewing($item),
+            EvidenceItemData::forViewing($item, $visibility),
         )]);
     }
 }

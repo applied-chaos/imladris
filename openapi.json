@@ -759,7 +759,7 @@
         "/v1/incidents/{incident}/evidence": {
             "get": {
                 "operationId": "evidence.index",
-                "summary": "The Incident's Evidence Items, ordered by reference",
+                "summary": "The Incident's Evidence Items, ordered by reference. A Read-only stakeholder sees Derived Evidence only",
                 "tags": [
                     "Evidence"
                 ],
@@ -785,7 +785,7 @@
                         }
                     },
                     "403": {
-                        "description": "Needs evidence.read on the Incident",
+                        "description": "Needs evidence.read or evidence.read_derived on the Incident",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -798,7 +798,7 @@
             },
             "post": {
                 "operationId": "evidence.store",
-                "summary": "Register an Evidence Item for bytes you will upload: its provenance and the SHA-256 and size you claim. The reply\nholds presigned multipart URLs to staging; PUT each part there, then call `complete`. The server proves the claim",
+                "summary": "Register an Evidence Item for bytes you will upload: its provenance and the SHA-256 and size you claim. Set\n`sensitivity: restricted` to limit who may read the bytes, or `derived_from` (a reference such as `EVD-1`) to register\nDerived Evidence that keeps the link to its source; both are fixed at registration. The reply\nholds presigned multipart URLs to staging; PUT each part there, then call `complete`. The server proves the claim",
                 "tags": [
                     "Evidence"
                 ],
@@ -834,10 +834,37 @@
                         }
                     },
                     "422": {
-                        "$ref": "#/components/responses/ValidationException"
+                        "description": "The source of Derived Evidence is not an Item of this Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "403": {
-                        "description": "Needs evidence.register on the Incident",
+                        "description": "Needs evidence.register on the Incident, and read access to the source of Derived Evidence",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -888,7 +915,7 @@
                         }
                     },
                     "422": {
-                        "description": "The URI is malformed, not in an allowed bucket, or names no object",
+                        "description": "The URI is malformed, not in an allowed bucket, names no object, or the source of Derived Evidence is not an Item of this Incident",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -918,7 +945,7 @@
                         }
                     },
                     "403": {
-                        "description": "Needs evidence.register on the Incident",
+                        "description": "Needs evidence.register on the Incident, and read access to the source of Derived Evidence",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -967,7 +994,7 @@
                         }
                     },
                     "403": {
-                        "description": "Needs evidence.read on the Incident",
+                        "description": "Needs evidence.read or evidence.read_derived on the Incident",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -977,7 +1004,7 @@
                         }
                     },
                     "404": {
-                        "description": "No such Evidence Item on the Incident",
+                        "description": "No such Evidence Item on the Incident, or an original hidden from a Read-only stakeholder",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1037,6 +1064,129 @@
                     },
                     "409": {
                         "description": "The Item is not waiting for parts",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/evidence/{evidence}/content": {
+            "get": {
+                "operationId": "evidence.content",
+                "summary": "The bytes of one Evidence Reference inside a stored Item: `?bytes=0-99` (zero-based, inclusive) or `?lines=10-20`\n(one-based, inclusive). A range past the end is clamped; the served range is in `X-Evidence-Reference`. Reading a\nRestricted Item needs evidence.read_restricted and writes an access log row before any byte is returned",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The raw bytes, as application/octet-stream",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "private, no-store"
+                                }
+                            },
+                            "X-Evidence-Reference": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "X-Evidence-Total-Size": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs evidence.read_derived on the Incident, and evidence.read_restricted for a Restricted Item",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Evidence Item on the Incident, or an original hidden from a Read-only stakeholder",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The Item has no verified bytes yet",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "416": {
+                        "description": "The range starts beyond the end of the evidence",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "No or malformed range, or one larger than the server allows",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1946,6 +2096,7 @@
                     "incident.create",
                     "role.grant",
                     "evidence.read",
+                    "evidence.read_derived",
                     "evidence.register",
                     "evidence.read_restricted",
                     "observation.read",
@@ -2101,6 +2252,18 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "sensitivity": {
+                        "$ref": "#/components/schemas/Sensitivity"
+                    },
+                    "derived_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "content_readable": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -2124,7 +2287,10 @@
                     "verified_at",
                     "registered_by",
                     "registered_at",
-                    "shared_with"
+                    "shared_with",
+                    "sensitivity",
+                    "derived_from",
+                    "content_readable"
                 ],
                 "title": "EvidenceItemData"
             },
@@ -2454,6 +2620,16 @@
                     "size": {
                         "type": "integer",
                         "minimum": 1
+                    },
+                    "sensitivity": {
+                        "$ref": "#/components/schemas/Sensitivity"
+                    },
+                    "derived_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 64
                     }
                 },
                 "required": [
@@ -2492,6 +2668,16 @@
                     "size": {
                         "type": "integer",
                         "minimum": 1
+                    },
+                    "sensitivity": {
+                        "$ref": "#/components/schemas/Sensitivity"
+                    },
+                    "derived_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 64
                     },
                     "uri": {
                         "type": "string",
@@ -2605,6 +2791,15 @@
                     "idle"
                 ],
                 "title": "RunClosure"
+            },
+            "Sensitivity": {
+                "type": "string",
+                "description": "Who may read an Item's bytes: anyone with `evidence.read`, or only holders of `evidence.read_restricted`. Its description is always visible.\n",
+                "enum": [
+                    "standard",
+                    "restricted"
+                ],
+                "title": "Sensitivity"
             },
             "StaleAllowlistEntry": {
                 "type": "object",

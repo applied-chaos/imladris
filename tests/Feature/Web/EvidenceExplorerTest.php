@@ -62,7 +62,7 @@ it('shows one Item with provenance, and a failed one with both digests', functio
         ->where('detail.incident.reference', $incident->reference));
 });
 
-it('refuses a Read-only stakeholder, and 404s an Item of another Incident', function (): void {
+it('shows a Read-only stakeholder derived Items only, and 404s an Item of another Incident', function (): void {
     $store = explorerStore();
     $incident = Incidents::create();
     $other = Incidents::create();
@@ -70,8 +70,8 @@ it('refuses a Read-only stakeholder, and 404s an Item of another Incident', func
     $stakeholder = Incidents::holding(Role::ReadOnlyStakeholder, $incident);
     $elsewhere = Incidents::holding(Role::Reviewer, $other);
 
-    Web::as($stakeholder)->get("/incidents/{$incident->reference}/evidence")->assertForbidden();
-    Web::as($stakeholder)->get("/incidents/{$incident->reference}/evidence/{$item->reference}")->assertForbidden();
+    Web::as($stakeholder)->get("/incidents/{$incident->reference}/evidence")->assertInertia(fn (AssertableInertia $page) => $page->has('evidence.items', 0));
+    Web::as($stakeholder)->get("/incidents/{$incident->reference}/evidence/{$item->reference}")->assertNotFound();
     Web::as($elsewhere)->get("/incidents/{$other->reference}/evidence/{$item->reference}")->assertNotFound();
     Web::as($elsewhere)->get("/incidents/{$incident->reference}/evidence")->assertForbidden();
 });

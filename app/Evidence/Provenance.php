@@ -7,6 +7,7 @@ namespace App\Evidence;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** What the registrant claims about an acquisition; the job proves the digest and size or fails the Item. */
 final readonly class Provenance
@@ -18,9 +19,11 @@ final readonly class Provenance
         public CarbonInterface $acquiredAt,
         public string $sha256,
         public int $size,
+        public Sensitivity $sensitivity = Sensitivity::Standard,
+        public ?string $derivedFrom = null,
     ) {}
 
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<mixed>> */
     public static function rules(): array
     {
         return [
@@ -30,6 +33,8 @@ final readonly class Provenance
             'acquired_at' => ['required', 'date'],
             'sha256' => ['required', 'string', 'regex:/^[A-Fa-f0-9]{64}$/'],
             'size' => ['required', 'integer', 'min:1'],
+            'sensitivity' => ['sometimes', Rule::enum(Sensitivity::class)],
+            'derived_from' => ['sometimes', 'nullable', 'string', 'max:64'],
         ];
     }
 
@@ -43,6 +48,8 @@ final readonly class Provenance
             CarbonImmutable::parse($request->string('acquired_at')->toString()),
             strtolower($request->string('sha256')->toString()),
             $request->integer('size'),
+            Sensitivity::tryFrom($request->string('sensitivity')->toString()) ?? Sensitivity::Standard,
+            $request->filled('derived_from') ? trim($request->string('derived_from')->toString()) : null,
         );
     }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { integrity, isFinal, shortDigest } from './evidence';
+import { contentUrl, integrity, isFinal, parseRange, shortDigest } from './evidence';
 
 const base = {
     state: 'stored',
@@ -29,5 +29,22 @@ describe('evidence helpers', () => {
         expect(isFinal('uploading')).toBe(false);
         expect(shortDigest('abcdef0123456789')).toBe('abcdef012345…');
         expect(shortDigest(null)).toBe('-');
+    });
+});
+
+describe('cited ranges', () => {
+    it('parses byte and line references and rejects the rest', () => {
+        expect(parseRange('bytes:0-99')).toEqual({ kind: 'bytes', first: 0, last: 99 });
+        expect(parseRange(' lines:10-20 ')).toEqual({ kind: 'lines', first: 10, last: 20 });
+        expect(parseRange('lines:0-4')).toBeNull();
+        expect(parseRange('bytes:9-2')).toBeNull();
+        expect(parseRange('record:evt-1')).toBeNull();
+        expect(parseRange('lines:1-2; drop')).toBeNull();
+    });
+
+    it('builds the content URL for a range', () => {
+        expect(contentUrl('INC-1', 'EVD-2', { kind: 'lines', first: 3, last: 4 })).toBe(
+            '/api/v1/incidents/INC-1/evidence/EVD-2/content?lines=3-4',
+        );
     });
 });

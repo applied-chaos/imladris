@@ -9,7 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 final class RegisterEvidenceRequest extends FormRequest
 {
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<mixed>> */
     public function rules(): array
     {
         return Provenance::rules();

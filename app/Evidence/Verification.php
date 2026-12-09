@@ -69,7 +69,7 @@ final readonly class Verification
 
     private function store(EvidenceItem $item, string $digest, int $size): void
     {
-        $key = Keys::original($digest);
+        $key = $item->derived_from_evidence_item_id === null ? Keys::original($digest) : Keys::derived($digest);
         // One writer per digest at a time, so two Items with the same bytes never both copy into originals.
         $lock = crc32($digest);
         DB::select('select pg_advisory_lock(?::bigint)', [$lock]);

@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, shallowRef } from 'vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
+import Btn from '@/components/ui/Btn.vue';
 import CopyButton from '@/components/ui/CopyButton.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { integrity, isFinal, stateLabels, stateTones } from '@/lib/evidence';
+import { type CitedRange, contentUrl, integrity, isFinal, parseRange, sensitivityLabels, stateLabels, stateTones } from '@/lib/evidence';
 import { formatBytes } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
 
@@ -30,9 +31,39 @@ const polling = usePolling(async () => {
     router.reload({ only: ['detail'] });
     return isFinal(item.value.state);
 }, { intervalMs: 3000 });
+
+type Opened = { range: CitedRange; served: string; text: string } | { error: string };
+const cited = shallowRef(new URLSearchParams(window.location.search).get('range') ?? '');
+const opened = shallowRef<Opened | null>(null);
+const opening = shallowRef(false);
+
+async function open(): Promise<void> {
+    const range = parseRange(cited.value);
+    if (range === null) {
+        opened.value = { error: 'Use bytes:first-last (from 0) or lines:first-last (from 1), for example lines:10-20.' };
+        return;
+    }
+    opening.value = true;
+    try {
+        const response = await fetch(contentUrl(ref.value, item.value.reference, range), { headers: { Accept: 'application/octet-stream' }, credentials: 'same-origin' });
+        if (!response.ok) {
+            const body: unknown = await response.json().catch(() => null);
+            const message = typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string' ? body.message : `The server answered ${response.status}.`;
+            opened.value = { error: message };
+            return;
+        }
+        opened.value = { range, served: response.headers.get('X-Evidence-Reference') ?? cited.value, text: new TextDecoder().decode(await response.arrayBuffer()) };
+    } finally {
+        opening.value = false;
+    }
+}
+
 onMounted(() => {
     if (!isFinal(item.value.state)) {
         polling.start();
+    }
+    if (item.value.content_readable && cited.value !== '') {
+        void open();
     }
 });
 </script>
@@ -85,6 +116,33 @@ onMounted(() => {
             </dl>
         </Panel>
 
+        <Panel title="Content">
+            <dl class="facts">
+                <dt>Sensitivity</dt>
+                <dd>
+                    <Badge :tone="item.sensitivity === 'restricted' ? 'bad' : 'plain'">{{ sensitivityLabels[item.sensitivity] }}</Badge>
+                    <span v-if="item.sensitivity === 'restricted'" class="muted"> Reading the bytes is logged.</span>
+                </dd>
+                <dt>Derived from</dt>
+                <dd>
+                    <Link v-if="item.derived_from" :href="`/incidents/${ref}/evidence/${item.derived_from}`" class="mono">{{ item.derived_from }}</Link>
+                    <span v-else class="muted">An original acquisition, or a source you cannot see</span>
+                </dd>
+            </dl>
+            <form v-if="item.content_readable" class="open" @submit.prevent="open">
+                <label for="cited-range">Open a cited range</label>
+                <input id="cited-range" v-model="cited" class="input mono" placeholder="lines:10-20 or bytes:0-255" autocomplete="off" spellcheck="false">
+                <Btn type="submit" :disabled="opening">Open</Btn>
+            </form>
+            <p v-else-if="item.state === 'stored'" class="muted">You may see this Item's description but not read its bytes.</p>
+            <p v-else class="muted">The bytes can be read once the Item is stored.</p>
+            <Alert v-if="opened && 'error' in opened" tone="bad" role="alert">{{ opened.error }}</Alert>
+            <template v-else-if="opened">
+                <p class="muted">Showing <span class="mono">{{ opened.served }}</span></p>
+                <pre class="range mono">{{ opened.text }}</pre>
+            </template>
+        </Panel>
+
         <Panel title="Provenance">
             <dl class="facts">
                 <dt>Source</dt><dd>{{ item.source }}</dd>
@@ -103,4 +161,7 @@ onMounted(() => {
 .facts dt { color: var(--muted, inherit); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .share { margin-right: 12px; }
+.open { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.open input { flex: 1; min-width: 0; }
+.range { max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; }
 </style>

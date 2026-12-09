@@ -59,5 +59,6 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::post('/incidents/{incident}/evidence/by-uri', [EvidenceController::class, 'storeByUri'])->name('api.evidence.store-by-uri');
     Route::get('/incidents/{incident}/evidence/{evidence}', [EvidenceController::class, 'show'])->name('api.evidence.show');
     Route::get('/incidents/{incident}/evidence/{evidence}/upload', [EvidenceController::class, 'upload'])->name('api.evidence.upload');
+    Route::get('/incidents/{incident}/evidence/{evidence}/content', [EvidenceController::class, 'content'])->name('api.evidence.content');
     Route::post('/incidents/{incident}/evidence/{evidence}/complete', [EvidenceController::class, 'complete'])->name('api.evidence.complete');
 });

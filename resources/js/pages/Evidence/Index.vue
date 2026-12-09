@@ -8,7 +8,7 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { isFinal, registerCommand, shortDigest, stateLabels, stateTones } from '@/lib/evidence';
+import { isFinal, registerCommand, sensitivityLabels, shortDigest, stateLabels, stateTones } from '@/lib/evidence';
 import { formatBytes } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
 
@@ -38,7 +38,7 @@ onMounted(() => {
             <DataTable v-if="evidence.items.length > 0" caption="Evidence Items on this Incident">
                 <template #head>
                     <tr>
-                        <th scope="col">Reference</th><th scope="col">Source</th><th scope="col">Original path</th><th scope="col">State</th>
+                        <th scope="col">Reference</th><th scope="col">Source</th><th scope="col">Original path</th><th scope="col">State</th><th scope="col">Access</th>
                         <th scope="col">Claimed SHA-256</th><th scope="col">Stored SHA-256</th><th scope="col" class="num">Size</th>
                         <th scope="col">Acquired (UTC)</th><th scope="col">Registered by</th>
                     </tr>
@@ -48,6 +48,10 @@ onMounted(() => {
                     <td>{{ item.source }}</td>
                     <td class="mono">{{ item.original_path }}</td>
                     <td><Badge :tone="stateTones[item.state]">{{ stateLabels[item.state] }}</Badge></td>
+                    <td>
+                        <Badge :tone="item.sensitivity === 'restricted' ? 'bad' : 'plain'">{{ sensitivityLabels[item.sensitivity] }}</Badge>
+                        <Link v-if="item.derived_from" :href="`/incidents/${incident.reference}/evidence/${item.derived_from}`" class="mono share">from {{ item.derived_from }}</Link>
+                    </td>
                     <td class="mono" :title="item.claimed_sha256">{{ shortDigest(item.claimed_sha256) }}</td>
                     <td class="mono" :title="item.stored_sha256 ?? undefined">{{ shortDigest(item.stored_sha256) }}</td>
                     <td class="num nowrap">{{ formatBytes(item.claimed_size) }}</td>
@@ -66,3 +70,7 @@ onMounted(() => {
         </Panel>
     </div>
 </template>
+
+<style scoped>
+.share { margin-left: 8px; }
+</style>

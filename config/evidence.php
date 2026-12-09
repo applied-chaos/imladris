@@ -13,6 +13,9 @@ return [
     'part_size' => (int) env('EVIDENCE_PART_SIZE', 64 * 1024 * 1024),
     'upload_url_minutes' => 60,
 
+    // The most one range read returns, so a read never loads a whole large object into memory.
+    'max_read_bytes' => (int) env('EVIDENCE_MAX_READ_BYTES', 8 * 1024 * 1024),
+
     // A verifying Item untouched this long is queued again; a duplicate run is dropped while the first still holds its lock.
     'stall_minutes' => 60,
 ];

@@ -111,6 +111,14 @@ final readonly class S3ObjectStore implements ObjectStore
         return $body;
     }
 
+    public function readRange(string $key, int $first, int $last): StreamInterface
+    {
+        $body = $this->client->getObject(['Bucket' => $this->bucket, 'Key' => $key, 'Range' => "bytes={$first}-{$last}"])['Body'];
+        assert($body instanceof StreamInterface);
+
+        return $body;
+    }
+
     public function copyFrom(string $bucket, string $sourceKey, string $key): void
     {
         new ObjectCopier($this->client, ['Bucket' => $bucket, 'Key' => $sourceKey], ['Bucket' => $this->bucket, 'Key' => $key])->copy();

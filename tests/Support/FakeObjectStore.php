@@ -95,6 +95,11 @@ final class FakeObjectStore implements ObjectStore
         return Utils::streamFor($this->buckets['imladris'][$key] ?? throw new RuntimeException("No object {$key}"));
     }
 
+    public function readRange(string $key, int $first, int $last): StreamInterface
+    {
+        return Utils::streamFor(substr($this->buckets['imladris'][$key] ?? throw new RuntimeException("No object {$key}"), $first, $last - $first + 1));
+    }
+
     public function copyFrom(string $bucket, string $sourceKey, string $key): void
     {
         $this->put($key, $this->buckets[$bucket][$sourceKey] ?? throw new RuntimeException("No object {$bucket}/{$sourceKey}"));

@@ -39,3 +39,32 @@ export function integrity(item: App.Data.EvidenceItemData): 'verified' | 'mismat
 export function registerCommand(incident: string): string {
     return `imladris evidence upload ${incident} <file> --source <host> --collector <you> --acquired-at <time>`;
 }
+
+export const sensitivityLabels: Record<App.Evidence.Sensitivity, string> = {
+    standard: 'Standard',
+    restricted: 'Restricted',
+};
+
+export type RangeKind = 'bytes' | 'lines';
+
+export interface CitedRange {
+    kind: RangeKind;
+    first: number;
+    last: number;
+}
+
+/** An Evidence Reference such as `lines:10-20`; null for anything else, including records, which have no raw bytes to open. */
+export function parseRange(text: string): CitedRange | null {
+    const match = /^(bytes|lines):(\d{1,15})-(\d{1,15})$/.exec(text.trim());
+    if (match === null) {
+        return null;
+    }
+    const kind = match[1] === 'bytes' ? 'bytes' : 'lines';
+    const first = Number(match[2]);
+    const last = Number(match[3]);
+    return first <= last && (kind === 'bytes' || first >= 1) ? { kind, first, last } : null;
+}
+
+export function contentUrl(incident: string, item: string, range: CitedRange): string {
+    return `/api/v1/incidents/${incident}/evidence/${item}/content?${range.kind}=${range.first}-${range.last}`;
+}

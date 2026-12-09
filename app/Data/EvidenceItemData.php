@@ -6,6 +6,8 @@ namespace App\Data;
 
 use App\Evidence\EvidenceItem;
 use App\Evidence\EvidenceState;
+use App\Evidence\EvidenceVisibility;
+use App\Evidence\Sensitivity;
 use App\OpenApi\StringList;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
@@ -14,7 +16,9 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 /**
  * An Evidence Item: provenance and the claim as registered, and, once verified, the stored bytes. `stored_sha256` and
  * `stored_size` are null until `state` is `stored`; on `failed` the `found_*` fields hold what the bytes really were.
- * `shared_with` lists the other Items on this Incident that share the same bytes.
+ * `shared_with` lists the other Items on this Incident that share the same bytes. `sensitivity` says who may read the bytes;
+ * `derived_from` is the reference of the Item this one was made from (null for an original, or when the viewer cannot see
+ * the source); `content_readable` says whether the viewer may open ranges of it now.
  */
 #[TypeScript]
 final class EvidenceItemData extends Data
@@ -43,14 +47,17 @@ final class EvidenceItemData extends Data
         public string $registered_at,
         #[StringList, LiteralTypeScriptType('string[]')]
         public array $shared_with,
+        public Sensitivity $sensitivity,
+        public ?string $derived_from,
+        public bool $content_readable,
     ) {}
 
     /** The Item with its relations loaded and the other Items on its Incident that share its bytes. */
-    public static function forViewing(EvidenceItem $item): self
+    public static function forViewing(EvidenceItem $item, EvidenceVisibility $visibility): self
     {
         $shared = $item->evidence_object_id === null ? [] : array_values(array_map(
             static fn (EvidenceItem $other): string => $other->reference,
-            EvidenceItem::query()
+            $visibility->scope(EvidenceItem::query())
                 ->where('incident_id', $item->incident_id)
                 ->where('evidence_object_id', $item->evidence_object_id)
                 ->whereKeyNot($item->id)
@@ -59,11 +66,19 @@ final class EvidenceItemData extends Data
                 ->all(),
         ));
 
-        return self::fromItem($item->loadMissing(['incident', 'registrar', 'object']), $shared);
+        $item->loadMissing(['incident', 'registrar', 'object', 'derivedFrom']);
+        $source = $item->derivedFrom;
+
+        return self::fromItem(
+            $item,
+            $shared,
+            $source !== null && $visibility->canSee($source) ? $source->reference : null,
+            $item->state === EvidenceState::Stored && $visibility->canReadBytes($item),
+        );
     }
 
     /** @param list<string> $sharedWith */
-    public static function fromItem(EvidenceItem $item, array $sharedWith = []): self
+    public static function fromItem(EvidenceItem $item, array $sharedWith, ?string $derivedFrom, bool $contentReadable): self
     {
         $stored = $item->object;
 
@@ -89,6 +104,9 @@ final class EvidenceItemData extends Data
             $item->registrar->username,
             $item->created_at->toIso8601String(),
             $sharedWith,
+            $item->sensitivity,
+            $derivedFrom,
+            $contentReadable,
         );
     }
 }

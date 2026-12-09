@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Evidence;
+
+use App\Incidents\Capability;
+use App\Incidents\Incident;
+use App\Incidents\Standing;
+use App\Models\Principal;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * What one Principal may see of an Incident's Evidence: every Item with `evidence.read`, only Derived Evidence with just
+ * `evidence.read_derived` (a Read-only stakeholder), and the bytes of Restricted Items only with `evidence.read_restricted`.
+ * Built per request; never keep one in a singleton.
+ */
+final readonly class EvidenceVisibility
+{
+    private function __construct(private bool $originals, private bool $restricted) {}
+
+    public static function of(Principal $principal, Incident $incident): self
+    {
+        $standing = Standing::of($principal);
+
+        return new self($standing->can(Capability::EvidenceRead, $incident), $standing->can(Capability::EvidenceReadRestricted, $incident));
+    }
+
+    /**
+     * @param  Builder<EvidenceItem>  $query
+     * @return Builder<EvidenceItem>
+     */
+    public function scope(Builder $query): Builder
+    {
+        return $this->originals ? $query : $query->whereNotNull('derived_from_evidence_item_id');
+    }
+
+    public function canSee(EvidenceItem $item): bool
+    {
+        return $this->originals || $item->isDerived();
+    }
+
+    /** Whether the Principal may read the Item's bytes, once stored. */
+    public function canReadBytes(EvidenceItem $item): bool
+    {
+        return $this->canSee($item) && ($item->sensitivity === Sensitivity::Standard || $this->restricted);
+    }
+}

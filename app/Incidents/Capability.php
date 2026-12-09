@@ -14,6 +14,7 @@ enum Capability: string
     case IncidentCreate = 'incident.create';
     case RoleGrant = 'role.grant';
     case EvidenceRead = 'evidence.read';
+    case EvidenceReadDerived = 'evidence.read_derived';
     case EvidenceRegister = 'evidence.register';
     case EvidenceReadRestricted = 'evidence.read_restricted';
     case ObservationRead = 'observation.read';

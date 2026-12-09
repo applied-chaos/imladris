@@ -16,7 +16,7 @@ final class CapabilityMatrix
     public static function forRole(Role $role): array
     {
         $read = [
-            Capability::IncidentView, Capability::EvidenceRead, Capability::ObservationRead, Capability::AssertionRead,
+            Capability::IncidentView, Capability::EvidenceRead, Capability::EvidenceReadDerived, Capability::ObservationRead, Capability::AssertionRead,
             Capability::EntityRead, Capability::ActionRead, Capability::VulnerabilityRead, Capability::TimelineRead, Capability::ReportRead,
         ];
 
@@ -30,7 +30,7 @@ final class CapabilityMatrix
             Role::BlueTeamOperator => [...$read, Capability::ActionRecord],
             Role::Agent => [...$read, Capability::EvidenceRegister, Capability::ObservationSubmit, Capability::AssertionPropose, Capability::RunRecord],
             Role::ReadOnlyStakeholder => [
-                Capability::IncidentView, Capability::AssertionRead, Capability::TimelineRead, Capability::ReportRead,
+                Capability::IncidentView, Capability::EvidenceReadDerived, Capability::AssertionRead, Capability::TimelineRead, Capability::ReportRead,
             ],
         };
     }

@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 final class RegisterEvidenceUriRequest extends FormRequest
 {
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<mixed>> */
     public function rules(): array
     {
         return [...Provenance::rules(), 'uri' => ['required', 'string', 'max:2000']];

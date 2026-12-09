@@ -118,6 +118,9 @@ verified_at: string | null,
 registered_by: string,
 registered_at: string,
 shared_with: string[],
+sensitivity: App.Evidence.Sensitivity,
+derived_from: string | null,
+content_readable: boolean,
 };
 export type EvidenceListData = {
 incident: App.Data.IncidentData,
@@ -223,12 +226,14 @@ parts: App.Data.UploadPartData[],
 }
 namespace Evidence {
 export type EvidenceState = 'registered' | 'uploading' | 'verifying' | 'stored' | 'failed';
+export type ReferenceKind = 'bytes' | 'lines' | 'record';
+export type Sensitivity = 'standard' | 'restricted';
 }
 namespace Health {
 export type CheckStatus = 'ok' | 'failing';
 }
 namespace Incidents {
-export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record';
+export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.read_derived' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record';
 export type Role = 'investigator' | 'reviewer' | 'blue_team_operator' | 'agent' | 'read_only_stakeholder';
 }
 namespace Models {

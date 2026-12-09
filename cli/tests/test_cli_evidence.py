@@ -35,6 +35,9 @@ def item(state: str = "uploading", **extra: Any) -> dict[str, Any]:
         "registered_by": "priya",
         "registered_at": "2026-12-09T10:00:00+00:00",
         "shared_with": [],
+        "sensitivity": "standard",
+        "derived_from": None,
+        "content_readable": False,
         **extra,
     }
 
@@ -204,3 +207,74 @@ def test_list_and_show() -> None:
     assert "stored" in listed
     shown = EvidenceServer((200, STORED)).ok("show", "INC-1", "EVD-1")
     assert f"Stored:  {DIGEST}" in shown
+
+
+def test_upload_sends_restricted_and_derived_from_and_keys_the_retry_on_them(
+    data_file: Path,
+) -> None:
+    def run(*extra: str) -> EvidenceServer:
+        server = EvidenceServer(
+            (201, {"item": item("uploading"), "upload": plan(1, 2, 3)}),
+            (200, item("verifying")),
+            (200, STORED),
+            parts=ok_part,
+        )
+        server.ok("upload", "INC-1", str(data_file), *ARGS, *extra)
+        return server
+
+    plain = run()
+    classified = run("--restricted", "--derived-from", "EVD-9")
+    assert "sensitivity" not in plain.sent(0)
+    assert classified.sent(0)["sensitivity"] == "restricted"
+    assert classified.sent(0)["derived_from"] == "EVD-9"
+    assert (
+        plain.requests[0].headers["Idempotency-Key"]
+        != classified.requests[0].headers["Idempotency-Key"]
+    )
+
+
+def test_register_uri_sends_the_classification() -> None:
+    server = EvidenceServer((201, STORED))
+    server.ok(
+        "register-uri", "INC-1", "s3://drop/k", *ARGS, "--sha256", DIGEST, "--size", "10",
+        "--no-wait", "--restricted",
+    )  # fmt: skip
+    assert server.sent()["sensitivity"] == "restricted"
+    assert "derived_from" not in server.sent()
+
+
+def test_show_and_list_state_the_access_and_the_source() -> None:
+    derived = item("stored", sensitivity="restricted", derived_from="EVD-9")
+    shown = EvidenceServer((200, derived)).ok("show", "INC-1", "EVD-1")
+    assert "Access: restricted  Derived from: EVD-9" in shown
+    listed = EvidenceServer((200, {"data": [derived], "next_cursor": None})).ok("list", "INC-1")
+    assert "restricted" in listed
+
+
+def test_read_asks_for_a_range_and_writes_the_bytes(tmp_path: Path) -> None:
+    server = EvidenceServer((200, b"bravo\n"))
+    out = server.ok("read", "INC-1", "EVD-1", "--lines", "2-2")
+    assert server.requests[0].url.path == "/api/v1/incidents/INC-1/evidence/EVD-1/content"
+    assert server.params() == {"lines": "2-2"}
+    assert out == "bravo\n"
+
+    target = tmp_path / "out.bin"
+    EvidenceServer((200, b"\x00\x01")).ok(
+        "read", "INC-1", "EVD-1", "--bytes", "0-1", "-o", str(target)
+    )
+    assert target.read_bytes() == b"\x00\x01"
+
+
+def test_read_needs_exactly_one_range_and_reports_a_refusal() -> None:
+    code, out = EvidenceServer().run("read", "INC-1", "EVD-1")
+    assert code == 1
+    assert "exactly one" in out
+    assert (
+        EvidenceServer().run("read", "INC-1", "EVD-1", "--bytes", "0-1", "--lines", "1-2")[0] == 1
+    )
+
+    refused = {"code": "evidence.restricted", "message": "This Evidence Item is Restricted."}
+    code, out = EvidenceServer((403, refused)).run("read", "INC-1", "EVD-1", "--bytes", "0-1")
+    assert code == 1
+    assert "403" in out
+    assert "Restricted" in out
