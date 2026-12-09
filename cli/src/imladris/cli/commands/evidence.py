@@ -104,10 +104,10 @@ def _next_attempt(saved: Path) -> None:
 
 
 def _resume(st: State, base: str, saved: Path) -> dict[str, Any] | None:
-    """The Item a rerun carries on with, or None to register afresh (a failed Item starts a new attempt)."""
+    """The Item a rerun resumes, or None to register afresh (a failed Item starts a new attempt)."""
     if not saved.exists():
         return None
-    item = st.api.get(f"{base}/{saved.read_text().strip()}")
+    item: dict[str, Any] = st.api.get(f"{base}/{saved.read_text().strip()}")
     if item["state"] == "failed":
         _next_attempt(saved)
         saved.unlink()
