@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use App\Agents\AgentRun;
+use App\Agents\CurrentRun;
+use App\Agents\RunClosure;
+use App\Http\Api\ApiException;
+use App\Models\Principal;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Alias `run.open`: every Agent write names an open Agent Run in the `Agent-Run` header. A Run that has been idle too long
+ * counts as closed even if the sweep has not reached it yet. The Run is exposed to the rest of the request as `CurrentRun`.
+ */
+final class RequireOpenRun
+{
+    public const string HEADER = 'Agent-Run';
+
+    public function __construct(private readonly CurrentRun $current) {}
+
+    /** @param Closure(Request): Response $next */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $principal = $request->user();
+        if (! $principal instanceof Principal || ! $principal->isAgent() || $request->isMethodSafe()) {
+            return $next($request);
+        }
+
+        $id = $request->header(self::HEADER);
+        if (! is_string($id) || $id === '') {
+            throw new ApiException(422, 'run.required', 'Name an open Agent Run in the Agent-Run header: open one with POST /api/v1/agent-runs.', [self::HEADER => ['The Agent-Run header is required.']]);
+        }
+
+        $run = Str::isUuid($id) ? AgentRun::query()->where('agent_id', $principal->id)->find($id) : null;
+        if ($run === null) {
+            throw new ApiException(422, 'run.unknown', 'That Agent Run does not exist for this Agent.', [self::HEADER => ['No such Agent Run.']]);
+        }
+        if ($run->isOpen() && $run->last_activity_at->addHours(AgentRun::IDLE_HOURS)->isBefore(Date::now())) {
+            $run->close(RunClosure::Idle);
+        }
+        if (! $run->isOpen()) {
+            throw new ApiException(409, 'run.closed', 'That Agent Run is closed; open a new one.');
+        }
+
+        $run->touchActivity();
+        $this->current->run = $run;
+
+        return $next($request);
+    }
+}

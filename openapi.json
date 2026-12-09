@@ -179,6 +179,385 @@
                 }
             }
         },
+        "/v1/agents": {
+            "get": {
+                "operationId": "agents.index",
+                "summary": "Every Agent, oldest first, with how many tokens are live and how many Runs are open (Administrator only)",
+                "tags": [
+                    "Agent"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Agents",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "agents.store",
+                "summary": "Create an Agent (Administrator only). It has no access until someone grants it a Role on an Incident, and no\nway in until a token is issued. It never signs in through a browser",
+                "tags": [
+                    "Agent"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateAgentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Agent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/agents/{agent}/tokens": {
+            "get": {
+                "operationId": "agents.tokens.index",
+                "summary": "The Agent's tokens, oldest first, revoked ones included. Secrets are never listed",
+                "tags": [
+                    "Agent"
+                ],
+                "parameters": [
+                    {
+                        "name": "agent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of tokens",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentTokenPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "agents.tokens.issue",
+                "summary": "Issue a token with `agent:read` (reads) or `agent:write` (reads and writes). The secret is in this response only",
+                "tags": [
+                    "Agent"
+                ],
+                "parameters": [
+                    {
+                        "name": "agent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/IssueAgentTokenRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The token and its secret",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IssuedAgentToken"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/agents/{agent}/tokens/{token}": {
+            "delete": {
+                "operationId": "agents.tokens.revoke",
+                "summary": "Revoke a token now. Revoking one that is already revoked succeeds",
+                "tags": [
+                    "Agent"
+                ],
+                "parameters": [
+                    {
+                        "name": "agent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Revoked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/agent-runs": {
+            "get": {
+                "operationId": "agent-runs.index",
+                "summary": "Your Agent Runs (an Agent), or every Agent's (an Administrator), newest first",
+                "tags": [
+                    "AgentRun"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Agent Runs",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentRunPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Only Agents and Administrators",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "agent-runs.store",
+                "summary": "Open a Run before writing: say which model and tools you use and why. Name `incident` (UUID or reference) when the\nwork is for one Incident, which needs `run.record` on it. Send the returned `id` as `Agent-Run` on every write",
+                "tags": [
+                    "AgentRun"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OpenRunRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The open Run",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentRunData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Only Agents; or no run.record on that Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/agent-runs/{run}": {
+            "get": {
+                "operationId": "agent-runs.show",
+                "summary": "One Agent Run",
+                "tags": [
+                    "AgentRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Run",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentRunData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Only Agents and Administrators",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/agent-runs/{run}/close": {
+            "post": {
+                "operationId": "agent-runs.close",
+                "summary": "Close your own Run. Closing a closed Run succeeds and keeps how it first ended",
+                "tags": [
+                    "AgentRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The closed Run",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentRunData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Only Agents",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/settings/allowlist": {
             "get": {
                 "operationId": "allowlist.index",
@@ -880,6 +1259,220 @@
                 ],
                 "title": "AddAllowlistEntryRequest"
             },
+            "AgentData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "username": {
+                        "type": "string"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    },
+                    "active_tokens": {
+                        "type": "integer"
+                    },
+                    "open_runs": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "username",
+                    "display_name",
+                    "active_tokens",
+                    "open_runs",
+                    "created_at"
+                ],
+                "title": "AgentData"
+            },
+            "AgentPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AgentData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "AgentPage"
+            },
+            "AgentRunData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "agent_id": {
+                        "type": "string"
+                    },
+                    "agent": {
+                        "type": "string"
+                    },
+                    "incident_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "incident_reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "model": {
+                        "type": "string"
+                    },
+                    "tools": {
+                        "type": "object"
+                    },
+                    "purpose": {
+                        "type": "string"
+                    },
+                    "opened_at": {
+                        "type": "string"
+                    },
+                    "last_activity_at": {
+                        "type": "string"
+                    },
+                    "closed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "close_reason": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/RunClosure"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "agent_id",
+                    "agent",
+                    "incident_id",
+                    "incident_reference",
+                    "model",
+                    "tools",
+                    "purpose",
+                    "opened_at",
+                    "last_activity_at",
+                    "closed_at",
+                    "close_reason"
+                ],
+                "title": "AgentRunData"
+            },
+            "AgentRunPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AgentRunData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "AgentRunPage"
+            },
+            "AgentScope": {
+                "type": "string",
+                "description": "What an Agent token may do: `Read` for GET requests, `Write` for those and for writes. Roles still decide where.\n",
+                "enum": [
+                    "agent:read",
+                    "agent:write"
+                ],
+                "title": "AgentScope"
+            },
+            "AgentTokenData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "scopes": {
+                        "type": "object"
+                    },
+                    "revoked": {
+                        "type": "boolean"
+                    },
+                    "expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "scopes",
+                    "revoked",
+                    "expires_at",
+                    "created_at"
+                ],
+                "title": "AgentTokenData"
+            },
+            "AgentTokenPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AgentTokenData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "AgentTokenPage"
+            },
             "AllowlistData": {
                 "type": "object",
                 "properties": {
@@ -1029,6 +1622,24 @@
                     "failing"
                 ],
                 "title": "CheckStatus"
+            },
+            "CreateAgentRequest": {
+                "type": "object",
+                "properties": {
+                    "username": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9._-]{1,63}$"
+                    },
+                    "display_name": {
+                        "type": "string",
+                        "maxLength": 100
+                    }
+                },
+                "required": [
+                    "username",
+                    "display_name"
+                ],
+                "title": "CreateAgentRequest"
             },
             "CreateIncidentRequest": {
                 "type": "object",
@@ -1187,6 +1798,75 @@
                 ],
                 "title": "IncidentPage"
             },
+            "IssueAgentTokenRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "scopes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AgentScope"
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "name",
+                    "scopes"
+                ],
+                "title": "IssueAgentTokenRequest"
+            },
+            "IssuedAgentToken": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string"
+                    },
+                    "details": {
+                        "$ref": "#/components/schemas/AgentTokenData"
+                    }
+                },
+                "required": [
+                    "token",
+                    "details"
+                ],
+                "title": "IssuedAgentToken"
+            },
+            "OpenRunRequest": {
+                "type": "object",
+                "properties": {
+                    "incident": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "model": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "tools": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 200
+                        },
+                        "maxItems": 100
+                    },
+                    "purpose": {
+                        "type": "string",
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "model",
+                    "purpose"
+                ],
+                "title": "OpenRunRequest"
+            },
             "PrincipalData": {
                 "type": "object",
                 "properties": {
@@ -1202,6 +1882,9 @@
                     "is_admin": {
                         "type": "boolean"
                     },
+                    "kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
                     "avatar_url": {
                         "type": [
                             "string",
@@ -1214,9 +1897,19 @@
                     "username",
                     "display_name",
                     "is_admin",
+                    "kind",
                     "avatar_url"
                 ],
                 "title": "PrincipalData"
+            },
+            "PrincipalKind": {
+                "type": "string",
+                "description": "People sign in through a provider; Agents are created by an Administrator and use tokens only (ADR 0043).\n",
+                "enum": [
+                    "person",
+                    "agent"
+                ],
+                "title": "PrincipalKind"
             },
             "Role": {
                 "type": "string",
@@ -1306,6 +1999,14 @@
                     "next_cursor"
                 ],
                 "title": "RoleGrantPage"
+            },
+            "RunClosure": {
+                "type": "string",
+                "enum": [
+                    "explicit",
+                    "idle"
+                ],
+                "title": "RunClosure"
             },
             "StaleAllowlistEntry": {
                 "type": "object",

@@ -8,6 +8,8 @@ use App\Http\Middleware\AuthoriseRoute;
 use App\Http\Middleware\EnforceSessionPolicy;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\Idempotent;
+use App\Http\Middleware\RequireAgentScope;
+use App\Http\Middleware\RequireOpenRun;
 use App\Http\Middleware\RequireSchemaVersion;
 use App\Http\StaleResponse;
 use App\Records\StaleRecord;
@@ -40,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'authorise' => AuthoriseRoute::class,
             'idempotent' => Idempotent::class,
             'schema' => RequireSchemaVersion::class,
+            'agent.scope' => RequireAgentScope::class,
+            'run.open' => RequireOpenRun::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

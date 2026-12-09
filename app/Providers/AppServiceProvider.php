@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Agents\AgentScope;
+use App\Agents\CurrentRun;
 use App\OpenApi\DataToSchema;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
@@ -14,11 +16,17 @@ use Laravel\Passport\Passport;
 
 final class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->scoped(CurrentRun::class);
+    }
+
     public function boot(): void
     {
         Passport::viewPrefix('passport');
         Passport::tokensExpireIn(now()->addHour());
         Passport::refreshTokensExpireIn(now()->addDays(30));
+        Passport::tokensCan(array_column(AgentScope::cases(), 'value', 'value'));
 
         $scramble = Scramble::configure();
         $scramble->routes(static fn (Route $route): bool => $route->uri() === 'healthz' || str_starts_with($route->uri(), 'api/'));
