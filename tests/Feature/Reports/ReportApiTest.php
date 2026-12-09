@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Incidents\IncidentOwnership;
 use App\Incidents\Role;
 use App\Models\Principal;
 use App\Reports\PublishedReport;
@@ -274,7 +275,7 @@ it('registers the Published Reports table as Incident-owned and exports its audi
     $incident = Incidents::create();
     Api::as(Incidents::holding(Role::Reviewer, $incident))->post(Reported::publishPath($incident), [])->assertCreated();
 
-    $owned = array_map(static fn ($t): string => $t->table, App\Incidents\IncidentOwnership::tables());
+    $owned = array_map(static fn ($t): string => $t->table, IncidentOwnership::tables());
     $admin = Api::as(Principal::factory()->admin()->create());
     $export = $admin->get("/api/v1/incidents/{$incident->reference}/audit-export")->assertOk();
 

@@ -57,7 +57,7 @@ final class ReportController extends Controller
     {
         [$report, $created] = $this->reports->publish($this->principal($request), $this->incident($request), $request->asOf());
 
-        return response()->json($this->data($report->load(['author', 'incident'])), $created ? 201 : 200);
+        return response()->json(PublishedReportData::fromReport($report->load(['author', 'incident'])), $created ? 201 : 200);
     }
 
     /** The Incident's Published Reports, newest first. */
@@ -72,11 +72,7 @@ final class ReportController extends Controller
             static fn (PublishedReport $r): PublishedReport => $r,
         );
 
-        return new PublishedReportPage(array_map(static function (PublishedReport $r): PublishedReportSummaryData {
-            $content = PublishedReports::decode($r);
-
-            return new PublishedReportSummaryData($r->id, $r->reference, $r->as_of->toIso8601ZuluString('microsecond'), $r->author->username, $r->published_at->toIso8601String(), $r->digest, count($content->conclusions), count($content->limitations));
-        }, $page['data']), $page['next_cursor']);
+        return new PublishedReportPage(array_map(PublishedReportSummaryData::fromReport(...), $page['data']), $page['next_cursor']);
     }
 
     /** One Published Report as it was stored, by `RPT-n` or id. */
@@ -88,11 +84,6 @@ final class ReportController extends Controller
     {
         $found = PublishedReport::query()->with(['author', 'incident'])->where('incident_id', $this->incident($request)->id)->whereIdOrReference($report)->first() ?? throw new NotFoundHttpException;
 
-        return $this->data($found);
-    }
-
-    private function data(PublishedReport $r): PublishedReportData
-    {
-        return new PublishedReportData($r->id, $r->reference, $r->incident->reference, $r->as_of->toIso8601ZuluString('microsecond'), $r->author->username, $r->published_at->toIso8601String(), $r->digest, $r->markdown_digest, PublishedReports::decode($r), $r->markdown);
+        return PublishedReportData::fromReport($found);
     }
 }

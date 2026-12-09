@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Reports\PublishedReport;
+use App\Reports\PublishedReports;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -23,4 +25,10 @@ final class PublishedReportData extends Data
         public ReportData $report,
         public string $markdown,
     ) {}
+
+    /** The Published Report with `author` and `incident` loaded. */
+    public static function fromReport(PublishedReport $r): self
+    {
+        return new self($r->id, $r->reference, $r->incident->reference, $r->as_of->toIso8601ZuluString('microsecond'), $r->author->username, $r->published_at->toIso8601String(), $r->digest, $r->markdown_digest, PublishedReports::decode($r), $r->markdown);
+    }
 }

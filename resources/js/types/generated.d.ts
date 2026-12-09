@@ -659,6 +659,10 @@ export type PublishedReportPage = {
 data: App.Data.PublishedReportSummaryData[],
 next_cursor: string | null,
 };
+export type PublishedReportPageData = {
+incident: App.Data.IncidentData,
+report: App.Data.PublishedReportData,
+};
 export type PublishedReportSummaryData = {
 id: string,
 reference: string,
@@ -712,6 +716,12 @@ kind: App.Reports.ReportLimitationKind,
 assertion: string,
 statement: string,
 detail: string,
+};
+export type ReportPageData = {
+incident: App.Data.IncidentData,
+view: App.Data.ReportView,
+as_of: string | null,
+published: App.Data.PublishedReportSummaryData[],
 };
 export type ReportView = {
 report: App.Data.ReportData,
