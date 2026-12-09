@@ -35,4 +35,6 @@ enum Capability: string
     case ReportRead = 'report.read';
     case ReportPublish = 'report.publish';
     case RunRecord = 'run.record';
+    case InvestigationRead = 'investigation.read';
+    case InvestigationManage = 'investigation.manage';
 }

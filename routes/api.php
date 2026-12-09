@@ -13,6 +13,7 @@ use App\Http\Controllers\ClockSkewCorrectionController;
 use App\Http\Controllers\EntityController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\InvestigationController;
 use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\ObservationRetractionController;
 use App\Http\Controllers\ReviewController;
@@ -111,4 +112,14 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/incidents/{incident}/assertions/{assertion}/reviews', [ReviewController::class, 'index'])->name('api.assertions.reviews');
     Route::post('/incidents/{incident}/assertions/{assertion}/reviews', [ReviewController::class, 'store'])->name('api.assertions.review');
     Route::get('/incidents/{incident}/review-queue', [ReviewController::class, 'queue'])->name('api.review-queue');
+
+    Route::get('/incidents/{incident}/investigations', [InvestigationController::class, 'index'])->name('api.investigations.index');
+    Route::post('/incidents/{incident}/investigations', [InvestigationController::class, 'store'])->name('api.investigations.store');
+    Route::get('/incidents/{incident}/investigations/{investigation}', [InvestigationController::class, 'show'])->name('api.investigations.show');
+    Route::get('/incidents/{incident}/investigations/{investigation}/briefing', [InvestigationController::class, 'briefing'])->name('api.investigations.briefing');
+    Route::get('/incidents/{incident}/investigations/{investigation}/revisions', [InvestigationController::class, 'revisions'])->name('api.investigations.revisions');
+    Route::patch('/incidents/{incident}/investigations/{investigation}', [InvestigationController::class, 'update'])->name('api.investigations.update');
+    Route::post('/incidents/{incident}/investigations/{investigation}/links', [InvestigationController::class, 'link'])->name('api.investigations.link');
+    Route::post('/incidents/{incident}/investigations/{investigation}/questions', [InvestigationController::class, 'raise'])->name('api.investigations.questions.raise');
+    Route::patch('/incidents/{incident}/investigations/{investigation}/questions/{question}', [InvestigationController::class, 'settle'])->whereUuid('question')->name('api.investigations.questions.settle');
 });

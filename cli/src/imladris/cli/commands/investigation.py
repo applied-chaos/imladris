@@ -1,0 +1,327 @@
+from typing import Annotated, Any
+
+import typer
+
+from imladris.cli.output import emit, state, table, utc
+from imladris.cli.pages import all_rows
+
+app = typer.Typer(
+    name="investigation",
+    help="Investigations: a question about an Incident, its scope and the work so far",
+    no_args_is_help=True,
+)
+
+INCIDENT = typer.Argument(metavar="INCIDENT", help="Incident reference (INC-1) or id")
+INVESTIGATION = typer.Argument(metavar="INVESTIGATION", help="Investigation reference (INV-1)")
+STATUSES = "open, paused or concluded"
+
+
+def _window(i: dict[str, Any]) -> str:
+    start, end = i["window_from"], i["window_until"]
+    if start is None and end is None:
+        return "any time"
+    return f"{utc(start) if start else 'earliest'} to {utc(end) if end else 'now'}"
+
+
+def _render(i: dict[str, Any]) -> str:
+    entities = ", ".join(f"{e['reference']} ({e['name']})" for e in i["entities"]) or "none named"
+    lines = [
+        f"{i['reference']}  {i['question']}",
+        f"Status {i['status']}; window {_window(i)}",
+        f"Entities: {entities}",
+        (
+            f"{i['open_question_count']} open question(s), {i['run_count']} run(s), "
+            f"{i['assertion_count']} assertion(s)"
+        ),
+    ]
+    if i["conclusion"]:
+        lines.append(f"Conclusion: {i['conclusion']}")
+    if i["next_statuses"]:
+        lines.append(f"May become: {', '.join(i['next_statuses'])}")
+    lines.append(f"Revision {i['revision_number']} ({i['revision_id']}) by {i['recorded_by']}")
+    return "\n".join(lines)
+
+
+def _rows(items: list[dict[str, Any]]) -> str:
+    return table(
+        [
+            (
+                i["reference"],
+                i["status"],
+                i["open_question_count"],
+                i["run_count"],
+                i["assertion_count"],
+                i["question"][:60],
+            )
+            for i in items
+        ],
+        ["REF", "STATUS", "OPEN Q", "RUNS", "ASSERTIONS", "QUESTION"],
+    )
+
+
+def _briefing(b: dict[str, Any]) -> str:
+    incident = b["incident"]
+    out = [
+        f"Briefing for {b['investigation']['reference']} in {incident['reference']} "
+        f"({incident['title']}), read {utc(b['generated_at'])}",
+        "",
+        _render(b["investigation"]),
+        "",
+        "Scope entities:",
+    ]
+    for e in b["entities"]:
+        identifiers = ", ".join(f"{x['namespace']}:{x['value']}" for x in e["identifiers"])
+        out.append(f"  {e['reference']}  {e['name']} [{identifiers}]")
+    if not b["entities"]:
+        out.append("  none named")
+    out += ["", "Questions (open first):"]
+    for q in b["open_questions"]:
+        answer = f" -> {q['answer']}" if q["answer"] else ""
+        out.append(f"  {q['id']}  [{q['status']}] {q['question']}{answer}")
+    if not b["open_questions"]:
+        out.append("  none")
+    out += ["", "Agent Runs (oldest first):"]
+    for r in b["runs"]:
+        state_ = "open" if r["closed_at"] is None else f"closed ({r['close_reason']})"
+        out.append(f"  {r['id']}  {r['agent']} {r['model']}, {r['purpose']}; {state_}")
+    if not b["runs"]:
+        out.append("  none")
+    out += ["", "Linked Assertions:"]
+    for a in b["assertions"]:
+        confidence = a["assessment"]["confidence"] if a["assessment"] else "not assessed"
+        out.append(
+            f"  {a['reference']}  r{a['revision']['number']} [{confidence}] "
+            f"{a['revision']['statement']}"
+        )
+    if not b["assertions"]:
+        out.append("  none")
+    out += ["", "History (newest first):"]
+    for h in b["history"]:
+        out.append(
+            f"  r{h['number']} {utc(h['recorded_at'])} {h['recorded_by']} [{h['status']}] "
+            f"{h['reason'] or ''}".rstrip()
+        )
+    revision = b["investigation"]["revision_id"]
+    out += ["", f"Next change to the Investigation is based on revision {revision}"]
+    return "\n".join(out)
+
+
+@app.command("list")
+def list_(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    status: Annotated[str | None, typer.Option("--status", help=f"One of {STATUSES}")] = None,
+) -> None:
+    """List the Incident's Investigations, by reference."""
+    st = state(ctx)
+    emit(
+        st,
+        all_rows(
+            st.api, f"/incidents/{incident}/investigations", {"status": status} if status else None
+        ),
+        _rows,
+    )
+
+
+@app.command()
+def show(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    investigation: Annotated[str, INVESTIGATION],
+) -> None:
+    """Show one Investigation (use `briefing` to resume work on it)."""
+    st = state(ctx)
+    emit(st, st.api.get(f"/incidents/{incident}/investigations/{investigation}"), _render)
+
+
+@app.command()
+def briefing(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    investigation: Annotated[str, INVESTIGATION],
+) -> None:
+    """Everything needed to resume an Investigation: start here, not from the Incident's lists.
+
+    Scope, Open Questions, the Agent Runs and Assertions so far, and the history with reasons.
+    """
+    st = state(ctx)
+    emit(
+        st, st.api.get(f"/incidents/{incident}/investigations/{investigation}/briefing"), _briefing
+    )
+
+
+@app.command()
+def history(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    investigation: Annotated[str, INVESTIGATION],
+) -> None:
+    """List every Revision of an Investigation, newest first."""
+    st = state(ctx)
+    rows = all_rows(st.api, f"/incidents/{incident}/investigations/{investigation}/revisions")
+    emit(
+        st,
+        rows,
+        lambda rs: table(
+            [
+                (
+                    r["number"],
+                    utc(r["recorded_at"]),
+                    r["recorded_by"],
+                    r["status"],
+                    r["reason"] or "",
+                )
+                for r in rs
+            ],
+            ["REV", "RECORDED", "BY", "STATUS", "WHY"],
+        ),
+    )
+
+
+@app.command("open")
+def open_(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    question: Annotated[
+        str, typer.Option("--question", help="What this Investigation sets out to find")
+    ],
+    entity: Annotated[
+        list[str] | None, typer.Option("--entity", help="Scope Entity (ENT-1); repeat for several")
+    ] = None,
+    window_from: Annotated[
+        str | None, typer.Option("--from", help="Window start, ISO 8601 with zone")
+    ] = None,
+    window_until: Annotated[
+        str | None, typer.Option("--until", help="Window end, ISO 8601 with zone")
+    ] = None,
+    reason: Annotated[str | None, typer.Option("--reason")] = None,
+) -> None:
+    """Open an Investigation. It starts open."""
+    st = state(ctx)
+    body = {
+        "question": question,
+        "entities": entity or [],
+        "window": {"from": window_from, "until": window_until},
+        "reason": reason,
+    }
+    emit(
+        st,
+        st.api.post(f"/incidents/{incident}/investigations", body),
+        lambda i: f"Opened {_render(i)}",
+    )
+
+
+@app.command()
+def revise(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    investigation: Annotated[str, INVESTIGATION],
+    reason: Annotated[str, typer.Option("--reason", help="Why you are changing it")],
+    status: Annotated[str | None, typer.Option("--status", help=f"One of {STATUSES}")] = None,
+    question: Annotated[str | None, typer.Option("--question")] = None,
+    conclusion: Annotated[
+        str | None, typer.Option("--conclusion", help="What it found out; needed to conclude")
+    ] = None,
+    add_entity: Annotated[
+        list[str] | None, typer.Option("--add-entity", help="Another scope Entity (ENT-1)")
+    ] = None,
+    window_from: Annotated[str | None, typer.Option("--from")] = None,
+    window_until: Annotated[str | None, typer.Option("--until")] = None,
+) -> None:
+    """Record a new Revision: read the current one, apply your changes, send it.
+
+    A status that cannot follow the current one is refused, naming those that can.
+    """
+    st = state(ctx)
+    path = f"/incidents/{incident}/investigations/{investigation}"
+    current = st.api.get(path)
+    body = {
+        "question": question or current["question"],
+        "status": status or current["status"],
+        "entities": [*[e["reference"] for e in current["entities"]], *(add_entity or [])],
+        "window": {
+            "from": window_from or current["window_from"],
+            "until": window_until or current["window_until"],
+        },
+        "conclusion": conclusion if conclusion is not None else current["conclusion"],
+        "based_on": current["revision_id"],
+        "reason": reason,
+    }
+    emit(st, st.api.patch(path, body), lambda i: f"Revised {_render(i)}")
+
+
+@app.command()
+def link(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    investigation: Annotated[str, INVESTIGATION],
+    assertion: Annotated[
+        str | None, typer.Option("--assertion", help="Assertion (AST-1) to link")
+    ] = None,
+    agent_run: Annotated[
+        str | None,
+        typer.Option("--agent-run", help="Agent Run id to link; leave out to link your own Run"),
+    ] = None,
+) -> None:
+    """Link an Assertion, or an Agent Run (your own by default), to the Investigation.
+
+    Linking again changes nothing. Agents: link your Run when you start working on it.
+    """
+    st = state(ctx)
+    if assertion and agent_run:
+        typer.echo("Link either --assertion or --agent-run, not both.", err=True)
+        raise typer.Exit(2)
+    body = (
+        {"kind": "assertion", "assertion": assertion}
+        if assertion
+        else {"kind": "agent_run", "agent_run": agent_run}
+    )
+    emit(
+        st,
+        st.api.post(f"/incidents/{incident}/investigations/{investigation}/links", body),
+        lambda link_: f"Linked {link_['kind']} {link_['assertion_id'] or link_['agent_run_id']}",
+    )
+
+
+@app.command()
+def ask(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    investigation: Annotated[str, INVESTIGATION],
+    question: Annotated[str, typer.Argument(help="What is still to find out")],
+) -> None:
+    """Raise an Open Question for whoever works on the Investigation next."""
+    st = state(ctx)
+    emit(
+        st,
+        st.api.post(
+            f"/incidents/{incident}/investigations/{investigation}/questions",
+            {"question": question},
+        ),
+        lambda q: f"Raised question {q['id']}",
+    )
+
+
+@app.command()
+def settle(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    investigation: Annotated[str, INVESTIGATION],
+    question_id: Annotated[str, typer.Argument(metavar="QUESTION_ID", help="From the Briefing")],
+    status: Annotated[str, typer.Option("--status", help="answered, dropped or open")],
+    answer: Annotated[str | None, typer.Option("--answer", help="Needed for answered")] = None,
+) -> None:
+    """Answer, drop or reopen an Open Question."""
+    st = state(ctx)
+    base = f"/incidents/{incident}/investigations/{investigation}"
+    current = st.api.get(f"{base}/briefing")["open_questions"]
+    found = next((q for q in current if q["id"] == question_id), None)
+    if found is None:
+        typer.echo(f"No question {question_id} in this Investigation.", err=True)
+        raise typer.Exit(1)
+    body = {"status": status, "answer": answer, "version": found["version"]}
+    emit(
+        st,
+        st.api.patch(f"{base}/questions/{question_id}", body),
+        lambda q: f"Question {q['id']} is {q['status']}",
+    )
