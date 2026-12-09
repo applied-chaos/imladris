@@ -37,12 +37,12 @@ it('scopes keys to the Principal', function (): void {
     $two->post(ADD, ['kind' => 'username', 'value' => 'bob'])->assertCreated();
 });
 
-it('replays a stored validation failure', function (): void {
+it('stores only a completed success, so a refused request runs again on retry', function (): void {
     $api = Api::as(Principal::factory()->admin()->create())->idempotent('bad');
     $api->post(ADD, ['kind' => 'email', 'value' => 'nope'])->assertUnprocessable();
-    $api->post(ADD, ['kind' => 'email', 'value' => 'nope'])->assertUnprocessable()->assertHeader('Idempotent-Replayed', 'true');
+    $api->post(ADD, ['kind' => 'email', 'value' => 'nope'])->assertUnprocessable()->assertHeaderMissing('Idempotent-Replayed');
 
-    expect(IdempotencyKey::query()->where('key', 'bad')->value('status'))->toBe(422);
+    expect(IdempotencyKey::query()->where('key', 'bad')->exists())->toBeFalse();
 });
 
 it('answers a repeat while the first request is unfinished 409 idempotency.in_progress', function (): void {
@@ -52,6 +52,17 @@ it('answers a repeat while the first request is unfinished 409 idempotency.in_pr
     IdempotencyKey::query()->where('key', 'slow')->update(['status' => null, 'response_body' => null]);
 
     $api->post(ADD, ['kind' => 'username', 'value' => 'alice'])->assertConflict()->assertJsonPath('code', 'idempotency.in_progress');
+});
+
+it('lets a retry take over a reservation left unfinished for over a minute, as after a crash', function (): void {
+    $admin = Principal::factory()->admin()->create();
+    $api = Api::as($admin)->idempotent('crashed');
+    $api->post(ADD, ['kind' => 'username', 'value' => 'alice'])->assertCreated();
+    IdempotencyKey::query()->where('key', 'crashed')->update(['status' => null, 'response_body' => null, 'created_at' => now()->subSeconds(61)]);
+    Illuminate\Support\Facades\DB::table('allowlist_entries')->delete();
+
+    $api->post(ADD, ['kind' => 'username', 'value' => 'alice'])->assertCreated()->assertHeaderMissing('Idempotent-Replayed');
+    expect(IdempotencyKey::query()->where('key', 'crashed')->value('status'))->toBe(201);
 });
 
 it('needs no key unless the route asks for one, and ignores reads', function (): void {

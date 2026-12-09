@@ -19,10 +19,13 @@ use Symfony\Component\HttpFoundation\Response;
  * Alias `idempotent` (`idempotent:required` makes the header mandatory; it is always mandatory for Agents). A write with an `Idempotency-Key` header runs once per
  * (Principal, key): a repeat with the same request returns the stored response (`Idempotent-Replayed: true`), a repeat with a
  * different request is 409 `idempotency.conflict`, a repeat while the first is running is 409 `idempotency.in_progress`.
- * Server errors are not stored, so a retry runs again.
+ * Only a completed 2xx is stored; a refusal or error runs again on retry, and a reservation unfinished after LEASE_SECONDS
+ * (the process died) is taken over.
  */
 final class Idempotent
 {
+    public const int LEASE_SECONDS = 60;
+
     /** @param Closure(Request): Response $next */
     public function handle(Request $request, Closure $next, string $mode = 'optional'): Response
     {
@@ -44,11 +47,12 @@ final class Idempotent
         }
 
         $hash = self::hash($request);
-        $id = Str::uuid7()->toString();
-        $reserved = IdempotencyKey::query()->insertOrIgnore([
-            'id' => $id, 'principal_id' => $principal->id, 'key' => $key, 'request_hash' => $hash, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        if ($reserved === 0) {
+        $id = $this->reserve($principal, $key, $hash);
+        if ($id === null) {
+            $this->expireAbandoned($principal, $key);
+            $id = $this->reserve($principal, $key, $hash);
+        }
+        if ($id === null) {
             return $this->replay($principal, $key, $hash);
         }
         $stored = IdempotencyKey::query()->findOrFail($id);
@@ -60,7 +64,7 @@ final class Idempotent
             throw $e;
         }
 
-        if ($response->getStatusCode() >= 500) {
+        if (! $response->isSuccessful()) {
             $stored->delete();
 
             return $response;
@@ -72,6 +76,22 @@ final class Idempotent
         ])->save();
 
         return $response;
+    }
+
+    private function reserve(Principal $principal, string $key, string $hash): ?string
+    {
+        $id = Str::uuid7()->toString();
+        $reserved = IdempotencyKey::query()->insertOrIgnore([
+            'id' => $id, 'principal_id' => $principal->id, 'key' => $key, 'request_hash' => $hash, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return $reserved === 0 ? null : $id;
+    }
+
+    private function expireAbandoned(Principal $principal, string $key): void
+    {
+        IdempotencyKey::query()->where('principal_id', $principal->id)->where('key', $key)->whereNull('status')
+            ->where('created_at', '<', now()->subSeconds(self::LEASE_SECONDS))->delete();
     }
 
     private function replay(Principal $principal, string $key, string $hash): Response
