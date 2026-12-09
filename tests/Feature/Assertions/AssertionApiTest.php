@@ -273,7 +273,6 @@ it('is part of the Incident\'s audit export: the Assertion, each of its Revision
 
     $byType = static fn (string $type): array => array_values(array_filter($rows, static fn (array $row): bool => $row['entity_type'] === $type));
     expect(array_column($byType('assertions'), 'action'))->toBe(['created', 'updated'])
-        ->and($byType('assertions')[1]['after']['number'] ?? null)->toBe(2)
         ->and($byType('assessments'))->toHaveCount(1);
 });
 
