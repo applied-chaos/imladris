@@ -80,6 +80,10 @@ _Avoid_: Tie, mismatch, collision
 The mark on an **Observation** whose time interval has one end inside a **Clock-skew Correction** window and the other outside it: the end inside is shifted, the other is shown as stored.
 _Avoid_: Half-corrected, skew warning
 
+**Redaction review**:
+An item on an Incident's review queue, opened when a **Purge** removes Evidence or an **Observation**, asking a Reviewer to look again at each **Assertion** resting on it and each **Published Report** naming one: their statements stay readable but may quote what was removed. It stays open until a Reviewer clears it with a note.
+_Avoid_: Redaction task, scrub, takedown review
+
 **Retraction**:
 The withdrawal of an **Observation** found to be wrong, with a reason; the **Observation** stays on record, and **Assertions** resting on it are flagged for reassessment.
 _Avoid_: Deletion, correction, edit
