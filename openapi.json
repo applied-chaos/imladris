@@ -7951,6 +7951,12 @@
                     "rationale": {
                         "type": "string"
                     },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "recorded_by": {
                         "type": [
                             "string",
@@ -7972,6 +7978,7 @@
                     "valid_from",
                     "valid_until",
                     "rationale",
+                    "agent_run_id",
                     "recorded_by",
                     "recorded_at"
                 ],

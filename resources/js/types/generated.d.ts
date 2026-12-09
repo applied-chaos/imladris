@@ -316,6 +316,7 @@ offset_seconds: number,
 valid_from: string,
 valid_until: string,
 rationale: string,
+agent_run_id: string | null,
 recorded_by: string | null,
 recorded_at: string,
 };

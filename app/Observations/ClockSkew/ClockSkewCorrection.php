@@ -24,6 +24,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * @property string|null $entity_id
  * @property string|null $evidence_item_id
  * @property int $offset_seconds
+ * @property string|null $agent_run_id
  * @property CarbonImmutable $valid_from
  * @property CarbonImmutable $valid_until
  * @property string $rationale
