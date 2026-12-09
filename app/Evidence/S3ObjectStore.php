@@ -8,6 +8,7 @@ use App\Support\Scalar;
 use Aws\Exception\AwsException;
 use Aws\S3\ObjectCopier;
 use Aws\S3\S3Client;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Psr\Http\Message\StreamInterface;
 
@@ -152,6 +153,31 @@ final readonly class S3ObjectStore implements ObjectStore
         } while ($truncated);
         // A bucket that is not versioned lists no versions on some servers; the plain delete covers it.
         $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $key]);
+    }
+
+    public function listOpenUploads(string $prefix): array
+    {
+        $open = [];
+        $keyMarker = null;
+        $uploadMarker = null;
+        do {
+            $page = $this->client->listMultipartUploads(array_filter(['Bucket' => $this->bucket, 'Prefix' => $prefix, 'KeyMarker' => $keyMarker, 'UploadIdMarker' => $uploadMarker]));
+            /** @var list<array<string, mixed>> $uploads */
+            $uploads = $page['Uploads'] ?? [];
+            foreach ($uploads as $upload) {
+                $initiated = $upload['Initiated'] ?? null;
+                $open[] = new OpenUpload(
+                    Scalar::string($upload['Key']),
+                    Scalar::string($upload['UploadId']),
+                    $initiated instanceof DateTimeInterface ? CarbonImmutable::instance($initiated) : CarbonImmutable::parse(Scalar::string($initiated)),
+                );
+            }
+            $truncated = (bool) ($page['IsTruncated'] ?? false);
+            $keyMarker = $truncated ? Scalar::string($page['NextKeyMarker'] ?? '') : null;
+            $uploadMarker = $truncated ? Scalar::string($page['NextUploadIdMarker'] ?? '') : null;
+        } while ($truncated);
+
+        return $open;
     }
 
     public function abortMultipart(string $key, string $uploadId): void

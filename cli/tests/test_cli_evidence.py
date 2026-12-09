@@ -278,3 +278,59 @@ def test_read_needs_exactly_one_range_and_reports_a_refusal() -> None:
     assert code == 1
     assert "403" in out
     assert "Restricted" in out
+
+
+FAILED = item("failed", failure="The bytes do not match the claim", found_sha256="ab" * 32)
+
+
+def test_a_retry_after_a_failed_item_registers_under_a_new_key(data_file: Path) -> None:
+    first = EvidenceServer(
+        (201, {"item": item(), "upload": plan(1, 2, 3)}),
+        (200, item("verifying")),
+        (200, FAILED),
+        parts=ok_part,
+    )
+    assert first.run("upload", "INC-1", str(data_file), *ARGS)[0] == 1
+    retry = EvidenceServer(
+        (201, {"item": item(), "upload": plan(1, 2, 3)}),
+        (200, item("verifying")),
+        (200, STORED),
+        parts=ok_part,
+    )
+    retry.ok("upload", "INC-1", str(data_file), *ARGS)
+    assert (
+        first.requests[0].headers["Idempotency-Key"] != retry.requests[0].headers["Idempotency-Key"]
+    )
+
+
+def test_a_failure_seen_only_on_the_next_run_still_gets_a_new_key(data_file: Path) -> None:
+    first = EvidenceServer(
+        (201, {"item": item(), "upload": plan(1, 2, 3)}), (200, item("verifying")), parts=ok_part
+    )
+    first.ok("upload", "INC-1", str(data_file), *ARGS, "--no-wait")
+    retry = EvidenceServer(
+        (200, FAILED),
+        (201, {"item": item(), "upload": plan(1, 2, 3)}),
+        (200, item("verifying")),
+        (200, STORED),
+        parts=ok_part,
+    )
+    retry.ok("upload", "INC-1", str(data_file), *ARGS)
+    assert retry.requests[1].method == "POST"
+    assert (
+        first.requests[0].headers["Idempotency-Key"] != retry.requests[1].headers["Idempotency-Key"]
+    )
+
+
+def test_register_uri_retry_after_a_failed_item_uses_a_new_key() -> None:
+    args = (
+        "register-uri", "INC-1", "s3://dropbox/a.log", *ARGS,
+        "--sha256", DIGEST, "--size", str(len(DATA)),
+    )  # fmt: skip
+    first = EvidenceServer((201, item("verifying")), (200, FAILED))
+    assert first.run(*args)[0] == 1
+    retry = EvidenceServer((201, item("verifying")), (200, STORED))
+    retry.ok(*args)
+    assert (
+        first.requests[0].headers["Idempotency-Key"] != retry.requests[0].headers["Idempotency-Key"]
+    )

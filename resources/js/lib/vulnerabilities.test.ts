@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { catalogueQuery, estateSummary, scoreText, stateChips } from './vulnerabilities';
 
 describe('vulnerabilities', () => {
-    it('writes a score and leaves a 4.0 vector without one', () => {
+    it('writes a score and leaves a vulnerability with no vector without one', () => {
         expect(scoreText(9.8, 'critical')).toBe('9.8 Critical');
         expect(scoreText(5, 'medium')).toBe('5.0 Medium');
         expect(scoreText(null, null)).toBeNull();

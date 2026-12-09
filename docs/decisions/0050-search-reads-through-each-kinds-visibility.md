@@ -1,6 +1,8 @@
 # Decision: Search reads through each kind's own visibility and indexes with expression indexes
 
 Status: accepted
+
+Superseded in part by 0051 (the `truncated` flag and the 500-candidate cap).
 Date: 2026-12-11
 
 ## Context

@@ -324,8 +324,8 @@ export type CvssData = {
 version: App.Vulnerabilities.CvssVersion,
 vector: string,
 metrics: Record<string, string>,
-base_score: number | null,
-severity: App.Vulnerabilities.CvssSeverity | null,
+base_score: number,
+severity: App.Vulnerabilities.CvssSeverity,
 };
 export type EntityClashData = {
 message: string,
@@ -859,7 +859,6 @@ retracted: boolean,
 };
 export type SearchPage = {
 data: App.Data.SearchHitData[],
-truncated: boolean,
 next_cursor: string | null,
 };
 export type SearchPageData = {
@@ -990,7 +989,6 @@ export type TimelinePage = {
 data: App.Data.TimelineItemData[],
 unknown: App.Data.TimelineItemData[],
 unknown_truncated: boolean,
-truncated: boolean,
 next_cursor: string | null,
 };
 export type TimelinePageData = {
