@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Web\Findings;
+namespace App\Http\Controllers\Web\Assertions;
 
 use App\Assertions\Assertion;
 use App\Assertions\AssertionPresenter;
@@ -34,7 +34,7 @@ final class ReviewQueueController extends Controller
         $found = Assertion::query()->with('incident')->where('incident_id', $on->id)->whereIn('id', $ids)->orderBy('reference_number')->get()->all();
         usort($found, static fn (Assertion $a, Assertion $b): int => [! in_array($a->id, $stale, true), $a->reference_number] <=> [! in_array($b->id, $stale, true), $b->reference_number]);
 
-        return Inertia::render('Findings/ReviewQueue', ['queue' => new ReviewQueueData(
+        return Inertia::render('Assertions/ReviewQueue', ['queue' => new ReviewQueueData(
             IncidentData::fromIncident($on->loadMissing('parent'), Standing::of($this->principal($request))),
             AssertionPresenter::for($this->principal($request))->assertions(array_slice($found, 0, self::LIMIT)),
             count($found) > self::LIMIT,

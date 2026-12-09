@@ -52,7 +52,7 @@ export function hitHref(hit: Hit): string {
         case 'evidence':
             return `/incidents/${incident}/evidence/${hit.reference}`;
         case 'assertion':
-            return `/incidents/${incident}/findings/${hit.reference}`;
+            return `/incidents/${incident}/assertions/${hit.reference}`;
         case 'investigation':
             return `/incidents/${incident}/investigations/${hit.reference}`;
         case 'action':

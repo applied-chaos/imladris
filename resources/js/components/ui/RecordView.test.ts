@@ -18,8 +18,8 @@ vi.mock('@inertiajs/vue3', () => ({
 const view = (props: Record<string, unknown> = {}) =>
     mount(RecordView, {
         props: {
-            section: 'Findings',
-            list: '/incidents/INC-0001/findings',
+            section: 'Assertions',
+            list: '/incidents/INC-0001/assertions',
             code: 'FD-001',
             title: 'The attacker read the database',
             ...props,
@@ -34,8 +34,8 @@ const view = (props: Record<string, unknown> = {}) =>
 describe('RecordView', () => {
     it('leads with a breadcrumb back to its list', () => {
         const crumbs = view().find('nav[aria-label="Breadcrumb"]');
-        expect(crumbs.find('a').attributes('href')).toBe('/incidents/INC-0001/findings');
-        expect(crumbs.find('a').text()).toBe('Findings');
+        expect(crumbs.find('a').attributes('href')).toBe('/incidents/INC-0001/assertions');
+        expect(crumbs.find('a').text()).toBe('Assertions');
         expect(crumbs.find('[aria-current="page"]').text()).toBe('FD-001');
     });
 
@@ -44,7 +44,7 @@ describe('RecordView', () => {
         const head = wrapper.find('.page-head');
         expect(head.find('.actions').text()).toBe('Edit');
         expect(wrapper.find('.main--split').find('.page-head').exists()).toBe(false);
-        expect(wrapper.find('aside').attributes('aria-label')).toBe('Finding details');
+        expect(wrapper.find('aside').attributes('aria-label')).toBe('Assertion details');
         expect(wrapper.find('aside #details').exists()).toBe(true);
         expect(wrapper.find('.main--split > div #body').exists()).toBe(true);
     });

@@ -86,14 +86,14 @@ export function detailEntries(
     }));
 }
 
-export function findingHref(incident: string, assertion: string, asOf?: string): string {
-    const base = `/incidents/${incident}/findings/${assertion}`;
+export function assertionHref(incident: string, assertion: string, asOf?: string): string {
+    const base = `/incidents/${incident}/assertions/${assertion}`;
     return asOf === undefined ? base : `${base}?as_of=${encodeURIComponent(asOf)}`;
 }
 
 /** Where a link leads: another Assertion's page, or nowhere for an Observation (it has no page yet). */
 export function linkHref(incident: string, link: Link): string | null {
-    return link.kind === 'assertion' ? findingHref(incident, link.target_reference) : null;
+    return link.kind === 'assertion' ? assertionHref(incident, link.target_reference) : null;
 }
 
 /** The note on a link whose target Assertion has been revised since the link was made. */

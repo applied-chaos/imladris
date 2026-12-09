@@ -51,7 +51,7 @@ describe('hitHref', () => {
             '/incidents/INC-2/evidence/EVD-4',
         );
         expect(hitHref(hit('assertion', { reference: 'AST-5' }))).toBe(
-            '/incidents/INC-2/findings/AST-5',
+            '/incidents/INC-2/assertions/AST-5',
         );
         expect(hitHref(hit('investigation', { reference: 'INV-6' }))).toBe(
             '/incidents/INC-2/investigations/INV-6',

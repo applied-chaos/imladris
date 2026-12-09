@@ -26,7 +26,7 @@ export const trackHints: Record<Track, string> = {
     exfiltration: 'Data leaving the estate',
     defender: 'Containment and other response',
     remediation: 'Clean-up and recovery',
-    investigation: 'Analysis, findings and queries',
+    investigation: 'Analysis, Assertions and queries',
 };
 
 export const kinds: Kind[] = ['observation', 'assertion', 'action'];
@@ -78,9 +78,9 @@ export function itemAnchor(reference: string): string {
     return `item-${reference}`;
 }
 
-/** The Findings page for an Assertion; Observations and Actions have no page of their own. */
+/** The Assertion page for an Assertion; Observations and Actions have no page of their own. */
 export function itemHref(incident: string, item: Item): string | null {
-    return item.kind === 'assertion' ? `/incidents/${incident}/findings/${item.reference}` : null;
+    return item.kind === 'assertion' ? `/incidents/${incident}/assertions/${item.reference}` : null;
 }
 
 const instant = (text: string | null): number | null => (text === null ? null : Date.parse(text));

@@ -3,7 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Panel from '@/components/ui/Panel.vue';
-import { confidenceLabels, confidenceTones, findingHref, intervalText, typeLabels } from '@/lib/assertions';
+import { confidenceLabels, confidenceTones, assertionHref, intervalText, typeLabels } from '@/lib/assertions';
 import { humanise } from '@/lib/format';
 import { limitationLabels, limitationTones } from '@/lib/reports';
 import { statusLabels, statusTones } from '@/lib/reviews';
@@ -28,7 +28,7 @@ defineProps<{ report: App.Data.ReportData }>();
                     </tr>
                 </template>
                 <tr v-for="c in report.conclusions" :key="c.reference">
-                    <td class="mono nowrap"><Link :href="findingHref(report.incident.reference, c.reference)">{{ c.reference }}</Link><br><span class="muted">{{ typeLabels[c.type] }}</span></td>
+                    <td class="mono nowrap"><Link :href="assertionHref(report.incident.reference, c.reference)">{{ c.reference }}</Link><br><span class="muted">{{ typeLabels[c.type] }}</span></td>
                     <td>
                         {{ c.statement }}
                         <div class="muted">
@@ -62,7 +62,7 @@ defineProps<{ report: App.Data.ReportData }>();
                     <td>
                         <span v-for="r in v.readings" :key="r.dimension" class="entity">
                             {{ humanise(r.dimension) }}: <strong>{{ humanise(r.value) }}</strong>
-                            <Link :href="findingHref(report.incident.reference, r.assertion)" class="mono">{{ r.assertion }}</Link>
+                            <Link :href="assertionHref(report.incident.reference, r.assertion)" class="mono">{{ r.assertion }}</Link>
                         </span>
                     </td>
                 </tr>
@@ -77,7 +77,7 @@ defineProps<{ report: App.Data.ReportData }>();
                 </template>
                 <tr v-for="(l, index) in report.limitations" :key="`${l.assertion}-${l.kind}-${index}`">
                     <td><Badge :tone="limitationTones[l.kind]">{{ limitationLabels[l.kind] }}</Badge></td>
-                    <td class="mono nowrap"><Link :href="findingHref(report.incident.reference, l.assertion)">{{ l.assertion }}</Link></td>
+                    <td class="mono nowrap"><Link :href="assertionHref(report.incident.reference, l.assertion)">{{ l.assertion }}</Link></td>
                     <td>{{ l.statement }}</td>
                     <td>{{ l.detail }}</td>
                 </tr>

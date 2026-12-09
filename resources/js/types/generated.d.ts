@@ -175,6 +175,12 @@ support_changes: App.Data.SupportChangeData[],
 independent_support: App.Data.IndependentSupportData,
 created_at: string,
 };
+export type AssertionDetailData = {
+incident: App.Data.IncidentData,
+assertion: App.Data.AssertionData,
+revisions: App.Data.AssertionRevisionData[],
+as_of: string | null,
+};
 export type AssertionEntityData = {
 kind: App.Assertions.SubjectKind,
 id: string,
@@ -222,6 +228,12 @@ next_cursor: string | null,
 export type AssertionTimeData = {
 earliest: string | null,
 latest: string | null,
+};
+export type AssertionsListData = {
+incident: App.Data.IncidentData,
+items: App.Data.AssertionData[],
+truncated: boolean,
+type: App.Assertions.AssertionType | null,
 };
 export type AssessmentData = {
 id: string,
@@ -456,18 +468,6 @@ next_cursor: string | null,
 export type EvidenceUploadData = {
 item: App.Data.EvidenceItemData,
 upload: App.Data.UploadPlanData,
-};
-export type FindingData = {
-incident: App.Data.IncidentData,
-assertion: App.Data.AssertionData,
-revisions: App.Data.AssertionRevisionData[],
-as_of: string | null,
-};
-export type FindingsListData = {
-incident: App.Data.IncidentData,
-items: App.Data.AssertionData[],
-truncated: boolean,
-type: App.Assertions.AssertionType | null,
 };
 export type HealthChecks = {
 database: App.Health.CheckStatus,

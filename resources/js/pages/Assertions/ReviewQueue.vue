@@ -7,7 +7,7 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Explainer from '@/components/ui/Explainer.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { findingHref, typeLabels } from '@/lib/assertions';
+import { assertionHref, typeLabels } from '@/lib/assertions';
 import { changeSummary, dispositionLabels, dispositionTones, singleSourceWarning, statusLabels, statusTones, supportText } from '@/lib/reviews';
 
 defineOptions({ layout: GlobalLayout });
@@ -31,7 +31,7 @@ const crumbs = computed(() => [{ label: 'Incidents', href: '/incidents' }, { lab
                 </tr>
             </template>
             <tr v-for="item in queue.items" :key="item.id">
-                <td class="mono nowrap"><Link :href="findingHref(incident.reference, item.reference)">{{ item.reference }}</Link></td>
+                <td class="mono nowrap"><Link :href="assertionHref(incident.reference, item.reference)">{{ item.reference }}</Link></td>
                 <td><Badge tone="plain">{{ typeLabels[item.revision.type] }}</Badge></td>
                 <td>{{ item.revision.statement }} <Badge v-if="item.hypothesis" tone="proposed">Hypothesis</Badge></td>
                 <td><Badge :tone="statusTones[item.review_status]">{{ statusLabels[item.review_status] }}</Badge></td>
@@ -46,7 +46,7 @@ const crumbs = computed(() => [{ label: 'Incidents', href: '/incidents' }, { lab
                 </td>
             </tr>
         </DataTable>
-        <EmptyState v-else title="Nothing needs review" icon="findings">
+        <EmptyState v-else title="Nothing needs review" icon="assertions">
             <p>Every Assertion on this Incident has been reviewed and nothing behind them has changed since.</p>
         </EmptyState>
         <p v-if="queue.truncated" class="muted">Showing the first {{ queue.items.length }} Assertions.</p>

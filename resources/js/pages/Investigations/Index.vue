@@ -58,7 +58,7 @@ function filter(): void {
                 <td class="nowrap"><Time :at="item.recorded_at" /></td>
             </tr>
         </DataTable>
-        <EmptyState v-else title="No Investigations found" icon="findings">
+        <EmptyState v-else title="No Investigations found" icon="assertions">
             <p>Open one from a terminal: <code>imladris investigation open {{ incident.reference }} --question "..." --entity ENT-1</code></p>
         </EmptyState>
         <p v-if="investigations.truncated" class="muted">Showing the first {{ investigations.items.length }} Investigations.</p>

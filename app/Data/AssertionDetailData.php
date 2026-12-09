@@ -13,7 +13,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * show the history and offer each as an as-of view.
  */
 #[TypeScript]
-final class FindingData extends Data
+final class AssertionDetailData extends Data
 {
     /** @param list<AssertionRevisionData> $revisions */
     public function __construct(

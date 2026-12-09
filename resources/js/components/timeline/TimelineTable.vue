@@ -9,7 +9,7 @@ import { evidenceHref, itemAnchor, itemHref, kindLabels, kindTones, skewNote, ti
 
 defineProps<{ incident: string; items: App.Data.TimelineItemData[]; caption: string }>();
 
-const kindIcons = { observation: 'observations', assertion: 'findings', action: 'status' } as const;
+const kindIcons = { observation: 'observations', assertion: 'assertions', action: 'status' } as const;
 </script>
 
 <template>

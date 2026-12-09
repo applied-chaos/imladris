@@ -9,9 +9,9 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** Props of the Findings list page: the Incident, its first 200 Assertions by reference, whether more exist, and the type filter in force. */
+/** Props of the Assertions list page: the Incident, its first 200 Assertions by reference, whether more exist, and the type filter in force. */
 #[TypeScript]
-final class FindingsListData extends Data
+final class AssertionsListData extends Data
 {
     /** @param list<AssertionData> $items */
     public function __construct(

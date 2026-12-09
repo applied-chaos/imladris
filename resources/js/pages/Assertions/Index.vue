@@ -9,26 +9,26 @@ import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { confidenceLabels, confidenceTones, findingHref, intervalText, linkGroups, typeLabels, types } from '@/lib/assertions';
+import { confidenceLabels, confidenceTones, assertionHref, intervalText, linkGroups, typeLabels, types } from '@/lib/assertions';
 import { dispositionLabels, dispositionTones, reviewQueueHref, statusLabels, statusTones } from '@/lib/reviews';
 
 defineOptions({ layout: GlobalLayout });
 
-const props = defineProps<{ findings: App.Data.FindingsListData }>();
+const props = defineProps<{ assertions: App.Data.AssertionsListData }>();
 
-const incident = computed(() => props.findings.incident);
-const type = ref<App.Assertions.AssertionType | ''>(props.findings.type ?? '');
-const crumbs = computed(() => [{ label: 'Incidents', href: '/incidents' }, { label: incident.value.reference, href: `/incidents/${incident.value.reference}` }, { label: 'Findings' }]);
+const incident = computed(() => props.assertions.incident);
+const type = ref<App.Assertions.AssertionType | ''>(props.assertions.type ?? '');
+const crumbs = computed(() => [{ label: 'Incidents', href: '/incidents' }, { label: incident.value.reference, href: `/incidents/${incident.value.reference}` }, { label: 'Assertions' }]);
 
 function filter(): void {
-    router.get(`/incidents/${incident.value.reference}/findings`, type.value === '' ? {} : { type: type.value }, { preserveState: true });
+    router.get(`/incidents/${incident.value.reference}/assertions`, type.value === '' ? {} : { type: type.value }, { preserveState: true });
 }
 </script>
 
 <template>
-    <PageHeader :crumbs="crumbs" :title="`Findings for ${incident.reference}`" />
+    <PageHeader :crumbs="crumbs" :title="`Assertions for ${incident.reference}`" />
     <div class="stack">
-        <Explainer id="findings">A finding is an Assertion: a claim about what happened, backed by the Observations and other Assertions it names. One with no supporting link is a Hypothesis. Confidence is a judgement recorded with a rationale, not a score.</Explainer>
+        <Explainer id="assertions">An Assertion is a claim about what happened, backed by the Observations and other Assertions it names. One with no supporting link is a Hypothesis. Confidence is a judgement recorded with a rationale, not a score.</Explainer>
 
         <p><Link :href="reviewQueueHref(incident.reference)">Review queue</Link></p>
 
@@ -43,15 +43,15 @@ function filter(): void {
             </form>
         </search>
 
-        <DataTable v-if="findings.items.length > 0" caption="Assertions on this Incident, by reference">
+        <DataTable v-if="assertions.items.length > 0" caption="Assertions on this Incident, by reference">
             <template #head>
                 <tr>
                     <th scope="col">Reference</th><th scope="col">Type</th><th scope="col">Claim</th><th scope="col">About</th><th scope="col">When</th>
                     <th scope="col" class="num">Support</th><th scope="col" class="num">Against</th><th scope="col">Confidence</th><th scope="col">Disposition</th><th scope="col">Review</th><th scope="col" class="num">Revision</th><th scope="col">Recorded (UTC)</th>
                 </tr>
             </template>
-            <tr v-for="item in findings.items" :key="item.id">
-                <td class="mono nowrap"><Link :href="findingHref(incident.reference, item.reference)">{{ item.reference }}</Link></td>
+            <tr v-for="item in assertions.items" :key="item.id">
+                <td class="mono nowrap"><Link :href="assertionHref(incident.reference, item.reference)">{{ item.reference }}</Link></td>
                 <td><Badge tone="plain">{{ typeLabels[item.revision.type] }}</Badge></td>
                 <td>
                     {{ item.revision.statement }}
@@ -78,9 +78,9 @@ function filter(): void {
                 <td class="nowrap"><Time :at="item.revision.recorded_at" /></td>
             </tr>
         </DataTable>
-        <EmptyState v-else title="No Assertions found" icon="findings">
+        <EmptyState v-else title="No Assertions found" icon="assertions">
             <p>Propose one from a terminal: <code>imladris assertion propose {{ incident.reference }} --type execution --statement "..." --subject ENT-1</code></p>
         </EmptyState>
-        <p v-if="findings.truncated" class="muted">Showing the first {{ findings.items.length }} Assertions.</p>
+        <p v-if="assertions.truncated" class="muted">Showing the first {{ assertions.items.length }} Assertions.</p>
     </div>
 </template>

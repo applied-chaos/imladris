@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     detailEntries,
-    findingHref,
+    assertionHref,
     intervalText,
     linkGroups,
     linkHref,
@@ -60,11 +60,11 @@ describe('assertion helpers', () => {
     });
 
     it('links to an Assertion page, with an as-of time when given, and not to an Observation', () => {
-        expect(findingHref('INC-1', 'AST-3')).toBe('/incidents/INC-1/findings/AST-3');
-        expect(findingHref('INC-1', 'AST-3', '2026-12-10T09:00:00+00:00')).toBe(
-            '/incidents/INC-1/findings/AST-3?as_of=2026-12-10T09%3A00%3A00%2B00%3A00',
+        expect(assertionHref('INC-1', 'AST-3')).toBe('/incidents/INC-1/assertions/AST-3');
+        expect(assertionHref('INC-1', 'AST-3', '2026-12-10T09:00:00+00:00')).toBe(
+            '/incidents/INC-1/assertions/AST-3?as_of=2026-12-10T09%3A00%3A00%2B00%3A00',
         );
-        expect(linkHref('INC-1', link)).toBe('/incidents/INC-1/findings/AST-2');
+        expect(linkHref('INC-1', link)).toBe('/incidents/INC-1/assertions/AST-2');
         expect(linkHref('INC-1', { ...link, kind: 'observation' })).toBeNull();
     });
 

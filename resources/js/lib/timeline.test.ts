@@ -82,7 +82,7 @@ describe('timeline helpers', () => {
             }),
         ).toBe('/incidents/INC-1/evidence/EVD-2?range=lines%3A1-3');
         expect(itemHref('INC-1', item('AST-4', time(null, null), 'assertion'))).toBe(
-            '/incidents/INC-1/findings/AST-4',
+            '/incidents/INC-1/assertions/AST-4',
         );
         expect(itemHref('INC-1', item('OBS-4', time(null, null)))).toBeNull();
     });

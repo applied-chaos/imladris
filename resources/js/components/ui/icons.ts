@@ -23,7 +23,7 @@ export const iconIds = [
     'incidents',
     'observations',
     'evidence',
-    'findings',
+    'assertions',
     'timeline',
     'review',
     'import',

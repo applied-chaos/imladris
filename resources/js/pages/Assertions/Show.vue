@@ -16,7 +16,7 @@ import {
     confidenceLabels,
     confidenceTones,
     detailEntries,
-    findingHref,
+    assertionHref,
     intervalText,
     linkGroups,
     linkHref,
@@ -41,17 +41,17 @@ import {
 
 defineOptions({ layout: GlobalLayout });
 
-const props = defineProps<{ finding: App.Data.FindingData }>();
+const props = defineProps<{ detail: App.Data.AssertionDetailData }>();
 
-const reference = computed(() => props.finding.incident.reference);
-const assertion = computed(() => props.finding.assertion);
+const reference = computed(() => props.detail.incident.reference);
+const assertion = computed(() => props.detail.assertion);
 const revision = computed(() => assertion.value.revision);
 const groups = computed(() => linkGroups(revision.value.links));
 const details = computed(() => detailEntries(revision.value.details));
 const asOfText = ref('');
 const asOfError = ref<string | undefined>(undefined);
 
-const canReview = computed(() => props.finding.incident.capabilities.includes('assertion.review') && !props.finding.as_of && assertion.value.is_current && assertion.value.disposition !== 'withdrawn');
+const canReview = computed(() => props.detail.incident.capabilities.includes('assertion.review') && !props.detail.as_of && assertion.value.is_current && assertion.value.disposition !== 'withdrawn');
 const decision = ref<App.Reviews.ReviewDecision>('accept');
 const rationale = ref('');
 const supersededBy = ref('');
@@ -107,12 +107,12 @@ function showAsOf(): void {
         return;
     }
     asOfError.value = undefined;
-    router.get(findingHref(reference.value, assertion.value.reference, iso));
+    router.get(assertionHref(reference.value, assertion.value.reference, iso));
 }
 </script>
 
 <template>
-    <RecordView section="Findings" :list="`/incidents/${reference}/findings`" :code="assertion.reference" :title="revision.statement" noun="Assertion" clamp-title>
+    <RecordView section="Assertions" :list="`/incidents/${reference}/assertions`" :code="assertion.reference" :title="revision.statement" noun="Assertion" clamp-title>
         <template #meta>
             <Badge tone="plain">{{ typeLabels[revision.type] }}</Badge>
             <Badge v-if="revision.withdrawn" tone="bad">Withdrawn</Badge>
@@ -125,9 +125,9 @@ function showAsOf(): void {
         </template>
 
         <div class="stack">
-            <Alert v-if="finding.as_of" tone="info">
-                Showing this Assertion as it was recorded at <Time :at="finding.as_of" suffix />, Revision {{ revision.number }}.
-                <Link :href="findingHref(reference, assertion.reference)">Back to now</Link>
+            <Alert v-if="detail.as_of" tone="info">
+                Showing this Assertion as it was recorded at <Time :at="detail.as_of" suffix />, Revision {{ revision.number }}.
+                <Link :href="assertionHref(reference, assertion.reference)">Back to now</Link>
             </Alert>
             <p v-else-if="!assertion.is_current" class="muted">This is not the current Revision.</p>
             <p v-if="assertion.hypothesis && !revision.withdrawn">No Observation or Assertion supports this claim yet, so it is a Hypothesis.</p>
@@ -197,14 +197,14 @@ function showAsOf(): void {
             </Panel>
 
             <Panel title="Reviews" :count="history.length">
-                <p v-if="history.length === 0" class="muted">Nobody has reviewed this Assertion{{ finding.as_of ? ' by then' : '' }}.</p>
+                <p v-if="history.length === 0" class="muted">Nobody has reviewed this Assertion{{ detail.as_of ? ' by then' : '' }}.</p>
                 <ol v-else class="stack">
                     <li v-for="item in history" :key="item.id" class="stack">
                         <p>
                             <Badge :tone="dispositionTones[item.decision === 'accept' ? 'accepted' : item.decision === 'dispute' ? 'disputed' : item.decision === 'refute' ? 'refuted' : 'superseded']">{{ decisionLabels[item.decision] }}</Badge>
                             <strong> Revision {{ item.revision_number }}</strong>
                             <span class="muted"> by {{ item.reviewed_by }}, <Time :at="item.recorded_at" suffix /></span>
-                            <template v-if="item.superseded_by"> replaced by <Link :href="findingHref(reference, item.superseded_by)" class="mono">{{ item.superseded_by }}</Link></template>
+                            <template v-if="item.superseded_by"> replaced by <Link :href="assertionHref(reference, item.superseded_by)" class="mono">{{ item.superseded_by }}</Link></template>
                         </p>
                         <p>{{ item.rationale }}</p>
                     </li>
@@ -212,7 +212,7 @@ function showAsOf(): void {
             </Panel>
 
             <Panel title="Assessments" :count="assertion.assessments.length">
-                <p v-if="assertion.assessments.length === 0" class="muted">Nobody has assessed this Assertion{{ finding.as_of ? ' by then' : '' }}.</p>
+                <p v-if="assertion.assessments.length === 0" class="muted">Nobody has assessed this Assertion{{ detail.as_of ? ' by then' : '' }}.</p>
                 <ol v-else class="stack">
                     <li v-for="assessment in [...assertion.assessments].reverse()" :key="assessment.id" class="stack">
                         <p>
@@ -226,14 +226,14 @@ function showAsOf(): void {
                 </ol>
             </Panel>
 
-            <Panel title="Revisions" :count="finding.revisions.length">
+            <Panel title="Revisions" :count="detail.revisions.length">
                 <ol class="stack">
-                    <li v-for="item in finding.revisions" :key="item.id" class="stack">
+                    <li v-for="item in detail.revisions" :key="item.id" class="stack">
                         <p>
                             <strong>Revision {{ item.number }}</strong>
                             <Badge v-if="item.withdrawn" tone="bad">Withdrawn</Badge>
                             <span class="muted"> recorded <Time :at="item.recorded_at" suffix /> by {{ item.recorded_by }}<template v-if="item.agent_run_id"> in Agent Run <code class="mono">{{ item.agent_run_id }}</code></template></span>
-                            <Link v-if="item.id !== revision.id" :href="findingHref(reference, assertion.reference, item.recorded_at)">View as of then</Link>
+                            <Link v-if="item.id !== revision.id" :href="assertionHref(reference, assertion.reference, item.recorded_at)">View as of then</Link>
                             <Badge v-else tone="accent">Shown</Badge>
                         </p>
                         <p v-if="item.reason">{{ item.reason }}</p>
@@ -279,7 +279,7 @@ function showAsOf(): void {
                 <dl class="dl">
                     <dt>Incident</dt><dd><Link :href="`/incidents/${reference}`" class="mono">{{ reference }}</Link></dd>
                     <dt>Created</dt><dd><Time :at="assertion.created_at" suffix /></dd>
-                    <dt>Revisions</dt><dd>{{ finding.revisions.length }}</dd>
+                    <dt>Revisions</dt><dd>{{ detail.revisions.length }}</dd>
                 </dl>
             </Panel>
         </template>

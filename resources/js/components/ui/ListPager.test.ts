@@ -43,7 +43,7 @@ describe('ListPager', () => {
         window.history.replaceState(
             null,
             '',
-            '/incidents/INC-0001/findings?offset=50&filter=support%3Arefuted',
+            '/incidents/INC-0001/assertions?offset=50&filter=support%3Arefuted',
         );
         const wrapper = mount(ListPager, {
             props: { page: { total: 120, offset: 50, limit: 50 } },
@@ -52,7 +52,7 @@ describe('ListPager', () => {
         await button(wrapper, 'Previous')?.trigger('click');
 
         expect(get).toHaveBeenCalledWith(
-            '/incidents/INC-0001/findings',
+            '/incidents/INC-0001/assertions',
             { filter: 'support:refuted' },
             expect.anything(),
         );

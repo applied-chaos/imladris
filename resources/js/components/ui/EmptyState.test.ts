@@ -4,8 +4,8 @@ import EmptyState from './EmptyState.vue';
 
 describe('EmptyState', () => {
     it('titles itself with an h2 by default, so it sits right under the page h1', () => {
-        const wrapper = mount(EmptyState, { props: { title: 'No Findings yet' } });
-        expect(wrapper.find('h2').text()).toBe('No Findings yet');
+        const wrapper = mount(EmptyState, { props: { title: 'No Assertions yet' } });
+        expect(wrapper.find('h2').text()).toBe('No Assertions yet');
         expect(wrapper.find('h3').exists()).toBe(false);
     });
 

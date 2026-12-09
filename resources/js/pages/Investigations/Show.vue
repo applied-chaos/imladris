@@ -7,7 +7,7 @@ import Panel from '@/components/ui/Panel.vue';
 import RecordView from '@/components/ui/RecordView.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { confidenceLabels, confidenceTones, findingHref } from '@/lib/assertions';
+import { confidenceLabels, confidenceTones, assertionHref } from '@/lib/assertions';
 import { stateBadge } from '@/lib/estate';
 import { questionLabels, questionTones, statusLabels, statusTones, windowText } from '@/lib/investigations';
 import { dispositionLabels, dispositionTones, statusLabels as reviewLabels, statusTones as reviewTones } from '@/lib/reviews';
@@ -64,7 +64,7 @@ const investigation = computed(() => briefing.value.investigation);
                 <DataTable v-else caption="Assertions this Investigation links" bare>
                     <template #head><tr><th scope="col">Reference</th><th scope="col">Claim</th><th scope="col">Confidence</th><th scope="col" class="num">Revision</th></tr></template>
                     <tr v-for="assertion in briefing.assertions" :key="assertion.id">
-                        <td class="mono nowrap"><Link :href="findingHref(incident, assertion.reference)">{{ assertion.reference }}</Link></td>
+                        <td class="mono nowrap"><Link :href="assertionHref(incident, assertion.reference)">{{ assertion.reference }}</Link></td>
                         <td>
                             {{ assertion.revision.statement }}
                             <Badge v-if="assertion.revision.withdrawn" tone="bad">Withdrawn</Badge>
@@ -84,7 +84,7 @@ const investigation = computed(() => briefing.value.investigation);
                 <DataTable v-else caption="Coverage State Assertions this Investigation links" bare>
                     <template #head><tr><th scope="col">Reference</th><th scope="col">Entity</th><th scope="col">Coverage</th><th scope="col">Disposition</th><th scope="col">Review</th></tr></template>
                     <tr v-for="assertion in briefing.coverage" :key="assertion.id">
-                        <td class="mono nowrap"><Link :href="findingHref(incident, assertion.reference)">{{ assertion.reference }}</Link></td>
+                        <td class="mono nowrap"><Link :href="assertionHref(incident, assertion.reference)">{{ assertion.reference }}</Link></td>
                         <td>{{ assertion.revision.subject?.reference }} {{ assertion.revision.subject?.name }}</td>
                         <td>
                             <Badge v-if="stateBadge(assertion.revision.details)" :tone="stateBadge(assertion.revision.details)?.tone">{{ stateBadge(assertion.revision.details)?.label }}</Badge>
