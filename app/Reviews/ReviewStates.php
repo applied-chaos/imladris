@@ -22,13 +22,6 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReviewStates
 {
-    private readonly SkewLookup $skew;
-
-    public function __construct()
-    {
-        $this->skew = new SkewLookup;
-    }
-
     /**
      * @param  iterable<AssertionRevision>  $revisions  the Revision of each Assertion to evaluate (the current one, or the one in force at `$asOf`)
      * @return array<string, ReviewState> by Assertion id
@@ -74,6 +67,7 @@ final class ReviewStates
             }
         }
 
+        $skew = new SkewLookup($asOf);
         $states = [];
         foreach ($evaluated as $assertionId => $revision) {
             $chain = $chains[$revision->id];
@@ -88,11 +82,11 @@ final class ReviewStates
                     $changes[] = new SupportChange(SupportChangeKind::Purge, $point->at, $point->reference, $via, "Support purged: {$point->reason}");
                 }
                 $observation = $observations->get($observationId);
-                $correction = $observation === null ? null : $this->skew->for($observation)->correction;
+                $correction = $observation === null ? null : $skew->for($observation)->correction;
                 if ($observation !== null && $correction !== null && ($asOf === null || $correction->updated_at <= $asOf)) {
                     $changes[] = new SupportChange(SupportChangeKind::ClockSkew, CarbonImmutable::instance($correction->updated_at), $correction->sourceReference(), $via, "Clock-skew correction of {$correction->offset_seconds} seconds applies to {$observation->reference}: {$correction->rationale}");
                 }
-                $removed = $observation === null ? null : $this->skew->removedFor($observation);
+                $removed = $observation === null ? null : $skew->removedFor($observation);
                 if ($observation !== null && $removed?->deleted_at !== null && ($asOf === null || $removed->deleted_at <= $asOf)) {
                     $changes[] = new SupportChange(SupportChangeKind::ClockSkew, CarbonImmutable::instance($removed->deleted_at), $removed->sourceReference(), $via, "Clock-skew correction of {$removed->offset_seconds} seconds no longer applies to {$observation->reference}: it was removed.");
                 }
