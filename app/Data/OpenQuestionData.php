@@ -15,6 +15,7 @@ final class OpenQuestionData extends Data
 {
     public function __construct(
         public string $id,
+        public string $reference,
         public string $investigation_id,
         public string $question,
         public OpenQuestionStatus $status,
@@ -31,6 +32,7 @@ final class OpenQuestionData extends Data
     {
         return new self(
             $question->id,
+            $question->reference,
             $question->investigation_id,
             $question->question,
             $question->status,

@@ -6,6 +6,8 @@ namespace App\Investigations;
 
 use App\Models\Principal;
 use App\Records\Record;
+use App\References\HasDisplayReference;
+use App\References\ReferenceType;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -25,6 +27,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class OpenQuestion extends Record
 {
+    use HasDisplayReference;
+
+    public static function referenceType(): ReferenceType
+    {
+        return ReferenceType::OpenQuestion;
+    }
+
     protected $table = 'open_questions';
 
     protected function casts(): array
@@ -47,6 +56,6 @@ final class OpenQuestion extends Record
     /** The Investigation's Open Question by id; 404 otherwise. */
     public static function inInvestigation(Investigation $investigation, string $id): self
     {
-        return self::query()->where('investigation_id', $investigation->id)->whereKey($id)->first() ?? throw new NotFoundHttpException;
+        return self::query()->where('investigation_id', $investigation->id)->whereIdOrReference($id)->first() ?? throw new NotFoundHttpException;
     }
 }

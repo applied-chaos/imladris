@@ -9,6 +9,8 @@ use App\Evidence\EvidenceItem;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Records\Record;
+use App\References\HasDisplayReference;
+use App\References\ReferenceType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +34,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class ClockSkewCorrection extends Record
 {
+    use HasDisplayReference;
+
+    public static function referenceType(): ReferenceType
+    {
+        return ReferenceType::ClockSkewCorrection;
+    }
+
     protected $table = 'clock_skew_corrections';
 
     /** Relations the response shows. */
@@ -87,7 +96,7 @@ final class ClockSkewCorrection extends Record
     /** The Incident's live correction by id; 404 otherwise. */
     public static function inIncident(Incident $incident, string $id): self
     {
-        return self::query()->where('incident_id', $incident->id)->whereKey($id)->first() ?? throw new NotFoundHttpException;
+        return self::query()->where('incident_id', $incident->id)->whereIdOrReference($id)->first() ?? throw new NotFoundHttpException;
     }
 
     /** @return Builder<self> */

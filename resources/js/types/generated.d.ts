@@ -113,6 +113,7 @@ next_cursor: string | null,
 };
 export type AgentRunData = {
 id: string,
+reference: string,
 agent_id: string,
 agent: string,
 incident_id: string | null,
@@ -148,6 +149,7 @@ providers: string[],
 };
 export type AllowlistEntryData = {
 id: string | null,
+reference: string | null,
 kind: App.Auth.Allowlist.AllowlistKind,
 provider: string | null,
 value: string,
@@ -305,6 +307,7 @@ failed: number,
 };
 export type ClockSkewCorrectionData = {
 id: string,
+reference: string,
 version: number,
 incident_reference: string,
 source: string,
@@ -652,6 +655,7 @@ skew: App.Data.SkewMarkerData | null,
 };
 export type OpenQuestionData = {
 id: string,
+reference: string,
 investigation_id: string,
 question: string,
 status: App.Investigations.OpenQuestionStatus,
@@ -702,8 +706,9 @@ limitations: number,
 };
 export type PurgeData = {
 id: string,
-subject: App.Purges.PurgeSubject,
 reference: string,
+subject: App.Purges.PurgeSubject,
+subject_reference: string,
 incident_reference: string,
 reason: string,
 requested_by: string,
@@ -825,6 +830,7 @@ assertion: App.Data.AssertionData,
 };
 export type RoleGrantData = {
 id: string,
+reference: string,
 version: number,
 incident_id: string,
 incident_reference: string,
@@ -1116,7 +1122,7 @@ export type AuditAction = 'created' | 'updated' | 'deleted' | 'exported' | 'purg
 export type AuditEntity = 'incidents' | 'role_grants' | 'evidence_items' | 'evidence_objects' | 'evidence_access_log' | 'observations' | 'observation_retractions' | 'clock_skew_corrections' | 'assertions' | 'assessments' | 'reviews' | 'actions' | 'investigations' | 'investigation_links' | 'open_questions' | 'published_reports' | 'vulnerability_instance_incidents' | 'vulnerability_instances' | 'vulnerabilities' | 'entities' | 'agent_runs' | 'allowlist_entries' | 'purges' | 'principals';
 }
 namespace References {
-export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN';
+export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN' | 'RUN' | 'GRT' | 'PRG' | 'CSC' | 'QST' | 'ALW';
 }
 namespace Reports {
 export type ReportLimitationKind = 'unreviewed' | 'disputed' | 'stale' | 'single_source';

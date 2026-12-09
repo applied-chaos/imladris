@@ -16,6 +16,7 @@ final class AgentRunData extends Data
     /** @param list<string> $tools */
     public function __construct(
         public string $id,
+        public string $reference,
         public string $agent_id,
         public string $agent,
         public ?string $incident_id,
@@ -33,6 +34,7 @@ final class AgentRunData extends Data
     {
         return new self(
             $run->id,
+            $run->reference,
             $run->agent_id,
             $run->agent->username,
             $run->incident_id,

@@ -34,7 +34,7 @@ async function purge(): Promise<void> {
     busy.value = true;
     try {
         const started = await api.post<App.Data.PurgeData>('/api/v1/purges', { ...form });
-        toast(started.complete ? `${started.reference} is purged.` : `Purge of ${started.reference} started. It runs in the background.`);
+        toast(started.complete ? `${started.subject_reference} is purged.` : `Purge of ${started.subject_reference} started. It runs in the background.`);
         form.subject = '';
         form.reason = '';
         form.confirm = '';
@@ -61,12 +61,13 @@ async function purge(): Promise<void> {
         <DataTable v-if="purges.length > 0" caption="Purges">
             <template #head>
                 <tr>
-                    <th scope="col">Record</th><th scope="col">Kind</th><th scope="col">Incident</th><th scope="col">Status</th>
+                    <th scope="col">Purge</th><th scope="col">Record</th><th scope="col">Kind</th><th scope="col">Incident</th><th scope="col">Status</th>
                     <th scope="col" class="num">Purged records</th><th scope="col">By</th><th scope="col">Requested (UTC)</th><th scope="col">Reason</th>
                 </tr>
             </template>
             <tr v-for="purge in purges" :key="purge.id">
                 <td class="mono">{{ purge.reference }}</td>
+                <td class="mono">{{ purge.subject_reference }}</td>
                 <td>{{ subjectLabels[purge.subject] }}</td>
                 <td class="mono">{{ purge.incident_reference }}</td>
                 <td>

@@ -20,7 +20,7 @@ it('lists the environment entries read-only, then the entries Admins added', fun
     $api->get('/api/v1/settings/allowlist')->assertOk()
         ->assertJsonPath('primary', 'oidc')
         ->assertJsonPath('providers', ['oidc', 'github'])
-        ->assertJsonPath('entries.0', ['id' => null, 'kind' => 'email', 'provider' => null, 'value' => 'ops@example.test', 'is_admin' => false, 'source' => 'environment', 'version' => null, 'added_by' => null, 'added_at' => null])
+        ->assertJsonPath('entries.0', ['id' => null, 'reference' => null, 'kind' => 'email', 'provider' => null, 'value' => 'ops@example.test', 'is_admin' => false, 'source' => 'environment', 'version' => null, 'added_by' => null, 'added_at' => null])
         ->assertJsonPath('entries.1.value', 'root')
         ->assertJsonPath('entries.1.is_admin', true)
         ->assertJsonPath('entries.2.source', 'settings')

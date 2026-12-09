@@ -9,6 +9,8 @@ use App\Models\Principal;
 use App\Records\AuditAction;
 use App\Records\AuditEntity;
 use App\Records\AuditTrail;
+use App\References\HasDisplayReference;
+use App\References\ReferenceType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -36,11 +38,17 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  */
 final class AgentRun extends Model
 {
+    use HasDisplayReference;
     use HasUuids;
 
     public const int IDLE_HOURS = 24;
 
     protected $guarded = [];
+
+    public static function referenceType(): ReferenceType
+    {
+        return ReferenceType::AgentRun;
+    }
 
     protected static function booted(): void
     {

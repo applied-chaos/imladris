@@ -6805,6 +6805,9 @@
                     "id": {
                         "type": "string"
                     },
+                    "reference": {
+                        "type": "string"
+                    },
                     "agent_id": {
                         "type": "string"
                     },
@@ -6857,6 +6860,7 @@
                 },
                 "required": [
                     "id",
+                    "reference",
                     "agent_id",
                     "agent",
                     "incident_id",
@@ -6997,6 +7001,12 @@
                             "null"
                         ]
                     },
+                    "reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "kind": {
                         "$ref": "#/components/schemas/AllowlistKind"
                     },
@@ -7036,6 +7046,7 @@
                 },
                 "required": [
                     "id",
+                    "reference",
                     "kind",
                     "provider",
                     "value",
@@ -7913,6 +7924,9 @@
                     "id": {
                         "type": "string"
                     },
+                    "reference": {
+                        "type": "string"
+                    },
                     "version": {
                         "type": "integer"
                     },
@@ -7949,6 +7963,7 @@
                 },
                 "required": [
                     "id",
+                    "reference",
                     "version",
                     "incident_reference",
                     "source",
@@ -9798,6 +9813,9 @@
                     "id": {
                         "type": "string"
                     },
+                    "reference": {
+                        "type": "string"
+                    },
                     "investigation_id": {
                         "type": "string"
                     },
@@ -9834,6 +9852,7 @@
                 },
                 "required": [
                     "id",
+                    "reference",
                     "investigation_id",
                     "question",
                     "status",
@@ -10047,10 +10066,13 @@
                     "id": {
                         "type": "string"
                     },
+                    "reference": {
+                        "type": "string"
+                    },
                     "subject": {
                         "$ref": "#/components/schemas/PurgeSubject"
                     },
-                    "reference": {
+                    "subject_reference": {
                         "type": "string"
                     },
                     "incident_reference": {
@@ -10086,8 +10108,9 @@
                 },
                 "required": [
                     "id",
-                    "subject",
                     "reference",
+                    "subject",
+                    "subject_reference",
                     "incident_reference",
                     "reason",
                     "requested_by",
@@ -11389,6 +11412,9 @@
                     "id": {
                         "type": "string"
                     },
+                    "reference": {
+                        "type": "string"
+                    },
                     "version": {
                         "type": "integer"
                     },
@@ -11425,6 +11451,7 @@
                 },
                 "required": [
                     "id",
+                    "reference",
                     "version",
                     "incident_id",
                     "incident_reference",

@@ -17,4 +17,10 @@ enum ReferenceType: string
     case Report = 'RPT';
     case Vulnerability = 'VUL';
     case VulnerabilityInstance = 'VIN';
+    case AgentRun = 'RUN';
+    case RoleGrant = 'GRT';
+    case Purge = 'PRG';
+    case ClockSkewCorrection = 'CSC';
+    case OpenQuestion = 'QST';
+    case AllowlistEntry = 'ALW';
 }

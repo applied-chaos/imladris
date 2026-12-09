@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Purges;
 
 use App\Models\Principal;
+use App\References\HasDisplayReference;
+use App\References\ReferenceType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -30,6 +32,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class Purge extends Model
 {
+    use HasDisplayReference;
     use HasUuids;
 
     public $timestamps = false;
@@ -37,6 +40,11 @@ final class Purge extends Model
     protected $table = 'purges';
 
     protected $guarded = [];
+
+    public static function referenceType(): ReferenceType
+    {
+        return ReferenceType::Purge;
+    }
 
     /** @return BelongsTo<Principal, $this> */
     public function requester(): BelongsTo
@@ -58,6 +66,6 @@ final class Purge extends Model
     /** The Purge by id; 404 otherwise. */
     public static function named(string $id): self
     {
-        return self::query()->find($id) ?? throw new NotFoundHttpException;
+        return self::query()->whereIdOrReference($id)->first() ?? throw new NotFoundHttpException;
     }
 }
