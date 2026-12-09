@@ -64,8 +64,9 @@ final class Json
     }
 
     /** The `state` of an audit_log `before` or `after` JSON snapshot. */
-    public static function state(string $snapshot): string
+    public static function state(mixed $snapshot): string
     {
+        assert(is_string($snapshot));
         $decoded = json_decode($snapshot, true, 512, JSON_THROW_ON_ERROR);
         assert(is_array($decoded) && is_string($decoded['state'] ?? null));
 

@@ -9,6 +9,7 @@ use App\Evidence\VerifyEvidence;
 use App\Incidents\Incident;
 use App\Incidents\Role;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -325,7 +326,7 @@ it('audits every Evidence Item and Object change: who registered, who completed,
     Evidence::verify($item);
 
     $rows = DB::table('audit_log')->where('entity_type', 'evidence_items')->where('entity_id', $item->id)->orderBy('sequence')->get();
-    $states = $rows->map(static fn (stdClass $row): string => Json::state((string) $row->after));
+    $states = $rows->map(static fn (stdClass $row): string => Json::state($row->after));
 
     expect($rows->pluck('action')->all())->toBe(['created', 'updated', 'updated', 'updated'])
         ->and($states->all())->toBe(['registered', 'uploading', 'verifying', 'stored'])
@@ -339,7 +340,7 @@ it('audits a failed verification with the system as author', function (): void {
     $item = Evidence::verify(Evidence::upload(investigatorOn($incident), $store, $incident, 'bad', ['sha256' => str_repeat('1', 64)]));
 
     $last = DB::table('audit_log')->where('entity_id', $item->id)->orderByDesc('sequence')->first();
-    expect($last?->author_id)->toBeNull()->and(Json::state((string) $last?->after))->toBe('failed');
+    expect($last?->author_id)->toBeNull()->and(Json::state($last?->after))->toBe('failed');
 });
 
 it('queues verification again only for Items stuck verifying past the timeout', function (): void {
@@ -352,7 +353,7 @@ it('queues verification again only for Items stuck verifying past the timeout', 
     $recent->forceFill(['updated_at' => now()])->saveQuietly();
     Queue::fake();
 
-    $this->artisan('evidence:requeue-stalled')->assertSuccessful();
+    expect(Artisan::call('evidence:requeue-stalled'))->toBe(0);
 
     Queue::assertPushed(VerifyEvidence::class, 1);
     Queue::assertPushed(VerifyEvidence::class, static fn (VerifyEvidence $job): bool => $job->itemId === $stalled->id);
