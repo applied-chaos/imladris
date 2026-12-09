@@ -26,6 +26,7 @@ enum AssertionType: string
     case CommandAndControl = 'command_and_control';
     case Impact = 'impact';
     case Attribution = 'attribution';
+    case EntityState = 'entity_state';
     case Other = 'other';
 
     /** The Entity the claim is about: the host that was accessed, the account that moved, the actor. */
@@ -43,7 +44,7 @@ enum AssertionType: string
         return match ($this) {
             self::LateralMovement => Presence::Required,
             self::InitialAccess, self::Discovery, self::Exfiltration, self::CommandAndControl, self::Attribution, self::Other => Presence::Optional,
-            self::Execution, self::Persistence, self::PrivilegeEscalation, self::CredentialAccess, self::Collection, self::Impact => Presence::Forbidden,
+            self::Execution, self::Persistence, self::PrivilegeEscalation, self::CredentialAccess, self::Collection, self::Impact, self::EntityState => Presence::Forbidden,
         };
     }
 }

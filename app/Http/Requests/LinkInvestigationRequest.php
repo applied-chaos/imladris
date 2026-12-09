@@ -8,7 +8,7 @@ use App\Investigations\InvestigationLinkKind;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Linking an Agent Run (`agent_run`, its id) or an Assertion (`assertion`, UUID or `AST-n`) to an Investigation. */
+/** Linking an Agent Run (`agent_run`, its id), an Assertion or a coverage State Assertion (`assertion`, UUID or `AST-n`) to an Investigation. */
 final class LinkInvestigationRequest extends FormRequest
 {
     /** @return array<string, list<mixed>> */

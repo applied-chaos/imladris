@@ -80,6 +80,10 @@ _Avoid_: Theory, guess
 An **Assertion** that an **Entity** has a given status on one dimension: compromise, containment, remediation or coverage. With no accepted State Assertion, the status is unknown.
 _Avoid_: Status, flag, label
 
+**Estate overview**:
+Every **Entity** with, per dimension, the latest accepted **State Assertion** (unknown when none) and the proposals still waiting for **Review** shown apart.
+_Avoid_: Status board, dashboard
+
 **Review**:
 A Reviewer's decision on an **Assertion**: accept, dispute, refute or supersede it. Acceptance is not proof.
 _Avoid_: Approval, sign-off, verification

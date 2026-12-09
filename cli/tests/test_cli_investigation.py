@@ -68,6 +68,17 @@ BRIEFING: dict[str, Any] = {
             "revision": {"number": 2, "statement": "A payload ran."},
         }
     ],
+    "coverage": [
+        {
+            "reference": "AST-7",
+            "disposition": "accepted",
+            "review_status": "reviewed",
+            "revision": {
+                "subject": {"reference": "ENT-1", "name": "FILE-01"},
+                "details": {"dimension": "coverage", "value": "investigated_no_evidence"},
+            },
+        }
+    ],
     "history": [
         {
             "number": 2,
@@ -115,6 +126,7 @@ def test_briefing_prints_everything_needed_to_resume() -> None:
         "q0  [answered] Which share first? -> Yes",
         "first-bot claude-test, Triage; closed (explicit)",
         "AST-1  r2 [medium] A payload ran.",
+        "AST-7  ENT-1 coverage investigated_no_evidence [accepted, reviewed]",
         "Out of budget",
         "based on revision r1",
     ):
@@ -173,6 +185,22 @@ def test_a_stale_revision_is_reported() -> None:
     )
     code, _ = server.run("revise", "INC-1", "INV-1", "--status", "paused", "--reason", "x")
     assert code == 1
+
+
+def test_link_a_coverage_state_assertion() -> None:
+    link = {
+        "id": "l2",
+        "kind": "coverage_state_assertion",
+        "assertion_id": "a7",
+        "agent_run_id": None,
+    }
+    server = InvestigationServer((201, link))
+    assert "Linked coverage_state_assertion a7" in server.ok(
+        "link", "INC-1", "INV-1", "--coverage", "AST-7"
+    )
+    assert server.sent(0) == {"kind": "coverage_state_assertion", "assertion": "AST-7"}
+    code, _ = server.run("link", "INC-1", "INV-1", "--coverage", "AST-7", "--assertion", "AST-1")
+    assert code == 2
 
 
 def test_link_an_assertion_or_your_own_run() -> None:

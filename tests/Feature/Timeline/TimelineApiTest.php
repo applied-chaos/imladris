@@ -65,7 +65,8 @@ it('maps every Assertion type, Action purpose and OCSF category to a track', fun
     foreach (ActionPurpose::cases() as $purpose) {
         expect(TrackMap::action($purpose))->toBeInstanceOf(Track::class);
     }
-    expect(TrackMap::observation(Vendor::class(3002)))->toBe(Track::Attacker)
+    expect(TrackMap::assertion(AssertionType::EntityState))->toBe(Track::Investigation)
+        ->and(TrackMap::observation(Vendor::class(3002)))->toBe(Track::Attacker)
         ->and(TrackMap::observation(Vendor::class(2004)))->toBe(Track::Investigation)
         ->and(TrackMap::observation(Vendor::class(5009)))->toBe(Track::Investigation)
         ->and(TrackMap::observation(Vendor::class(7001)))->toBe(Track::Remediation)

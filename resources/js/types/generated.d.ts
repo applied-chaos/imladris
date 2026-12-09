@@ -13,7 +13,7 @@ export type RunClosure = 'explicit' | 'idle';
 }
 namespace Assertions {
 export type AssertionRefusal = 'assertion.withdrawn' | 'assertion.not_proposer' | 'assertion.link_cycle' | 'assertion.unsupported' | 'assertion.agent_cannot_review';
-export type AssertionType = 'initial_access' | 'execution' | 'persistence' | 'privilege_escalation' | 'credential_access' | 'lateral_movement' | 'discovery' | 'collection' | 'exfiltration' | 'command_and_control' | 'impact' | 'attribution' | 'other';
+export type AssertionType = 'initial_access' | 'execution' | 'persistence' | 'privilege_escalation' | 'credential_access' | 'lateral_movement' | 'discovery' | 'collection' | 'exfiltration' | 'command_and_control' | 'impact' | 'attribution' | 'entity_state' | 'other';
 export type AssessmentMethod = 'analyst' | 'model' | 'heuristic';
 export type Confidence = 'unknown' | 'low' | 'medium' | 'high';
 export type LinkRelation = 'supports' | 'contradicts';
@@ -262,6 +262,7 @@ entities: App.Data.EntityData[],
 open_questions: App.Data.OpenQuestionData[],
 runs: App.Data.AgentRunData[],
 assertions: App.Data.AssertionData[],
+coverage: App.Data.AssertionData[],
 history: App.Data.InvestigationRevisionData[],
 };
 export type BriefingIncidentData = {
@@ -362,6 +363,33 @@ export type ErrorData = {
 message: string,
 code: string,
 errors: Record<string, string[]> | null,
+};
+export type EstateAssertionData = {
+id: string,
+reference: string,
+incident: string,
+value: App.Estate.StateValue,
+disposition: App.Reviews.Disposition,
+review_status: App.Reviews.ReviewStatus,
+revision_id: string,
+recorded_at: string,
+recorded_by: string,
+reviewed_at: string | null,
+reviewed_by: string | null,
+};
+export type EstatePage = {
+data: App.Data.EstateRowData[],
+next_cursor: string | null,
+};
+export type EstateRowData = {
+entity: App.Data.EntityData,
+states: App.Data.EstateStateData[],
+};
+export type EstateStateData = {
+dimension: App.Estate.StateDimension,
+value: App.Estate.StateValue,
+current: App.Data.EstateAssertionData | null,
+pending: App.Data.EstateAssertionData[],
 };
 export type EvidenceDetailData = {
 incident: App.Data.IncidentData,
@@ -810,6 +838,10 @@ export type IdentifierNamespace = 'hostname' | 'fqdn' | 'ip' | 'mac' | 'aws_inst
 export type ImportStatus = 'created' | 'existing' | 'clash' | 'invalid';
 export type MergeRefusal = 'entity.merge_itself' | 'entity.already_merged' | 'entity.merge_target_merged' | 'entity.merged';
 }
+namespace Estate {
+export type StateDimension = 'compromise' | 'containment' | 'remediation' | 'coverage';
+export type StateValue = 'unknown' | 'suspected' | 'confirmed' | 'investigated_no_evidence' | 'not_compromised' | 'not_contained' | 'partially_contained' | 'contained' | 'not_started' | 'in_progress' | 'remediated' | 'not_investigated' | 'investigated_with_findings';
+}
 namespace Evidence {
 export type EvidenceState = 'registered' | 'uploading' | 'verifying' | 'stored' | 'failed';
 export type ReferenceKind = 'bytes' | 'lines' | 'record';
@@ -823,7 +855,7 @@ export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'e
 export type Role = 'investigator' | 'reviewer' | 'blue_team_operator' | 'agent' | 'read_only_stakeholder';
 }
 namespace Investigations {
-export type InvestigationLinkKind = 'agent_run' | 'assertion';
+export type InvestigationLinkKind = 'agent_run' | 'assertion' | 'coverage_state_assertion';
 export type InvestigationStatus = 'open' | 'paused' | 'concluded';
 export type OpenQuestionStatus = 'open' | 'answered' | 'dropped';
 }
