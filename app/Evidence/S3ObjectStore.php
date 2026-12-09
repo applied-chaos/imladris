@@ -150,8 +150,10 @@ final readonly class S3ObjectStore implements ObjectStore
             $keyMarker = $truncated ? Scalar::string($page['NextKeyMarker'] ?? '') : null;
             $versionMarker = $truncated ? Scalar::string($page['NextVersionIdMarker'] ?? '') : null;
         } while ($truncated);
-        // A bucket that is not versioned lists no versions on some servers; the plain delete covers it.
-        $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $key]);
+        // A bucket that is not versioned lists no versions on some servers. On a versioned one a plain delete would leave a new delete marker, so only an object still there is deleted.
+        if ($this->size($key) !== null) {
+            $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $key]);
+        }
     }
 
     public function abortMultipart(string $key, string $uploadId): void

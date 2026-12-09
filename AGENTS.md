@@ -42,7 +42,7 @@ Wayfinder output (`resources/js/{actions,routes,wayfinder}`) is generated and gi
 
 ### Service settings
 
-Tests use real PostgreSQL and Valkey, configured only by environment variables (defaults in `Makefile` and `phpunit.xml`):
+Tests use real PostgreSQL, Valkey and an S3 (SeaweedFS), configured only by environment variables (defaults in `Makefile` and `phpunit.xml`):
 
 | Variable | Default |
 | --- | --- |
@@ -52,11 +52,13 @@ Tests use real PostgreSQL and Valkey, configured only by environment variables (
 | `REDIS_HOST`, `REDIS_PORT` | `127.0.0.1`, `6379` |
 | `REDIS_DB` | `0` |
 | `REDIS_PREFIX` | `imladris-test:` |
+| `EVIDENCE_TEST_S3_ENDPOINT`, `_KEY`, `_SECRET` | `http://127.0.0.1:8333`, `imladris`, `imladris-local-secret` (scratch buckets, made and removed by `S3ObjectStoreTest`) |
 
 Parallel worktrees must not share a database or Valkey index. Per worktree `t<N>` against the shared test services, export before running anything:
 
 ```sh
 export DB_PORT=55432 DB_DATABASE=imladris_t<N> REDIS_PORT=56379 REDIS_DB=$((N % 16))
+export EVIDENCE_TEST_S3_ENDPOINT=http://127.0.0.1:58333 EVIDENCE_TEST_S3_SECRET=<secret in ~/imladris-rebuild-notes/seaweed/s3.json>
 make check
 ```
 
@@ -100,7 +102,7 @@ Run a single PHP tool the same way the gate does, for example `make php-check`, 
 ## Evidence intake (ADR 0042)
 
 - **Model** (`App\Evidence`): `EvidenceItem` (`EVD-n`, one acquisition: provenance and claimed digest/size fixed at registration, `state` registered|uploading|verifying|stored|failed, `evidence_object_id` once stored) and `EvidenceObject` (`key` unique: `originals/sha256/<digest>` or `derived/sha256/<digest>`, so identical bytes registered both ways are two Objects; insert-only). Triggers refuse deleting Items, changing provenance columns, and updating or deleting Objects. Items are not `Record`s: no versions, no `audit_log`; `registered_by` (and `agent_run_id` for an Agent writing in a Run) is the accountability. Two originals (or two Derived Items) with the same bytes share one Object.
-- **Object store**: everything S3 goes through the `ObjectStore` interface (`S3ObjectStore::fromConfig()` over the `s3` disk, presigning with `evidence.public_endpoint`); tests bind `Tests\Support\FakeObjectStore::install()` and never reach S3. `Keys` owns the layout (`staging/<item id>`, `originals/sha256/<digest>`, `derived/`). Constructing the controller resolves the store, so a test that hits an evidence route without the fake needs AWS settings. `S3ObjectStoreTest` runs the real flow only when `EVIDENCE_TEST_S3_ENDPOINT` (plus `_KEY`, `_SECRET`) names a scratch S3; the gate skips it.
+- **Object store**: everything S3 goes through the `ObjectStore` interface (`S3ObjectStore::fromConfig()` over the `s3` disk, presigning with `evidence.public_endpoint`); tests bind `Tests\Support\FakeObjectStore::install()` and never reach S3. `Keys` owns the layout (`staging/<item id>`, `originals/sha256/<digest>`, `derived/`). Constructing the controller resolves the store, so a test that hits an evidence route without the fake needs AWS settings. `S3ObjectStoreTest` runs the real upload flow and `deleteAllVersions` (bucket versioning on) against the test S3 in Service settings.
 - **Flow**: `POST /api/v1/incidents/{incident}/evidence` (`evidence.register`) returns the Item and presigned part URLs; `GET .../{evidence}/upload` returns fresh URLs for the parts the store lacks (resume); `POST .../complete` lists the parts, closes the upload and queues `VerifyEvidence`, and calling it again re-queues a stalled verification; `POST .../by-uri` registers `s3://bucket/key` from a bucket in `EVIDENCE_IMPORT_BUCKETS` (empty by default; the app's own `staging/`, `originals/`, `derived/` are always refused); `GET` list and show need `evidence.read_derived` (see Cited ranges). Evidence belongs to the Incident it was registered on.
 - **Job**: `VerifyEvidence` runs on the `evidence` queue and connection (own Horizon supervisor, 4 hour timeout, `retry_after` above it). `Verification::run` is the logic and converges on repeat: it copies a URI source into staging, hashes the staged bytes, fails the Item on a digest or size mismatch (keeping staging and both digests), else copies to `originals/` under a per-digest advisory lock only if the key is absent (a present key of another size throws, never overwrites), links the Item and deletes staging. Run it from a test with `Evidence::verify($item)`.
 - **CLI** `evidence list|show|upload|register-uri`: upload resumes from a state file and an Idempotency-Key derived from incident, digest, path and source. Pages `/incidents/{incident}/evidence` and `.../{evidence}`.
