@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * The one writer of Assertions and Assessments. Stateless: safe as a shared instance under Octane. Heads and Revisions go through
  * `Revisions`; this adds what only Assertions need: the circular-reasoning check, withdrawal by the proposer, and Assessments.
  *
- * Review (#137) sets Disposition on top of the Revision a Reviewer looked at; nothing here decides it.
+ * Reviews (`App\Reviews`) set Disposition on top of the Revision a Reviewer looked at; nothing here decides it.
  */
 final class Assertions
 {

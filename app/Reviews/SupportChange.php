@@ -1,0 +1,14 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Reviews;
+
+use Carbon\CarbonImmutable;
+
+/** One Retraction, Clock-skew Correction or refutation somewhere behind an Assertion, with when it happened. */
+final readonly class SupportChange
+{
+    /** @param string $reference what changed: an Observation, an Assertion or the corrected source */
+    public function __construct(public SupportChangeKind $kind, public CarbonImmutable $at, public string $reference, public string $detail) {}
+}

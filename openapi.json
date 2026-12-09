@@ -1164,7 +1164,7 @@
         "/v1/incidents/{incident}/assertions": {
             "get": {
                 "operationId": "assertions.index",
-                "summary": "The Incident's Assertions, by reference. `type` keeps one type (by its current type), `withdrawn` one state. With `as_of`\n(an instant) each is shown as recorded then and those not yet recorded are left out",
+                "summary": "The Incident's Assertions, by reference. `type` keeps one type (by its current type), `withdrawn` one state, `disposition` and `review_status` keep those derived from Reviews. With `as_of`\n(an instant) each is shown as recorded then and those not yet recorded are left out",
                 "tags": [
                     "Assertion"
                 ],
@@ -1197,6 +1197,20 @@
                         "schema": {
                             "type": "string",
                             "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "disposition",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Disposition"
+                        }
+                    },
+                    {
+                        "name": "review_status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ReviewStatus"
                         }
                     }
                 ],
@@ -3599,6 +3613,218 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/assertions/{assertion}/reviews": {
+            "get": {
+                "operationId": "assertions.reviews",
+                "summary": "Every Review of the Assertion, newest first, across all its Revisions",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "assertion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Reviews",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs assertion.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "assertions.review",
+                "summary": "Review an Assertion (`review_assertion`): `{based_on, decision, rationale, superseded_by?}`. `decision` is accept, dispute, refute\nor supersede; `based_on` is the Revision you read (409 `version.stale` with the current Assertion if it moved on); `superseded_by`\nnames the Assertion that replaces this one and goes only with supersede. Only a Reviewer may (403), never an Agent (403\n`assertion.agent_cannot_review`), and a person may review their own Assertion. Sending the same Review again changes nothing",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "assertion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "based_on": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "decision": {
+                                        "$ref": "#/components/schemas/ReviewDecision"
+                                    },
+                                    "rationale": {
+                                        "type": "string",
+                                        "pattern": "\\S",
+                                        "maxLength": 10000
+                                    },
+                                    "superseded_by": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "based_on",
+                                    "decision",
+                                    "rationale"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Review and the Assertion",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewResult"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The Review is invalid",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs assertion.review on the Incident, and not an Agent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale based_on (StaleAssertion) or withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/review-queue": {
+            "get": {
+                "operationId": "review-queue",
+                "summary": "The Assertions of the Incident that need a Reviewer: never reviewed, or stale (reviewed against an earlier Revision, or with a\nRetraction, Clock-skew Correction or refutation behind it since). Withdrawn Assertions are left out. Each carries\n`support_changes` and `independent_support`",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Assertions needing review",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssertionPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs assertion.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/token": {
             "delete": {
                 "operationId": "token.revoke",
@@ -4581,6 +4807,31 @@
                             "$ref": "#/components/schemas/AssessmentData"
                         }
                     },
+                    "disposition": {
+                        "$ref": "#/components/schemas/Disposition"
+                    },
+                    "review_status": {
+                        "$ref": "#/components/schemas/ReviewStatus"
+                    },
+                    "review": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ReviewData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "support_changes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SupportChangeData"
+                        }
+                    },
+                    "independent_support": {
+                        "$ref": "#/components/schemas/IndependentSupportData"
+                    },
                     "created_at": {
                         "type": "string"
                     }
@@ -4596,6 +4847,11 @@
                     "revision",
                     "assessment",
                     "assessments",
+                    "disposition",
+                    "review_status",
+                    "review",
+                    "support_changes",
+                    "independent_support",
                     "created_at"
                 ],
                 "title": "AssertionData"
@@ -5331,6 +5587,19 @@
                 ],
                 "title": "CreateIncidentRequest"
             },
+            "Disposition": {
+                "type": "string",
+                "description": "Where an Assertion stands (Glossary). A Review sets all but Proposed (no Review yet) and Withdrawn (the proposer's Revision).\n",
+                "enum": [
+                    "proposed",
+                    "accepted",
+                    "disputed",
+                    "refuted",
+                    "superseded",
+                    "withdrawn"
+                ],
+                "title": "Disposition"
+            },
             "EntityData": {
                 "type": "object",
                 "properties": {
@@ -5929,6 +6198,26 @@
                     "next_cursor"
                 ],
                 "title": "IncidentPage"
+            },
+            "IndependentSupportData": {
+                "type": "object",
+                "properties": {
+                    "evidence_objects": {
+                        "type": "integer"
+                    },
+                    "supporting_observations": {
+                        "type": "integer"
+                    },
+                    "single_source": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "evidence_objects",
+                    "supporting_observations",
+                    "single_source"
+                ],
+                "title": "IndependentSupportData"
             },
             "IssueAgentTokenRequest": {
                 "type": "object",
@@ -6820,6 +7109,108 @@
                 ],
                 "title": "RetractionData"
             },
+            "ReviewData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "revision_id": {
+                        "type": "string"
+                    },
+                    "revision_number": {
+                        "type": "integer"
+                    },
+                    "decision": {
+                        "$ref": "#/components/schemas/ReviewDecision"
+                    },
+                    "rationale": {
+                        "type": "string"
+                    },
+                    "reviewed_by": {
+                        "type": "string"
+                    },
+                    "superseded_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "revision_id",
+                    "revision_number",
+                    "decision",
+                    "rationale",
+                    "reviewed_by",
+                    "superseded_by",
+                    "recorded_at"
+                ],
+                "title": "ReviewData"
+            },
+            "ReviewDecision": {
+                "type": "string",
+                "description": "What a Reviewer decides about one Assertion Revision (Glossary: Review).\n",
+                "enum": [
+                    "accept",
+                    "dispute",
+                    "refute",
+                    "supersede"
+                ],
+                "title": "ReviewDecision"
+            },
+            "ReviewPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "ReviewPage"
+            },
+            "ReviewResult": {
+                "type": "object",
+                "properties": {
+                    "review": {
+                        "$ref": "#/components/schemas/ReviewData"
+                    },
+                    "assertion": {
+                        "$ref": "#/components/schemas/AssertionData"
+                    }
+                },
+                "required": [
+                    "review",
+                    "assertion"
+                ],
+                "title": "ReviewResult"
+            },
+            "ReviewStatus": {
+                "type": "string",
+                "description": "Whether the Assertion needs a Reviewer: derived from the Reviews and what lies behind it, never stored.\n",
+                "enum": [
+                    "unreviewed",
+                    "reviewed",
+                    "stale"
+                ],
+                "title": "ReviewStatus"
+            },
             "ReviseActionRequest": {
                 "type": "object",
                 "description": "A new Revision of an Action: the whole new content, the Revision it was based on, and why.",
@@ -7307,6 +7698,44 @@
                     "error"
                 ],
                 "title": "SubmitStatus"
+            },
+            "SupportChangeData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/SupportChangeKind"
+                    },
+                    "at": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "after_review": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "at",
+                    "reference",
+                    "detail",
+                    "after_review"
+                ],
+                "title": "SupportChangeData"
+            },
+            "SupportChangeKind": {
+                "type": "string",
+                "description": "What happened behind an Assertion that its Reviewer may not have seen.\n",
+                "enum": [
+                    "retraction",
+                    "clock_skew",
+                    "refutation"
+                ],
+                "title": "SupportChangeKind"
             },
             "UpdateAccountRequest": {
                 "type": "object",

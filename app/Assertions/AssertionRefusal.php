@@ -11,12 +11,13 @@ enum AssertionRefusal: string
     case NotProposer = 'assertion.not_proposer';
     case LinkCycle = 'assertion.link_cycle';
     case Unsupported = 'assertion.unsupported';
+    case AgentCannotReview = 'assertion.agent_cannot_review';
 
     public function status(): int
     {
         return match ($this) {
             self::Withdrawn => 409,
-            self::NotProposer => 403,
+            self::NotProposer, self::AgentCannotReview => 403,
             self::LinkCycle, self::Unsupported => 422,
         };
     }
@@ -28,6 +29,7 @@ enum AssertionRefusal: string
             self::NotProposer => 'Only the Principal who proposed an Assertion may withdraw it.',
             self::LinkCycle => 'A link would make this Assertion depend on itself, directly or through other Assertions.',
             self::Unsupported => 'An Assertion with no supporting link can only be assessed as unknown confidence.',
+            self::AgentCannotReview => 'Agents never review: an Agent\'s work always waits for a person.',
         };
     }
 }

@@ -15,6 +15,7 @@ use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\ObservationRetractionController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\RoleGrantController;
 use App\Http\Controllers\WhoAmIController;
@@ -107,4 +108,7 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/incidents/{incident}/assertions/{assertion}/revisions', [AssertionController::class, 'revisions'])->name('api.assertions.revisions');
     Route::post('/incidents/{incident}/assertions/{assertion}/withdraw', [AssertionController::class, 'withdraw'])->name('api.assertions.withdraw');
     Route::post('/incidents/{incident}/assertions/{assertion}/assessments', [AssertionController::class, 'assess'])->name('api.assertions.assess');
+    Route::get('/incidents/{incident}/assertions/{assertion}/reviews', [ReviewController::class, 'index'])->name('api.assertions.reviews');
+    Route::post('/incidents/{incident}/assertions/{assertion}/reviews', [ReviewController::class, 'store'])->name('api.assertions.review');
+    Route::get('/incidents/{incident}/review-queue', [ReviewController::class, 'queue'])->name('api.review-queue');
 });

@@ -12,7 +12,7 @@ export type AgentScope = 'agent:read' | 'agent:write';
 export type RunClosure = 'explicit' | 'idle';
 }
 namespace Assertions {
-export type AssertionRefusal = 'assertion.withdrawn' | 'assertion.not_proposer' | 'assertion.link_cycle' | 'assertion.unsupported';
+export type AssertionRefusal = 'assertion.withdrawn' | 'assertion.not_proposer' | 'assertion.link_cycle' | 'assertion.unsupported' | 'assertion.agent_cannot_review';
 export type AssertionType = 'initial_access' | 'execution' | 'persistence' | 'privilege_escalation' | 'credential_access' | 'lateral_movement' | 'discovery' | 'collection' | 'exfiltration' | 'command_and_control' | 'impact' | 'attribution' | 'other';
 export type AssessmentMethod = 'analyst' | 'model' | 'heuristic';
 export type Confidence = 'unknown' | 'low' | 'medium' | 'high';
@@ -168,6 +168,11 @@ is_current: boolean,
 revision: App.Data.AssertionRevisionData,
 assessment: App.Data.AssessmentData | null,
 assessments: App.Data.AssessmentData[],
+disposition: App.Reviews.Disposition,
+review_status: App.Reviews.ReviewStatus,
+review: App.Data.ReviewData | null,
+support_changes: App.Data.SupportChangeData[],
+independent_support: App.Data.IndependentSupportData,
 created_at: string,
 };
 export type AssertionEntityData = {
@@ -428,6 +433,11 @@ selected: App.Data.IncidentData | null,
 grants: App.Data.RoleGrantData[],
 can_create_top_level: boolean,
 };
+export type IndependentSupportData = {
+evidence_objects: number,
+supporting_observations: number,
+single_source: boolean,
+};
 export type IssuedAgentToken = {
 token: string,
 details: App.Data.AgentTokenData,
@@ -524,6 +534,29 @@ host: string,
 port: number,
 scheme: string,
 };
+export type ReviewData = {
+id: string,
+revision_id: string,
+revision_number: number,
+decision: App.Reviews.ReviewDecision,
+rationale: string,
+reviewed_by: string,
+superseded_by: string | null,
+recorded_at: string,
+};
+export type ReviewPage = {
+data: App.Data.ReviewData[],
+next_cursor: string | null,
+};
+export type ReviewQueueData = {
+incident: App.Data.IncidentData,
+items: App.Data.AssertionData[],
+truncated: boolean,
+};
+export type ReviewResult = {
+review: App.Data.ReviewData,
+assertion: App.Data.AssertionData,
+};
 export type RoleGrantData = {
 id: string,
 version: number,
@@ -581,6 +614,13 @@ message: string,
 current: App.Data.RoleGrantData,
 code: string,
 };
+export type SupportChangeData = {
+kind: App.Reviews.SupportChangeKind,
+at: string,
+reference: string,
+detail: string,
+after_review: boolean,
+};
 export type UploadPartData = {
 number: number,
 size: number,
@@ -622,5 +662,11 @@ export type SubmitStatus = 'created' | 'duplicate' | 'error';
 }
 namespace References {
 export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT';
+}
+namespace Reviews {
+export type Disposition = 'proposed' | 'accepted' | 'disputed' | 'refuted' | 'superseded' | 'withdrawn';
+export type ReviewDecision = 'accept' | 'dispute' | 'refute' | 'supersede';
+export type ReviewStatus = 'unreviewed' | 'reviewed' | 'stale';
+export type SupportChangeKind = 'retraction' | 'clock_skew' | 'refutation';
 }
 }

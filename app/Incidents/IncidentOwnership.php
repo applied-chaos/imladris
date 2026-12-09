@@ -35,6 +35,7 @@ final class IncidentOwnership
             OwnedTable::through('assertion_revisions', 'record_id', $assertions),
             OwnedTable::through('assertion_links', 'assertion_id', $assertions),
             OwnedTable::through('assessments', 'assertion_id', $assertions),
+            OwnedTable::through('reviews', 'assertion_id', $assertions),
             OwnedTable::direct('observation_retractions'),
             OwnedTable::direct('clock_skew_corrections'),
             $actions,

@@ -10,7 +10,10 @@ use App\Data\AssertionLinkData;
 use App\Data\AssertionRevisionData;
 use App\Data\AssertionTimeData;
 use App\Data\AssessmentData;
+use App\Data\IndependentSupportData;
 use App\Data\MitreTechniqueData;
+use App\Data\ReviewData;
+use App\Data\SupportChangeData;
 use App\Entities\Entities;
 use App\Entities\Entity;
 use App\Incidents\Capability;
@@ -19,6 +22,8 @@ use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\ObservationVisibility;
 use App\Ocsf\Vendor;
+use App\Reviews\Review;
+use App\Reviews\ReviewStates;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -62,6 +67,7 @@ final class AssertionPresenter
         $revisions = $query->get()->keyBy('record_id')->all();
 
         $views = $this->revisionViews(array_values($revisions));
+        $states = (new ReviewStates)->of($revisions, $asOf);
         /** @var array<string, int> $numbers */
         $numbers = AssertionRevision::query()->whereIn('record_id', $ids)->pluck('number', 'id')->all();
         $proposers = AssertionRevision::query()->whereIn('record_id', $ids)->where('number', 1)->with('author')->get()->keyBy('record_id');
@@ -84,6 +90,8 @@ final class AssertionPresenter
                 $latest = $candidate->revision_id === $revision->id ? $candidate : $latest;
             }
             $view = $views[$revision->id];
+            $state = $states[$id];
+            $review = $state->latest;
 
             $data[] = new AssertionData(
                 $head->id,
@@ -96,11 +104,32 @@ final class AssertionPresenter
                 $view,
                 $latest,
                 $all,
+                $state->disposition,
+                $state->status,
+                $review === null ? null : self::reviewData($review, $numbers[$review->assertion_revision_id]),
+                array_map(static fn ($c): SupportChangeData => new SupportChangeData($c->kind, $c->at->toIso8601String(), $c->reference, $c->detail, $state->changedSinceReview($c)), $state->changes),
+                new IndependentSupportData($state->support->evidenceObjects, $state->support->supportingObservations, $state->support->singleSource),
                 $head->created_at->toIso8601String(),
             );
         }
 
         return $data;
+    }
+
+    /**
+     * @param  list<Review>  $reviews  with `reviewer` and `supersededBy` loaded
+     * @return list<ReviewData>
+     */
+    public static function reviews(array $reviews): array
+    {
+        $numbers = AssertionRevision::query()->whereIn('id', array_map(static fn (Review $r): string => $r->assertion_revision_id, $reviews))->pluck('number', 'id')->all();
+
+        return array_map(static fn (Review $r): ReviewData => self::reviewData($r, (int) $numbers[$r->assertion_revision_id]), $reviews);
+    }
+
+    private static function reviewData(Review $review, int $revisionNumber): ReviewData
+    {
+        return new ReviewData($review->id, $review->assertion_revision_id, $revisionNumber, $review->decision, $review->rationale, $review->reviewer->username, $review->supersededBy?->reference, $review->recorded_at->toIso8601String());
     }
 
     /**
