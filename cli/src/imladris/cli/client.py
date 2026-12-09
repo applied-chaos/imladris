@@ -129,12 +129,22 @@ def _error_detail(response: Response) -> str:
     return detail
 
 
+SCHEMA_VERSION = 1
+"""The request schema version the server requires on every write (`SchemaVersion::CURRENT`)."""
+
+
 @dataclass
 class Api:
     http: HttpClient
 
     def request(self, method: str, path: str, *, raw: bool = False, **kwargs: Any) -> Any:
-        response = self.http.request(method, f"/api{path}", **kwargs)
+        if method != "GET":
+            body = kwargs.get("json")
+            if isinstance(body, dict):
+                kwargs["json"] = {"schema_version": SCHEMA_VERSION, **body}
+            else:
+                kwargs["params"] = {**kwargs.get("params", {}), "schema_version": SCHEMA_VERSION}
+        response = self.http.request(method, f"/api/v1{path}", **kwargs)
         if response.status_code == 401:
             fail("Not signed in, or your token has expired. Run `imladris login`.")
         if response.is_error:

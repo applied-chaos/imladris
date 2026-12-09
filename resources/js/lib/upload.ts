@@ -1,5 +1,5 @@
 import { onBeforeUnmount, type Ref, watch } from 'vue';
-import { settle, xsrfToken } from './api';
+import { SCHEMA_VERSION, settle, withSchemaVersion, xsrfToken } from './api';
 
 /** XMLHttpRequest uploads: fetch cannot report bytes sent. Same headers, CSRF and `ApiError` as `request()`. */
 
@@ -99,7 +99,18 @@ export async function upload<T = never>(
     if (!(body instanceof FormData) && body.type !== '') {
         sent['Content-Type'] = body.type;
     }
-    const response = await send(method, url, body, { ...rest, headers: sent });
+    if (body instanceof FormData) {
+        body.set('schema_version', String(SCHEMA_VERSION));
+    }
+    const response = await send(
+        method,
+        body instanceof FormData ? url : withSchemaVersion(url),
+        body,
+        {
+            ...rest,
+            headers: sent,
+        },
+    );
     return settle(response.ok, response.status, response.statusText, response.text, parse);
 }
 

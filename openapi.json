@@ -10,7 +10,7 @@
         }
     ],
     "paths": {
-        "/account": {
+        "/v1/account": {
             "get": {
                 "operationId": "account.show",
                 "summary": "The signed-in person's profile: chosen and sign-in names, the avatar in use, and their sign-in identities",
@@ -89,7 +89,7 @@
                 }
             }
         },
-        "/account/avatar": {
+        "/v1/account/avatar": {
             "post": {
                 "operationId": "account.avatar.upload",
                 "summary": "Upload the cropped square image (at most 5 MB). It is validated and re-encoded to a 256x256 WebP with no metadata, and becomes the avatar in use",
@@ -179,7 +179,7 @@
                 }
             }
         },
-        "/settings/allowlist": {
+        "/v1/settings/allowlist": {
             "get": {
                 "operationId": "allowlist.index",
                 "summary": "The sign-in allowlist (Admin only): environment entries first, then the entries Admins added",
@@ -252,7 +252,7 @@
                 }
             }
         },
-        "/settings/allowlist/{entry}": {
+        "/v1/settings/allowlist/{entry}": {
             "patch": {
                 "operationId": "allowlist.update",
                 "summary": "Set or clear an entry's Admin flag (Admin only). Send the `version` you read",
@@ -408,7 +408,7 @@
                 }
             }
         },
-        "/token": {
+        "/v1/token": {
             "delete": {
                 "operationId": "token.revoke",
                 "summary": "Revoke the access token used for this request and its refresh token (CLI logout)",
@@ -429,7 +429,7 @@
                 }
             }
         },
-        "/me": {
+        "/v1/me": {
             "get": {
                 "operationId": "me",
                 "summary": "The authenticated principal behind this session or bearer token",
@@ -755,6 +755,9 @@
                     },
                     "current": {
                         "$ref": "#/components/schemas/AllowlistEntryData"
+                    },
+                    "code": {
+                        "type": "string"
                     }
                 },
                 "required": [

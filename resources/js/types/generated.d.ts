@@ -41,6 +41,11 @@ version: number | null,
 added_by: string | null,
 added_at: string | null,
 };
+export type ErrorData = {
+message: string,
+code: string,
+errors: Record<string, string[]> | null,
+};
 export type HealthChecks = {
 database: App.Health.CheckStatus,
 valkey: App.Health.CheckStatus,
@@ -66,9 +71,13 @@ scheme: string,
 export type StaleAllowlistEntry = {
 message: string,
 current: App.Data.AllowlistEntryData,
+code: string,
 };
 }
 namespace Health {
 export type CheckStatus = 'ok' | 'failing';
+}
+namespace References {
+export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST';
 }
 }

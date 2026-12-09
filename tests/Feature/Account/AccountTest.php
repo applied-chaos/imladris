@@ -50,16 +50,16 @@ describe('display name', function (): void {
         $person = signedIn();
         $api = Api::as($person);
 
-        $api->patch('/api/account', ['preferred_name' => '  Jo the Lead '])->assertOk()
+        $api->patch('/api/v1/account', ['preferred_name' => '  Jo the Lead '])->assertOk()
             ->assertJson(['display_name' => 'Jo the Lead', 'preferred_name' => 'Jo the Lead', 'provider_name' => $person->display_name]);
-        $api->get('/api/me')->assertJson(['display_name' => 'Jo the Lead']);
+        $api->get('/api/v1/me')->assertJson(['display_name' => 'Jo the Lead']);
 
-        $api->patch('/api/account', ['preferred_name' => null])->assertOk()
+        $api->patch('/api/v1/account', ['preferred_name' => null])->assertOk()
             ->assertJson(['display_name' => $person->display_name, 'preferred_name' => null]);
     });
 
     it('refuses a name over 100 characters', function (): void {
-        Api::as(signedIn())->patch('/api/account', ['preferred_name' => str_repeat('a', 101)])->assertUnprocessable();
+        Api::as(signedIn())->patch('/api/v1/account', ['preferred_name' => str_repeat('a', 101)])->assertUnprocessable();
     });
 
     it('survives a later sign-in that brings a different provider name', function (): void {
@@ -67,7 +67,7 @@ describe('display name', function (): void {
         BrowserSession::login();
         $person = Principal::query()->sole();
         expect($person->display_name)->toBe('Jo Okafor');
-        Api::as($person)->patch('/api/account', ['preferred_name' => 'Chosen'])->assertOk();
+        Api::as($person)->patch('/api/v1/account', ['preferred_name' => 'Chosen'])->assertOk();
 
         $idp->claims['name'] = 'Joanna Okafor';
         BrowserSession::login();
@@ -142,13 +142,13 @@ describe('provider picture', function (): void {
         $first = Principal::query()->sole()->provider_avatar_hash;
 
         travel(16)->minutes();
-        $browser->get('/api/me')->assertOk();
+        $browser->get('/api/v1/me')->assertOk();
         $fetches = fn (string $url): int => Http::recorded(fn (Request $r): bool => $r->url() === $url)->count();
         expect($fetches('https://pics.test/one.png'))->toBe(1);
 
         $idp->claims['picture'] = 'https://pics.test/two.png';
         travel(16)->minutes();
-        $browser->get('/api/me')->assertOk();
+        $browser->get('/api/v1/me')->assertOk();
 
         expect($fetches('https://pics.test/two.png'))->toBe(1)->and(Principal::query()->sole()->provider_avatar_hash)->not->toBe($first);
     });
@@ -159,7 +159,7 @@ describe('upload', function (): void {
         $person = signedIn();
         $file = UploadedFile::fake()->createWithContent('me.png', Images::png(500, 300));
 
-        $response = Api::as($person)->upload('/api/account/avatar', [], ['image' => $file])->assertCreated();
+        $response = Api::as($person)->upload('/api/v1/account/avatar', [], ['image' => $file])->assertCreated();
 
         $person->refresh();
         $stored = Storage::get("avatars/{$person->id}/upload.webp");
@@ -174,7 +174,7 @@ describe('upload', function (): void {
         $source = Images::jpegWithExif();
         expect($source)->toContain('SECRET-GPS-POSITION');
 
-        Api::as($person)->upload('/api/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent('p.jpg', $source)])->assertCreated();
+        Api::as($person)->upload('/api/v1/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent('p.jpg', $source)])->assertCreated();
 
         $stored = Storage::get("avatars/{$person->id}/upload.webp");
         assert(is_string($stored));
@@ -186,7 +186,7 @@ describe('upload', function (): void {
     it('rejects SVG, non-images and oversize files', function (string $name, string $content): void {
         $person = signedIn();
 
-        Api::as($person)->upload('/api/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent($name, $content)])->assertUnprocessable();
+        Api::as($person)->upload('/api/v1/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent($name, $content)])->assertUnprocessable();
 
         expect(Storage::allFiles())->toBe([])->and($person->refresh()->upload_avatar_hash)->toBeNull();
     })->with([
@@ -203,13 +203,13 @@ describe('upload', function (): void {
         $person = Principal::query()->sole();
         $api = Api::as($person);
 
-        $api->patch('/api/account', ['avatar_choice' => 'upload'])->assertUnprocessable();
-        $api->upload('/api/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent('a.png', Images::png())])->assertCreated();
-        $api->patch('/api/account', ['avatar_choice' => 'provider'])->assertOk()->assertJson(['avatar_choice' => 'provider']);
-        $api->patch('/api/account', ['avatar_choice' => 'none'])->assertOk()->assertJson(['avatar_choice' => 'none', 'avatar_url' => null]);
-        $api->patch('/api/account', ['avatar_choice' => 'upload'])->assertOk();
+        $api->patch('/api/v1/account', ['avatar_choice' => 'upload'])->assertUnprocessable();
+        $api->upload('/api/v1/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent('a.png', Images::png())])->assertCreated();
+        $api->patch('/api/v1/account', ['avatar_choice' => 'provider'])->assertOk()->assertJson(['avatar_choice' => 'provider']);
+        $api->patch('/api/v1/account', ['avatar_choice' => 'none'])->assertOk()->assertJson(['avatar_choice' => 'none', 'avatar_url' => null]);
+        $api->patch('/api/v1/account', ['avatar_choice' => 'upload'])->assertOk();
 
-        $api->delete('/api/account/avatar')->assertOk()->assertJson(['avatar_choice' => 'provider', 'upload_avatar_url' => null]);
+        $api->delete('/api/v1/account/avatar')->assertOk()->assertJson(['avatar_choice' => 'provider', 'upload_avatar_url' => null]);
         expect(Storage::exists("avatars/{$person->id}/upload.webp"))->toBeFalse();
     });
 
@@ -218,7 +218,7 @@ describe('upload', function (): void {
 describe('serving', function (): void {
     it('needs a session and answers the stored image with long cache headers', function (): void {
         $person = signedIn();
-        Api::as($person)->upload('/api/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent('a.png', Images::png())])->assertCreated();
+        Api::as($person)->upload('/api/v1/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent('a.png', Images::png())])->assertCreated();
         $person->refresh();
         $url = "/avatars/{$person->id}/{$person->upload_avatar_hash}";
 
@@ -239,7 +239,7 @@ describe('serving', function (): void {
 
     it('puts the avatar URL in the shared user prop', function (): void {
         $person = signedIn();
-        Api::as($person)->upload('/api/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent('a.png', Images::png())])->assertCreated();
+        Api::as($person)->upload('/api/v1/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent('a.png', Images::png())])->assertCreated();
 
         Web::as($person->refresh())->get('/')->assertInertia(
             fn (AssertableInertia $page) => $page->where('auth.user.avatar_url', "/avatars/{$person->id}/{$person->upload_avatar_hash}"),

@@ -38,7 +38,7 @@ describe('api', () => {
             'Content-Type': 'application/json',
             Accept: 'application/json',
         });
-        expect(init.body).toBe('{"version":1}');
+        expect(init.body).toBe('{"schema_version":1,"version":1}');
 
         respond(200, []);
         await api.get('/api/x');

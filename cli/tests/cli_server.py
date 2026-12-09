@@ -42,7 +42,11 @@ class Server:
 
     def sent(self, index: int = 0) -> dict[str, Any]:
         body: dict[str, Any] = json.loads(self.requests[index].content)
+        assert body.pop("schema_version") == 1, "every write states schema_version"
         return body
 
     def params(self, index: int = 0) -> dict[str, str]:
-        return dict(self.requests[index].url.params)
+        params = dict(self.requests[index].url.params)
+        if self.requests[index].method != "GET":
+            assert params.pop("schema_version") == "1", "every write states schema_version"
+        return params

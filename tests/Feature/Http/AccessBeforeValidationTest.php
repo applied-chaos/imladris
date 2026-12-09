@@ -9,6 +9,6 @@ it('answers a non-Admin 403 before validating Admin-only bodies, and still 422s 
     $admin = Api::as(Principal::factory()->admin()->create());
     $person = Api::as(Principal::factory()->create());
 
-    $person->post('/api/settings/allowlist', [])->assertForbidden();
-    $admin->post('/api/settings/allowlist', [])->assertUnprocessable();
+    $person->post('/api/v1/settings/allowlist', [])->assertForbidden();
+    $admin->post('/api/v1/settings/allowlist', [])->assertUnprocessable();
 });

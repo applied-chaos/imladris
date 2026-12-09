@@ -73,7 +73,7 @@ async function add(): Promise<void> {
     reset();
     adding.value = true;
     try {
-        await api.post('/api/settings/allowlist', {
+        await api.post('/api/v1/settings/allowlist', {
             kind: form.kind,
             value: form.value,
             is_admin: form.is_admin,
@@ -101,7 +101,7 @@ async function setAdmin(entry: Entry): Promise<void> {
     reset();
     acting.value = true;
     try {
-        await api.patch(`/api/settings/allowlist/${entry.id}`, { version: entry.version, is_admin: !entry.is_admin });
+        await api.patch(`/api/v1/settings/allowlist/${entry.id}`, { version: entry.version, is_admin: !entry.is_admin });
         toast(`${entry.value} is ${entry.is_admin ? 'no longer' : 'now'} an Admin.`);
         router.reload();
     } catch (error) {
@@ -119,7 +119,7 @@ async function remove(): Promise<void> {
     reset();
     acting.value = true;
     try {
-        await api.delete(`/api/settings/allowlist/${entry.id}?version=${entry.version}`);
+        await api.delete(`/api/v1/settings/allowlist/${entry.id}?version=${entry.version}`);
         toast(`${entry.value} removed from the allowlist.`);
         router.reload();
     } catch (error) {

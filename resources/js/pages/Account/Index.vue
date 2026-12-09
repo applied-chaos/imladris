@@ -53,7 +53,7 @@ async function saveName(clear: boolean): Promise<void> {
     nameError.value = '';
     saving.value = true;
     try {
-        adopt(await api.patch<App.Data.AccountData>('/api/account', { preferred_name: clear ? null : trimmed.value }));
+        adopt(await api.patch<App.Data.AccountData>('/api/v1/account', { preferred_name: clear ? null : trimmed.value }));
         toast(clear ? 'Now showing your sign-in name.' : 'Display name saved.');
     } catch (error) {
         nameError.value = error instanceof ApiError ? (error.firstError('preferred_name') ?? error.message) : errorMessage(error);
@@ -65,7 +65,7 @@ async function saveName(clear: boolean): Promise<void> {
 async function choose(choice: Choice): Promise<void> {
     avatarError.value = '';
     try {
-        adopt(await api.patch<App.Data.AccountData>('/api/account', { avatar_choice: choice }));
+        adopt(await api.patch<App.Data.AccountData>('/api/v1/account', { avatar_choice: choice }));
     } catch (error) {
         avatarError.value = errorMessage(error);
     }
@@ -94,7 +94,7 @@ async function send(blob: Blob): Promise<void> {
     const body = new FormData();
     body.append('image', blob, 'avatar.png');
     try {
-        adopt(await upload<App.Data.AccountData>('POST', '/api/account/avatar', body, { onProgress: (p) => (sent.value = Math.round((p.loaded / p.total) * 100)) }));
+        adopt(await upload<App.Data.AccountData>('POST', '/api/v1/account/avatar', body, { onProgress: (p) => (sent.value = Math.round((p.loaded / p.total) * 100)) }));
         picked.value = null;
         toast('Avatar updated.');
     } catch (error) {
@@ -107,7 +107,7 @@ async function send(blob: Blob): Promise<void> {
 async function removeUpload(): Promise<void> {
     avatarError.value = '';
     try {
-        adopt(await api.delete<App.Data.AccountData>('/api/account/avatar'));
+        adopt(await api.delete<App.Data.AccountData>('/api/v1/account/avatar'));
         toast('Uploaded avatar removed.');
     } catch (error) {
         avatarError.value = errorMessage(error);

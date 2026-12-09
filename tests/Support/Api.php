@@ -22,7 +22,23 @@ use function Pest\Laravel\putJson;
 /** A Principal calling the JSON API with a real Passport bearer token. */
 final class Api
 {
-    private function __construct(private readonly string $token) {}
+    /** @param array<string, string> $headers */
+    private function __construct(private readonly string $token, private readonly array $headers = []) {}
+
+    /** The same caller, sending `Idempotency-Key: $key` on every request. */
+    public function idempotent(string $key): self
+    {
+        return new self($this->token, [...$this->headers, 'Idempotency-Key' => $key]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function versioned(array $data): array
+    {
+        return array_key_exists('schema_version', $data) ? $data : ['schema_version' => 1, ...$data];
+    }
 
     public static function as(Principal $principal): self
     {
@@ -63,7 +79,7 @@ final class Api
      */
     public function post(string $uri, array $data = []): TestResponse
     {
-        return $this->send(fn (array $h): TestResponse => postJson($uri, $data, $h));
+        return $this->send(fn (array $h): TestResponse => postJson($uri, self::versioned($data), $h));
     }
 
     /**
@@ -86,7 +102,7 @@ final class Api
      */
     public function postFile(string $uri, array $data): TestResponse
     {
-        return $this->send(fn (array $h): TestResponse => post($uri, $data, [...$h, 'Accept' => 'application/json']));
+        return $this->send(fn (array $h): TestResponse => post($uri, self::versioned($data), [...$h, 'Accept' => 'application/json']));
     }
 
     /**
@@ -95,7 +111,7 @@ final class Api
      */
     public function patch(string $uri, array $data = []): TestResponse
     {
-        return $this->send(fn (array $h): TestResponse => patchJson($uri, $data, $h));
+        return $this->send(fn (array $h): TestResponse => patchJson($uri, self::versioned($data), $h));
     }
 
     /**
@@ -105,7 +121,7 @@ final class Api
      */
     public function upload(string $uri, array $data, array $files): TestResponse
     {
-        return $this->send(fn (array $h): TestResponse => call('POST', $uri, $data, [], $files, [
+        return $this->send(fn (array $h): TestResponse => call('POST', $uri, self::versioned($data), [], $files, [
             'HTTP_AUTHORIZATION' => $h['Authorization'], 'HTTP_ACCEPT' => 'application/json',
         ]));
     }
@@ -116,13 +132,13 @@ final class Api
      */
     public function put(string $uri, array $data = []): TestResponse
     {
-        return $this->send(fn (array $h): TestResponse => putJson($uri, $data, $h));
+        return $this->send(fn (array $h): TestResponse => putJson($uri, self::versioned($data), $h));
     }
 
     /** @return TestResponse<Response> */
     public function delete(string $uri): TestResponse
     {
-        return $this->send(fn (array $h): TestResponse => deleteJson($uri, [], $h));
+        return $this->send(fn (array $h): TestResponse => deleteJson($uri, str_contains($uri, 'schema_version') ? [] : self::versioned([]), $h));
     }
 
     /**
@@ -133,6 +149,6 @@ final class Api
     {
         Auth::forgetGuards();
 
-        return $request(['Authorization' => 'Bearer '.$this->token]);
+        return $request([...$this->headers, 'Authorization' => 'Bearer '.$this->token]);
     }
 }

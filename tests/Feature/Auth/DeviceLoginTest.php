@@ -67,7 +67,7 @@ it('gives the CLI short-lived tokens with a refresh token once approved', functi
     $tokens = approvedCliTokens();
 
     expect($tokens['expires_in'])->toBe(3600)->and($tokens['refresh_token'])->not->toBeEmpty();
-    getJson('/api/me', bearer($tokens['access_token']))
+    getJson('/api/v1/me', bearer($tokens['access_token']))
         ->assertOk()
         ->assertJson(['username' => 'j.okafor', 'is_admin' => true]);
 });
@@ -83,15 +83,15 @@ it('refreshes the CLI tokens', function (): void {
     assert(is_string($fresh));
 
     expect($fresh)->not->toBe($tokens['access_token']);
-    getJson('/api/me', bearer($fresh))->assertOk();
+    getJson('/api/v1/me', bearer($fresh))->assertOk();
 });
 
 it('revokes the access and refresh tokens on logout', function (): void {
     $tokens = approvedCliTokens();
 
-    deleteJson('/api/token', headers: bearer($tokens['access_token']))->assertNoContent();
+    deleteJson('/api/v1/token', headers: bearer($tokens['access_token']))->assertNoContent();
 
-    getJson('/api/me', bearer($tokens['access_token']))->assertUnauthorized();
+    getJson('/api/v1/me', bearer($tokens['access_token']))->assertUnauthorized();
     postJson('/oauth/token', [
         'grant_type' => 'refresh_token',
         'refresh_token' => $tokens['refresh_token'],
@@ -100,7 +100,7 @@ it('revokes the access and refresh tokens on logout', function (): void {
 });
 
 it('rejects a garbage bearer token', function (): void {
-    getJson('/api/me', bearer('nonsense'))->assertUnauthorized();
+    getJson('/api/v1/me', bearer('nonsense'))->assertUnauthorized();
 });
 
 it('does not CSRF-check bearer requests', function (): void {
@@ -114,8 +114,8 @@ it('ignores the session cookie when a request carries a bearer token', function 
     FakeIdentityProvider::install();
     $browser = BrowserSession::login();
 
-    $browser->get('/api/me', headers: bearer('nonsense'))->assertUnauthorized();
-    $browser->get('/api/me')->assertOk();
+    $browser->get('/api/v1/me', headers: bearer('nonsense'))->assertUnauthorized();
+    $browser->get('/api/v1/me')->assertOk();
 });
 
 describe('group re-read for bearer principals', function (): void {
@@ -128,10 +128,10 @@ describe('group re-read for bearer principals', function (): void {
         $idp->claims['groups'] = [];
 
         travel(14)->minutes();
-        getJson('/api/me', bearer($token))->assertOk()->assertJson(['is_admin' => true]);
+        getJson('/api/v1/me', bearer($token))->assertOk()->assertJson(['is_admin' => true]);
 
         travel(2)->minutes();
-        getJson('/api/me', bearer($token))->assertOk()->assertJson(['is_admin' => false]);
+        getJson('/api/v1/me', bearer($token))->assertOk()->assertJson(['is_admin' => false]);
         expect($idp->refreshes)->toBe(1);
     });
 
@@ -143,9 +143,9 @@ describe('group re-read for bearer principals', function (): void {
         $token = DeviceLogin::tokens($device['device_code'])['access_token'];
 
         travel(16)->minutes();
-        getJson('/api/me', bearer($token))->assertOk();
-        getJson('/api/me', bearer($token))->assertOk();
-        $browser->get('/api/me')->assertOk();
+        getJson('/api/v1/me', bearer($token))->assertOk();
+        getJson('/api/v1/me', bearer($token))->assertOk();
+        $browser->get('/api/v1/me')->assertOk();
 
         expect($idp->refreshes)->toBe(1);
     });
@@ -159,10 +159,10 @@ describe('group re-read for bearer principals', function (): void {
         $idp->refreshStatus = 400;
 
         travel(16)->minutes();
-        getJson('/api/me', bearer($tokens['access_token']))->assertUnauthorized();
+        getJson('/api/v1/me', bearer($tokens['access_token']))->assertUnauthorized();
 
         $idp->refreshStatus = 200;
-        getJson('/api/me', bearer($tokens['access_token']))->assertUnauthorized();
+        getJson('/api/v1/me', bearer($tokens['access_token']))->assertUnauthorized();
         postJson('/oauth/token', [
             'grant_type' => 'refresh_token',
             'refresh_token' => $tokens['refresh_token'],
@@ -179,10 +179,10 @@ describe('group re-read for bearer principals', function (): void {
         $idp->refreshStatus = 503;
 
         travel(16)->minutes();
-        getJson('/api/me', bearer($token))->assertUnauthorized();
+        getJson('/api/v1/me', bearer($token))->assertUnauthorized();
 
         $idp->refreshStatus = 200;
-        getJson('/api/me', bearer($token))->assertOk();
+        getJson('/api/v1/me', bearer($token))->assertOk();
     });
 });
 
