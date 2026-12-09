@@ -66,10 +66,10 @@ it('lists unreviewed, disputed and stale Assertions as limitations, keeping only
     $api->patch(Asserted::path($incident, "/{$stale}"), Reported::revision($staleRevision, 'Claim that moved on, reworded.'))->assertOk();
 
     $report = $api->get(Reported::path($incident))->assertOk();
-    $limits = collect($report->json('report.limitations'))->map(fn (array $l): string => "{$l['kind']}:{$l['assertion']}")->all();
+    $limits = array_map(static fn (string $kind, string $assertion): string => "{$kind}:{$assertion}", Json::column($report, 'kind', 'report.limitations'), Json::column($report, 'assertion', 'report.limitations'));
 
     expect($limits)->toBe(["unreviewed:{$unreviewed}", "disputed:{$disputed}", "stale:{$stale}"])
-        ->and(array_column($report->json('report.conclusions'), 'reference'))->toBe([$stale])
+        ->and(Json::column($report, 'reference', 'report.conclusions'))->toBe([$stale])
         ->and($report->json('report.conclusions.0.review_status'))->toBe('stale')
         ->and($report->json('report.counts'))->toMatchArray(['accepted' => 1, 'proposed' => 1, 'disputed' => 1, 'stale' => 1])
         ->and($report->json('report.limitations.1.detail'))->toContain('Logs say otherwise.')
@@ -87,7 +87,7 @@ it('flags a high-confidence conclusion that rests on one source', function (): v
     ]);
     Reviewed::review($reviewer, $incident, $reference, $revision)->assertCreated();
 
-    $kinds = array_column($api->get(Reported::path($incident))->assertOk()->json('report.limitations'), 'kind');
+    $kinds = Json::column($api->get(Reported::path($incident))->assertOk(), 'kind', 'report.limitations');
 
     expect($kinds)->toBe(['single_source']);
 });
@@ -107,8 +107,8 @@ it('is as of the time asked: Reviews and Revisions after it are not in it', func
 
     expect($before->json('report.as_of'))->toBe('2026-12-10T09:30:00.000000Z')
         ->and($before->json('report.conclusions'))->toBe([])
-        ->and(array_column($before->json('report.limitations'), 'kind'))->toBe(['unreviewed'])
-        ->and(array_column($after->json('report.conclusions'), 'reference'))->toBe([$reference])
+        ->and(Json::column($before, 'kind', 'report.limitations'))->toBe(['unreviewed'])
+        ->and(Json::column($after, 'reference', 'report.conclusions'))->toBe([$reference])
         ->and($api->get(Reported::path($incident, '2026-12-10T08:00:00Z'))->json('report.counts.proposed'))->toBe(0);
 });
 
@@ -136,7 +136,7 @@ it('gives the same bytes and digest for the same as-of time', function (): void 
 
     expect($second->json())->toBe($first->json())
         ->and($first->json('digest'))->toMatch('/^[0-9a-f]{64}$/')
-        ->and($first->json('markdown_digest'))->toBe(hash('sha256', $first->json('markdown')));
+        ->and($first->json('markdown_digest'))->toBe(hash('sha256', Json::string($first, 'markdown')));
 });
 
 it('publishes an immutable Published Report with digest, as-of time and author, and a Reviewer only', function (): void {
@@ -192,7 +192,7 @@ it('does not change a Published Report when the Incident moves on, and publishin
         ->and($later->json('reference'))->not->toBe($first->json('reference'))
         ->and($later->json('report.counts.proposed'))->toBe(2);
 
-    $fetched = $api->get(Reported::publishPath($incident, '/'.$first->json('reference')))->assertOk();
+    $fetched = $api->get(Reported::publishPath($incident, '/'.Json::string($first, 'reference')))->assertOk();
     $list = $api->get(Reported::publishPath($incident))->assertOk();
 
     expect($fetched->json())->toBe($first->json())
@@ -208,8 +208,8 @@ it('keeps a Published Report to its own Incident and gives nobody else a read', 
     $published = Api::as(Incidents::holding(Role::Reviewer, $incident))->post(Reported::publishPath($incident), [])->assertCreated();
     $outsider = Api::as(Incidents::holding(Role::Reviewer, $other));
 
-    $outsider->get(Reported::publishPath($incident, '/'.$published->json('reference')))->assertForbidden();
-    $outsider->get(Reported::publishPath($other, '/'.$published->json('reference')))->assertNotFound();
+    $outsider->get(Reported::publishPath($incident, '/'.Json::string($published, 'reference')))->assertForbidden();
+    $outsider->get(Reported::publishPath($other, '/'.Json::string($published, 'reference')))->assertNotFound();
     $outsider->get(Reported::path($incident))->assertForbidden();
 });
 
@@ -264,9 +264,8 @@ it('withholds Restricted Evidence from every reader of a report, including a Rea
                 ->and($text)->not->toContain('crown-jewels', "{$name} must not see its name")
                 ->and($text)->not->toContain('vault-admin', "{$name} must not see the Observation's content")
                 ->and($text)->not->toContain($secret->claimed_sha256);
-            $report = $view->json('report');
-            expect($report['conclusions'][0]['evidence'])->toBe([$plain->reference])
-                ->and($report['conclusions'][0]['restricted_evidence'])->toBe(1);
+            expect($view->json('report.conclusions.0.evidence'))->toBe([$plain->reference])
+                ->and($view->json('report.conclusions.0.restricted_evidence'))->toBe(1);
         }
     }
 });
@@ -281,7 +280,7 @@ it('registers the Published Reports table as Incident-owned and exports its audi
     $export = $admin->get("/api/v1/incidents/{$incident->reference}/audit-export")->assertOk();
 
     expect($owned)->toContain('published_reports')
-        ->and(array_column($export->json('data'), 'entity_type'))->toContain('published_reports');
+        ->and(Json::column($export, 'entity_type', 'data'))->toContain('published_reports');
 });
 
 it('reports Vulnerability Instances as their accepted, reviewed State Assertions leave them, for a Read-only stakeholder too', function (): void {
@@ -300,16 +299,15 @@ it('reports Vulnerability Instances as their accepted, reviewed State Assertions
     Reviewed::at('09:30:00');
 
     $report = Api::as(Incidents::holding(Role::ReadOnlyStakeholder, $incident))->get(Reported::path($incident))->assertOk();
-    $row = $report->json('report.vulnerabilities.0');
 
     expect($report->json('report.vulnerabilities'))->toHaveCount(1)
-        ->and($row['instance'])->toBe($instance)
-        ->and($row['name'])->toBe("CVE-2024-3094 on {$host->current?->typed()->name}")
-        ->and($row['readings'])->toBe([
+        ->and($report->json('report.vulnerabilities.0.instance'))->toBe($instance)
+        ->and($report->json('report.vulnerabilities.0.name'))->toBe("CVE-2024-3094 on {$host->current?->typed()->name}")
+        ->and($report->json('report.vulnerabilities.0.readings'))->toBe([
             ['dimension' => 'exposure', 'value' => 'exposed', 'assertion' => $exposure],
             ['dimension' => 'remediation', 'value' => 'remediated', 'assertion' => $newer],
         ])
-        ->and(array_column($report->json('report.limitations'), 'assertion'))->toBe([$pending])
+        ->and(Json::column($report, 'assertion', 'report.limitations'))->toBe([$pending])
         ->and($report->json('markdown'))->toContain('## Vulnerabilities', "{$instance} CVE-2024-3094", "remediation remediated ({$newer})")
         ->and($report->json('markdown'))->not->toContain("remediation in_progress ({$remediation})");
 

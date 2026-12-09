@@ -62,7 +62,7 @@ final class ReportMarkdown
             '',
             self::inline($c->statement),
             '',
-            '- Confidence: '.($c->confidence?->value ?? 'not assessed'),
+            '- Confidence: '.($c->confidence === null ? 'not assessed' : $c->confidence->value),
             "- Review: {$c->review_status->value}".($c->reviewed_by === null ? '' : ", accepted by {$c->reviewed_by} at {$c->reviewed_at}"),
             "- Independent support: {$support->evidence_objects} Evidence Objects under {$support->supporting_observations} supporting Observations",
             '- Revision: '.$c->revision,

@@ -100,8 +100,8 @@ final readonly class ReportBuilder
         foreach ($byInstance as $reference => $instance) {
             $readings = [];
             foreach (VulnerabilityDimension::cases() as $dimension) {
-                [$a, , $value] = $instance['best'][$dimension->value] ?? [null, null, null];
-                $a === null || $readings[] = new ReportVulnerabilityReadingData($dimension, $value, $a->reference);
+                $held = $instance['best'][$dimension->value] ?? null;
+                $held === null || $readings[] = new ReportVulnerabilityReadingData($dimension, $held[2], $held[0]->reference);
             }
             $rows[] = new ReportVulnerabilityData($reference, $instance['name'], $readings);
         }
@@ -160,7 +160,7 @@ final readonly class ReportBuilder
             $found[] = new ReportLimitationData(ReportLimitationKind::Unreviewed, $a->reference, $statement, $a->hypothesis ? 'No Reviewer has judged it, and nothing supports it yet (a hypothesis).' : 'No Reviewer has judged it.');
         }
         if ($a->disposition === Disposition::Disputed) {
-            $found[] = new ReportLimitationData(ReportLimitationKind::Disputed, $a->reference, $statement, 'A Reviewer disputed it: '.($a->review?->rationale ?? ''));
+            $found[] = new ReportLimitationData(ReportLimitationKind::Disputed, $a->reference, $statement, 'A Reviewer disputed it: '.($a->review === null ? '' : $a->review->rationale));
         }
         if (self::staleAndMaterial($a)) {
             $found[] = new ReportLimitationData(ReportLimitationKind::Stale, $a->reference, $statement, $this->staleDetail($a));
@@ -204,13 +204,15 @@ final readonly class ReportBuilder
         $ids = array_keys($observationIds);
         $retracted = Retraction::query()->whereIn('observation_id', $ids)->where('retracted_at', '<=', $asOf)->pluck('observation_id')->flip()->all();
 
-        $references = DB::table('observations')->whereIn('id', $ids)->pluck('reference_number', 'id')->all();
+        /** @var array<string, int> $references */
+        $references = DB::table('observations')->whereIn('id', $ids)->pluck('reference_number', 'id')->map(static fn (mixed $n): int => is_int($n) ? $n : 0)->all();
+        /** @var array<string, list<array{id: string, number: int, restricted: bool}>> $itemsBy */
+        $itemsBy = [];
         $rows = DB::table('observation_evidence as oe')->join('evidence_items as i', 'i.id', '=', 'oe.evidence_item_id')
             ->whereIn('oe.observation_id', $ids)->select('oe.observation_id', 'i.id', 'i.reference_number', 'i.sensitivity')->get();
-        /** @var array<string, list<object{id: string, reference_number: int, sensitivity: string}>> $itemsBy */
-        $itemsBy = [];
         foreach ($rows as $row) {
-            $itemsBy[(string) $row->observation_id][] = $row;
+            assert(is_string($row->observation_id) && is_string($row->id) && is_int($row->reference_number));
+            $itemsBy[$row->observation_id][] = ['id' => $row->id, 'number' => $row->reference_number, 'restricted' => $row->sensitivity === Sensitivity::Restricted->value];
         }
 
         $out = [];
@@ -222,12 +224,13 @@ final readonly class ReportBuilder
                 if (isset($retracted[$observationId])) {
                     continue;
                 }
-                $observations[(int) $references[$observationId]] = (string) new Reference(ReferenceType::Observation, (int) $references[$observationId]);
+                $number = $references[$observationId] ?? 0;
+                $observations[$number] = (string) new Reference(ReferenceType::Observation, $number);
                 foreach ($itemsBy[$observationId] ?? [] as $item) {
-                    if ($item->sensitivity === Sensitivity::Restricted->value) {
-                        $restricted[$item->id] = true;
+                    if ($item['restricted']) {
+                        $restricted[$item['id']] = true;
                     } else {
-                        $items[(int) $item->reference_number] = (string) new Reference(ReferenceType::Evidence, (int) $item->reference_number);
+                        $items[$item['number']] = (string) new Reference(ReferenceType::Evidence, $item['number']);
                     }
                 }
             }
