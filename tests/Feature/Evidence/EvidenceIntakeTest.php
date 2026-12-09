@@ -9,6 +9,7 @@ use App\Evidence\VerifyEvidence;
 use App\Incidents\Incident;
 use App\Incidents\Role;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\Api;
@@ -314,4 +315,47 @@ it('validates registration bodies', function (): void {
     $api->post($path, [...Evidence::body('x'), 'size' => 0])->assertJsonValidationErrors('size');
     $api->post($path, [...Evidence::body('x'), 'acquired_at' => 'yesterday-ish'])->assertJsonValidationErrors('acquired_at');
     $api->post($path, [...Evidence::body('x'), 'sha256' => strtoupper(hash('sha256', 'x'))])->assertCreated()->assertJsonPath('item.claimed_sha256', hash('sha256', 'x'));
+});
+
+it('audits every Evidence Item and Object change: who registered, who completed, the job verifying', function (): void {
+    $store = intakeStore();
+    $incident = Incidents::create();
+    $person = Incidents::holding(Role::Investigator, $incident);
+    $item = Evidence::upload(Api::as($person), $store, $incident, 'audited');
+    Evidence::verify($item);
+
+    $rows = DB::table('audit_log')->where('entity_type', 'evidence_items')->where('entity_id', $item->id)->orderBy('sequence')->get();
+    $states = $rows->map(static fn (stdClass $row): string => Json::state((string) $row->after));
+
+    expect($rows->pluck('action')->all())->toBe(['created', 'updated', 'updated', 'updated'])
+        ->and($states->all())->toBe(['registered', 'uploading', 'verifying', 'stored'])
+        ->and($rows->pluck('author_id')->all())->toBe([$person->id, $person->id, $person->id, null])
+        ->and(DB::table('audit_log')->where('entity_type', 'evidence_objects')->where('action', 'created')->whereNull('author_id')->count())->toBe(1);
+});
+
+it('audits a failed verification with the system as author', function (): void {
+    $store = intakeStore();
+    $incident = Incidents::create();
+    $item = Evidence::verify(Evidence::upload(investigatorOn($incident), $store, $incident, 'bad', ['sha256' => str_repeat('1', 64)]));
+
+    $last = DB::table('audit_log')->where('entity_id', $item->id)->orderByDesc('sequence')->first();
+    expect($last?->author_id)->toBeNull()->and(Json::state((string) $last?->after))->toBe('failed');
+});
+
+it('queues verification again only for Items stuck verifying past the timeout', function (): void {
+    $store = intakeStore();
+    $incident = Incidents::create();
+    $stalled = Evidence::upload(investigatorOn($incident), $store, $incident, 'stalled');
+    $recent = Evidence::upload(investigatorOn($incident), $store, $incident, 'recent');
+    $done = Evidence::verify(Evidence::upload(investigatorOn($incident), $store, $incident, 'done'));
+    Date::setTestNow(now()->addMinutes(61));
+    $recent->forceFill(['updated_at' => now()])->saveQuietly();
+    Queue::fake();
+
+    $this->artisan('evidence:requeue-stalled')->assertSuccessful();
+
+    Queue::assertPushed(VerifyEvidence::class, 1);
+    Queue::assertPushed(VerifyEvidence::class, static fn (VerifyEvidence $job): bool => $job->itemId === $stalled->id);
+    expect($done->state)->toBe(EvidenceState::Stored);
+    Date::setTestNow();
 });

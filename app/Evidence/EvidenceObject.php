@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Evidence;
 
+use App\Records\AuditTrail;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +27,11 @@ final class EvidenceObject extends Model
     protected $table = 'evidence_objects';
 
     protected $guarded = [];
+
+    protected static function booted(): void
+    {
+        self::created(static fn (self $object) => AuditTrail::append('evidence_objects', $object->id, 'created', null, null, $object->getAttributes()));
+    }
 
     protected function casts(): array
     {

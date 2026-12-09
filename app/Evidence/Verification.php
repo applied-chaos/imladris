@@ -6,7 +6,6 @@ namespace App\Evidence;
 
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use LogicException;
 use Psr\Http\Message\StreamInterface;
 
@@ -83,15 +82,8 @@ final readonly class Verification
             }
 
             DB::transaction(function () use ($item, $digest, $size, $key): void {
-                EvidenceObject::query()->insertOrIgnore([
-                    'id' => (string) Str::uuid7(),
-                    'sha256' => $digest,
-                    'size' => $size,
-                    'key' => $key,
-                    'created_at' => Date::now(),
-                ]);
-                $object = EvidenceObject::query()->where('sha256', $digest)->firstOrFail();
-                $item->update([
+                $object = EvidenceObject::query()->firstOrCreate(['sha256' => $digest], ['size' => $size, 'key' => $key]);
+                $item->advance([
                     'state' => EvidenceState::Stored,
                     'evidence_object_id' => $object->id,
                     'actual_sha256' => $digest,
@@ -107,7 +99,7 @@ final readonly class Verification
 
     private function fail(EvidenceItem $item, string $reason, ?string $digest = null, ?int $size = null): void
     {
-        $item->update(['state' => EvidenceState::Failed, 'failure' => $reason, 'actual_sha256' => $digest, 'actual_size' => $size]);
+        $item->advance(['state' => EvidenceState::Failed, 'failure' => $reason, 'actual_sha256' => $digest, 'actual_size' => $size]);
     }
 
     /** @return array{string, int} */

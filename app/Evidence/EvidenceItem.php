@@ -6,12 +6,14 @@ namespace App\Evidence;
 
 use App\Incidents\Incident;
 use App\Models\Principal;
+use App\Records\AuditTrail;
 use App\References\HasDisplayReference;
 use App\References\ReferenceType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One acquisition of bytes (`EVD-n`): its provenance is set at registration and never changes; only intake progress does.
@@ -46,6 +48,32 @@ final class EvidenceItem extends Model
     protected $table = 'evidence_items';
 
     protected $guarded = [];
+
+    /** Who is acting for the next audited change; null is the system (a queued job). */
+    private ?string $actorId = null;
+
+    protected static function booted(): void
+    {
+        self::created(static fn (self $item) => AuditTrail::append('evidence_items', $item->id, 'created', $item->registered_by, null, $item->getAttributes()));
+
+        self::updated(static function (self $item): void {
+            AuditTrail::append('evidence_items', $item->id, 'updated', $item->actorId, $item->getRawOriginal(), $item->getAttributes());
+            $item->actorId = null;
+        });
+    }
+
+    /**
+     * Change intake progress with its audit row in one transaction. `$by` is the acting Principal, null for a job.
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    public function advance(array $changes, ?Principal $by = null): void
+    {
+        DB::transaction(function () use ($changes, $by): void {
+            $this->actorId = $by?->id;
+            $this->update($changes);
+        });
+    }
 
     public static function referenceType(): ReferenceType
     {

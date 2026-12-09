@@ -10,6 +10,7 @@ use App\Http\Api\ApiException;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /** Registration, resumable upload and completion of Evidence Items (ADR 0042); the bytes never pass through PHP. */
@@ -50,7 +51,7 @@ final readonly class Intake
     }
 
     /** Fresh URLs for the parts the store does not hold yet, so an interrupted upload carries on where it stopped. */
-    public function plan(EvidenceItem $item): UploadPlanData
+    public function plan(EvidenceItem $item, Principal $by): UploadPlanData
     {
         if (! in_array($item->state, [EvidenceState::Registered, EvidenceState::Uploading], true) || $item->upload_id === null) {
             throw new ApiException(409, 'evidence.not_uploading', 'This Evidence Item is not waiting for upload parts.');
@@ -62,7 +63,7 @@ final readonly class Intake
 
         $expires = Date::now()->addMinutes(config()->integer('evidence.upload_url_minutes'));
         $missing = array_values(array_diff(range(1, $item->partCount()), array_keys($held)));
-        $item->state === EvidenceState::Registered && $item->update(['state' => EvidenceState::Uploading]);
+        $item->state === EvidenceState::Registered && $item->advance(['state' => EvidenceState::Uploading], $by);
 
         return new UploadPlanData(
             $item->part_size ?? 0,
@@ -78,7 +79,7 @@ final readonly class Intake
     }
 
     /** Close the multipart upload and queue verification. Calling it again re-queues a stalled verification. */
-    public function complete(EvidenceItem $item): EvidenceItem
+    public function complete(EvidenceItem $item, Principal $by): EvidenceItem
     {
         if ($item->state === EvidenceState::Verifying) {
             VerifyEvidence::dispatch($item->id);
@@ -104,10 +105,7 @@ final readonly class Intake
             $this->store->completeMultipart($staging, (string) $item->upload_id, array_values($held));
         }
 
-        EvidenceItem::query()
-            ->whereKey($item->id)
-            ->whereIn('state', [EvidenceState::Registered->value, EvidenceState::Uploading->value])
-            ->update(['state' => EvidenceState::Verifying, 'updated_at' => Date::now()]);
+        $item->advance(['state' => EvidenceState::Verifying], $by);
         VerifyEvidence::dispatch($item->id);
 
         return $item->refresh();
@@ -140,7 +138,7 @@ final readonly class Intake
     /** @param array<string, mixed> $progress */
     private function create(Incident $incident, Principal $by, Provenance $provenance, array $progress): EvidenceItem
     {
-        return EvidenceItem::query()->create([
+        return DB::transaction(static fn (): EvidenceItem => EvidenceItem::query()->create([
             ...$progress,
             'incident_id' => $incident->id,
             'registered_by' => $by->id,
@@ -150,6 +148,6 @@ final readonly class Intake
             'acquired_at' => $provenance->acquiredAt,
             'claimed_sha256' => $provenance->sha256,
             'claimed_size' => $provenance->size,
-        ]);
+        ]));
     }
 }

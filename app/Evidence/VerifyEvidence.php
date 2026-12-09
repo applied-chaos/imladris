@@ -27,7 +27,7 @@ final class VerifyEvidence implements ShouldQueue
     /** @return list<object> */
     public function middleware(): array
     {
-        return [new WithoutOverlapping($this->itemId)->releaseAfter(30)->expireAfter($this->timeout)];
+        return [new WithoutOverlapping($this->itemId)->dontRelease()->expireAfter($this->timeout)];
     }
 
     public function handle(Verification $verification): void

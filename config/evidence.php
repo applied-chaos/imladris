@@ -12,4 +12,7 @@ return [
     // S3 needs parts of at least 5 MiB (the last may be smaller) and at most 10,000 of them; Intake grows this for huge files.
     'part_size' => (int) env('EVIDENCE_PART_SIZE', 64 * 1024 * 1024),
     'upload_url_minutes' => 60,
+
+    // A verifying Item untouched this long is queued again; a duplicate run is dropped while the first still holds its lock.
+    'stall_minutes' => 60,
 ];

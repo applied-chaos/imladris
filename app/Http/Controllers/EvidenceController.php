@@ -64,7 +64,7 @@ final class EvidenceController extends Controller
     {
         $item = $this->intake->registerUpload($this->incident($request), $this->principal($request), $request->provenance());
 
-        $plan = $this->intake->plan($item);
+        $plan = $this->intake->plan($item, $this->principal($request));
 
         return response()->json(new EvidenceUploadData($this->data($this->fresh($item)), $plan), 201);
     }
@@ -93,7 +93,7 @@ final class EvidenceController extends Controller
     #[RequiresCapability(Capability::EvidenceRegister)]
     public function upload(Request $request, string $incident, string $evidence): UploadPlanData
     {
-        return $this->intake->plan($this->item($request, $evidence));
+        return $this->intake->plan($this->item($request, $evidence), $this->principal($request));
     }
 
     /**
@@ -105,7 +105,7 @@ final class EvidenceController extends Controller
     #[RequiresCapability(Capability::EvidenceRegister)]
     public function complete(Request $request, string $incident, string $evidence): JsonResponse
     {
-        return response()->json($this->data($this->fresh($this->intake->complete($this->item($request, $evidence)))));
+        return response()->json($this->data($this->fresh($this->intake->complete($this->item($request, $evidence), $this->principal($request)))));
     }
 
     private function item(Request $request, string $evidence): EvidenceItem
