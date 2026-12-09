@@ -20,6 +20,7 @@ use App\Http\Access\RequiresCapability;
 use App\Http\Access\RequiresCapabilityAnywhere;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
+use App\Http\RequestInput;
 use App\Http\Requests\RecordActionRequest;
 use App\Http\Requests\ReviseActionRequest;
 use App\Incidents\Capability;
@@ -107,7 +108,7 @@ final class ActionController extends Controller
             return $presenter->current([$found])[0];
         }
 
-        $revision = $found->revisionAsOf(CarbonImmutable::parse($request->string('as_of')->toString(), 'UTC'));
+        $revision = $found->revisionAsOf(RequestInput::asOf($request) ?? CarbonImmutable::now('UTC'));
         if (! $revision instanceof ActionRevision) {
             throw new ApiException(404, 'action.not_yet_recorded', 'This Action had not been recorded at that time.');
         }

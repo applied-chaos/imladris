@@ -8,13 +8,13 @@ use App\Assertions\Confidence;
 use App\Entities\Entities;
 use App\Entities\Entity;
 use App\Entities\IdentifierNamespace;
+use App\Http\RequestInput;
 use App\Incidents\Incident;
 use App\Reviews\Disposition;
 use App\Reviews\ReviewStatus;
 use App\Search\Lookup;
 use App\Search\SearchFilter;
 use App\Search\SearchKind;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -68,10 +68,10 @@ final class SearchRequest extends FormRequest
             $entity === null ? null : app(Entities::class)->canonical($entity),
             $namespace,
             $namespace === null ? null : $namespace->normalise($this->string('identifier')->toString()),
-            $this->instant('at'),
+            RequestInput::instant($this, 'at'),
             $this->filled('type') ? $this->string('type')->toString() : null,
-            $this->instant('from'),
-            $this->instant('to'),
+            RequestInput::instant($this, 'from'),
+            RequestInput::instant($this, 'to'),
             $this->filled('confidence') ? Confidence::from($this->string('confidence')->toString()) : null,
             $this->filled('disposition') ? Disposition::from($this->string('disposition')->toString()) : null,
             $this->filled('review_status') ? ReviewStatus::from($this->string('review_status')->toString()) : null,
@@ -82,10 +82,5 @@ final class SearchRequest extends FormRequest
     private function namespace(): ?IdentifierNamespace
     {
         return $this->filled('namespace') ? IdentifierNamespace::tryFrom($this->string('namespace')->toString()) : null;
-    }
-
-    private function instant(string $key): ?CarbonImmutable
-    {
-        return $this->filled($key) ? CarbonImmutable::parse($this->string($key)->toString(), 'UTC') : null;
     }
 }

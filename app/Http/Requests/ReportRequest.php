@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Http\RequestInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Date;
@@ -20,6 +21,6 @@ final class ReportRequest extends FormRequest
     /** The instant the report is as of: the one given (the rules keep it from being in the future, so a report never claims to know what is not yet recorded) or now. */
     public function asOf(): CarbonImmutable
     {
-        return $this->filled('as_of') ? CarbonImmutable::parse($this->string('as_of')->toString(), 'UTC') : CarbonImmutable::instance(Date::now());
+        return RequestInput::asOf($this) ?? CarbonImmutable::instance(Date::now());
     }
 }

@@ -6,11 +6,11 @@ namespace App\Http\Requests;
 
 use App\Assertions\Confidence;
 use App\Entities\Entity;
+use App\Http\RequestInput;
 use App\Reviews\ReviewStatus;
 use App\Timeline\ItemKind;
 use App\Timeline\TimelineFilter;
 use App\Timeline\Track;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -50,19 +50,14 @@ final class TimelineRequest extends FormRequest
             $this->filled('type') ? $this->string('type')->toString() : null,
             $this->filled('confidence') ? Confidence::from($this->string('confidence')->toString()) : null,
             $this->filled('review_status') ? ReviewStatus::from($this->string('review_status')->toString()) : null,
-            $this->instant('from'),
-            $this->instant('to'),
-            $this->instant('as_of'),
+            RequestInput::instant($this, 'from'),
+            RequestInput::instant($this, 'to'),
+            RequestInput::instant($this, 'as_of'),
         );
     }
 
     private function entity(): ?Entity
     {
         return $this->filled('entity') ? Entity::findByIdOrReference($this->string('entity')->toString()) : null;
-    }
-
-    private function instant(string $key): ?CarbonImmutable
-    {
-        return $this->filled($key) ? CarbonImmutable::parse($this->string($key)->toString(), 'UTC') : null;
     }
 }

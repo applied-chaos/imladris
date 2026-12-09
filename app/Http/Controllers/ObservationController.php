@@ -15,6 +15,7 @@ use App\Http\Access\RequiresCapability;
 use App\Http\Access\RequiresCapabilityAnywhere;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
+use App\Http\RequestInput;
 use App\Incidents\Capability;
 use App\Incidents\Incident;
 use App\Observations\ClockSkew\SkewLookup;
@@ -29,7 +30,6 @@ use App\Revisions\RevisionContext;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use JsonException;
 use stdClass;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -174,11 +174,7 @@ final class ObservationController extends Controller
     /** The request body decoded with objects, so an empty `{}` in an OCSF event is not mistaken for a list. */
     private function body(Request $request): stdClass
     {
-        try {
-            $body = json_decode($request->getContent(), false, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new ApiException(422, 'validation.failed', 'The body is not valid JSON.');
-        }
+        $body = RequestInput::jsonBody($request);
 
         return $body instanceof stdClass ? $body : throw new ApiException(422, 'validation.failed', 'The body must be a JSON object.');
     }

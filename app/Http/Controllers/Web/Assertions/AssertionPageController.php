@@ -11,9 +11,9 @@ use App\Data\AssertionDetailData;
 use App\Data\IncidentData;
 use App\Http\Access\RequiresCapability;
 use App\Http\Controllers\Controller;
+use App\Http\RequestInput;
 use App\Incidents\Capability;
 use App\Incidents\Standing;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,7 +29,7 @@ final class AssertionPageController extends Controller
         $request->validate(['as_of' => ['sometimes', 'date']]);
         $on = $this->incident($request);
         $found = Assertion::query()->with('incident')->where('incident_id', $on->id)->whereIdOrReference($assertion)->first() ?? throw new NotFoundHttpException;
-        $asOf = $request->filled('as_of') ? CarbonImmutable::parse($request->string('as_of')->toString(), 'UTC') : null;
+        $asOf = RequestInput::asOf($request);
 
         $presenter = AssertionPresenter::for($this->principal($request));
         $view = $presenter->assertions([$found], $asOf)[0] ?? throw new NotFoundHttpException;

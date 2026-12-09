@@ -21,6 +21,7 @@ use App\Entities\ImportStatus;
 use App\Http\Access\RequiresCapabilityAnywhere;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
+use App\Http\RequestInput;
 use App\Http\Requests\BulkEntitiesRequest;
 use App\Http\Requests\MergeEntityRequest;
 use App\Http\Requests\RegisterEntityRequest;
@@ -93,7 +94,7 @@ final class EntityController extends Controller
             return EntityData::fromEntity($entity->load('current.author'));
         }
 
-        $revision = $entity->revisionAsOf(CarbonImmutable::parse($request->string('as_of')->toString(), 'UTC'));
+        $revision = $entity->revisionAsOf(RequestInput::asOf($request) ?? CarbonImmutable::now('UTC'));
         if (! $revision instanceof EntityRevision) {
             throw new ApiException(404, 'entity.not_yet_recorded', 'This Entity had not been recorded at that time.');
         }
