@@ -28,8 +28,8 @@ final class SearchPageController extends Controller
 
         return Inertia::render('Search/Index', ['search' => new SearchPageData(
             new SearchQueryData(
-                $text('q'), $text('namespace'), $text('identifier'), $text('at'), $text('incident'), $text('entity'), $text('kind'),
-                $text('type'), $text('from'), $text('to'), $text('confidence'), $text('disposition'), $text('review_status'),
+                $text('q'), $text('namespace'), $text('identifier'), $text('at'), $text('incident'), $text('entity'), $filter->kind,
+                $text('type'), $text('from'), $text('to'), $filter->confidence, $filter->disposition, $filter->reviewStatus,
             ),
             $results,
         )]);

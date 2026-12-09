@@ -18,9 +18,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $sequence
  * @property CarbonImmutable $occurred_at
  * @property string|null $author_id
- * @property string $entity_type
+ * @property AuditEntity $entity_type
  * @property string $entity_id
- * @property string $action
+ * @property AuditAction $action
  * @property array<string, mixed>|null $before
  * @property array<string, mixed>|null $after
  * @property-read Principal|null $author
@@ -67,7 +67,7 @@ final class AuditEntry extends Model
     {
         $byType = [];
         foreach ($entries as $entry) {
-            $byType[$entry->entity_type][] = $entry->entity_id;
+            $byType[$entry->entity_type->value][] = $entry->entity_id;
         }
 
         $incidentOf = [];
@@ -78,7 +78,7 @@ final class AuditEntry extends Model
 
         $found = [];
         foreach ($entries as $entry) {
-            $incidentId = $incidentOf[$entry->entity_type][$entry->entity_id] ?? null;
+            $incidentId = $incidentOf[$entry->entity_type->value][$entry->entity_id] ?? null;
             if ($incidentId !== null && isset($references[$incidentId])) {
                 $found[$entry->sequence] = $references[$incidentId]->reference;
             }
@@ -89,6 +89,6 @@ final class AuditEntry extends Model
 
     protected function casts(): array
     {
-        return ['occurred_at' => 'immutable_datetime', 'before' => 'array', 'after' => 'array'];
+        return ['entity_type' => AuditEntity::class, 'action' => AuditAction::class, 'occurred_at' => 'immutable_datetime', 'before' => 'array', 'after' => 'array'];
     }
 }

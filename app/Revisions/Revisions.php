@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Revisions;
 
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -84,7 +86,7 @@ final class Revisions
         $record->setRelation('current', $revision);
         $record->revisionAppended($revision);
 
-        AuditTrail::append($record->getTable(), $record->id, $previous === null ? 'created' : 'updated', $context->author->id, $previous === null ? null : ['revision_id' => $previous->id, 'number' => $previous->number], [
+        AuditTrail::append(AuditEntity::from($record->getTable()), $record->id, $previous === null ? AuditAction::Created : AuditAction::Updated, $context->author->id, $previous === null ? null : ['revision_id' => $previous->id, 'number' => $previous->number], [
             'revision_id' => $revision->id,
             'number' => $revision->number,
             'payload' => $payload->toArray(),

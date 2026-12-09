@@ -14,6 +14,8 @@ use App\Incidents\IncidentOwnership;
 use App\Incidents\OwnedTable;
 use App\Models\Principal;
 use App\Observations\Observation;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\Support\Scalar;
 use Illuminate\Database\Eloquent\Builder;
@@ -63,7 +65,7 @@ final class Purges
                     'requested_by' => $by->id,
                     'requested_at' => Date::now(),
                 ]);
-                AuditTrail::append(self::auditType($target->subject), $target->id, 'purge_requested', $by->id, null, ['purge_id' => $purge->id, 'reason' => $reason]);
+                AuditTrail::append(self::auditType($target->subject), $target->id, AuditAction::PurgeRequested, $by->id, null, ['purge_id' => $purge->id, 'reason' => $reason]);
 
                 return $purge;
             });
@@ -90,7 +92,7 @@ final class Purges
             $this->forgetStoredResponses($purge);
             DB::transaction(function () use ($purge): void {
                 DB::table('purges')->where('id', $purge->id)->update(['completed_at' => Date::now(), 'last_error' => null]);
-                AuditTrail::append('purges', $purge->id, 'completed', null, null, ['subject' => $purge->subject_reference]);
+                AuditTrail::append(AuditEntity::Purges, $purge->id, AuditAction::Completed, null, null, ['subject' => $purge->subject_reference]);
             });
         } catch (Throwable $e) {
             DB::table('purges')->where('id', $purge->id)->update(['last_error' => mb_substr($e->getMessage(), 0, 2000)]);
@@ -224,7 +226,7 @@ final class Purges
                     'failure' => null,
                     'updated_at' => Date::now(),
                 ]);
-                AuditTrail::append('evidence_items', $item->id, 'purged', $purge->requested_by, null, ['purge_id' => $purge->id, 'reason' => $purge->reason, 'audit_rows_cleared' => $cleared]);
+                AuditTrail::append(AuditEntity::EvidenceItems, $item->id, AuditAction::Purged, $purge->requested_by, null, ['purge_id' => $purge->id, 'reason' => $purge->reason, 'audit_rows_cleared' => $cleared]);
             }
             if ($removing !== null && ! EvidenceItem::query()->where('evidence_object_id', $removing->id)->exists()) {
                 Purging::clearAuditContent('evidence_objects', [$removing->id]);
@@ -248,7 +250,7 @@ final class Purges
                     $cleared = Purging::clearAuditContent('observations', [$observation->id]);
                     DB::table('observation_entities')->where('observation_id', $observation->id)->delete();
                     DB::table('observations')->where('id', $observation->id)->update(['summary' => null, 'event' => null, 'source_fields' => '{}', 'purged_at' => Date::now()]);
-                    AuditTrail::append('observations', $observation->id, 'purged', $purge->requested_by, null, ['purge_id' => $purge->id, 'reason' => $purge->reason, 'audit_rows_cleared' => $cleared]);
+                    AuditTrail::append(AuditEntity::Observations, $observation->id, AuditAction::Purged, $purge->requested_by, null, ['purge_id' => $purge->id, 'reason' => $purge->reason, 'audit_rows_cleared' => $cleared]);
                 }
             });
         }
@@ -264,7 +266,7 @@ final class Purges
             $this->tombstone($purge, PurgeSubject::Incident, $incident->id, $incident->reference, $incident->reference, null);
             $cleared = Purging::clearAuditContent('incidents', [$incident->id]);
             DB::table('incidents')->where('id', $incident->id)->update(['title' => '[purged]', 'summary' => null, 'purged_at' => Date::now()]);
-            AuditTrail::append('incidents', $incident->id, 'purged', $purge->requested_by, null, ['purge_id' => $purge->id, 'reason' => $purge->reason, 'audit_rows_cleared' => $cleared]);
+            AuditTrail::append(AuditEntity::Incidents, $incident->id, AuditAction::Purged, $purge->requested_by, null, ['purge_id' => $purge->id, 'reason' => $purge->reason, 'audit_rows_cleared' => $cleared]);
         });
     }
 
@@ -364,12 +366,12 @@ final class Purges
         return array_values(array_map(static fn (mixed $key): string => Scalar::string($key), $query->pluck('id')->all()));
     }
 
-    private static function auditType(PurgeSubject $subject): string
+    private static function auditType(PurgeSubject $subject): AuditEntity
     {
         return match ($subject) {
-            PurgeSubject::Incident => 'incidents',
-            PurgeSubject::EvidenceItem => 'evidence_items',
-            PurgeSubject::Observation => 'observations',
+            PurgeSubject::Incident => AuditEntity::Incidents,
+            PurgeSubject::EvidenceItem => AuditEntity::EvidenceItems,
+            PurgeSubject::Observation => AuditEntity::Observations,
         };
     }
 }

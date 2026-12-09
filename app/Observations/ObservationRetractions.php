@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Observations;
 
 use App\Http\Api\ApiException;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\Revisions\RevisionContext;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -71,7 +73,7 @@ final class ObservationRetractions
             'agent_run_id' => $context->agentRunId,
             'retracted_at' => Date::now(),
         ]);
-        AuditTrail::append('observation_retractions', $retraction->id, 'created', $context->author->id, null, $retraction->refresh()->getAttributes());
+        AuditTrail::append(AuditEntity::ObservationRetractions, $retraction->id, AuditAction::Created, $context->author->id, null, $retraction->refresh()->getAttributes());
 
         return $retraction;
     }

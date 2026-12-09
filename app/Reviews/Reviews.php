@@ -7,6 +7,8 @@ namespace App\Reviews;
 use App\Assertions\Assertion;
 use App\Assertions\AssertionRefusal;
 use App\Assertions\AssertionRefused;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\Revisions\RevisionContext;
 use App\Revisions\StaleRevision;
@@ -57,7 +59,7 @@ final class Reviews
                 'reviewer_id' => $context->author->id,
                 'recorded_at' => Date::now(),
             ]);
-            AuditTrail::append('reviews', $review->id, 'created', $context->author->id, null, [
+            AuditTrail::append(AuditEntity::Reviews, $review->id, AuditAction::Created, $context->author->id, null, [
                 'assertion_id' => $locked->id,
                 'assertion_revision_id' => $basedOn,
                 'decision' => $decision->value,

@@ -47,11 +47,11 @@ abstract class Record extends Model
             $record->version = $stored + 1;
         });
 
-        static::created(static fn (self $record) => $record->audit('created', null, $record->getAttributes()));
+        static::created(static fn (self $record) => $record->audit(AuditAction::Created, null, $record->getAttributes()));
 
         static::updated(static function (self $record): void {
             $tombstoned = $record->wasChanged('deleted_at') && $record->deleted_at !== null;
-            $record->audit($tombstoned ? 'deleted' : 'updated', $record->getRawOriginal(), $record->getAttributes());
+            $record->audit($tombstoned ? AuditAction::Deleted : AuditAction::Updated, $record->getRawOriginal(), $record->getAttributes());
         });
     }
 
@@ -97,12 +97,12 @@ abstract class Record extends Model
      * @param  array<string, mixed>|null  $before
      * @param  array<string, mixed>|null  $after
      */
-    private function audit(string $action, ?array $before, ?array $after): void
+    private function audit(AuditAction $action, ?array $before, ?array $after): void
     {
         if ($this->author_id === null) {
             throw new LogicException(static::class.' was saved without an Author.');
         }
 
-        AuditTrail::append($this->getTable(), Scalar::string($this->getKey()), $action, $this->author_id, $before, $after);
+        AuditTrail::append(AuditEntity::from($this->getTable()), Scalar::string($this->getKey()), $action, $this->author_id, $before, $after);
     }
 }

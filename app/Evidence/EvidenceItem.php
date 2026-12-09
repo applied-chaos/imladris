@@ -6,6 +6,8 @@ namespace App\Evidence;
 
 use App\Incidents\Incident;
 use App\Models\Principal;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\References\HasDisplayReference;
 use App\References\ReferenceType;
@@ -57,10 +59,10 @@ final class EvidenceItem extends Model
 
     protected static function booted(): void
     {
-        self::created(static fn (self $item) => AuditTrail::append('evidence_items', $item->id, 'created', $item->registered_by, null, $item->getAttributes()));
+        self::created(static fn (self $item) => AuditTrail::append(AuditEntity::EvidenceItems, $item->id, AuditAction::Created, $item->registered_by, null, $item->getAttributes()));
 
         self::updated(static function (self $item): void {
-            AuditTrail::append('evidence_items', $item->id, 'updated', $item->actorId, $item->getRawOriginal(), $item->getAttributes());
+            AuditTrail::append(AuditEntity::EvidenceItems, $item->id, AuditAction::Updated, $item->actorId, $item->getRawOriginal(), $item->getAttributes());
             $item->actorId = null;
         });
     }

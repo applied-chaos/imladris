@@ -4,7 +4,12 @@ import { formatUtc } from '@/lib/format';
 type Hit = App.Data.SearchHitData;
 type Kind = App.Search.SearchKind;
 type Match = App.Search.SearchMatch;
-export type SearchForm = App.Data.SearchQueryData;
+/** The form as text inputs hold it: an unset enum filter is the empty string. */
+export type SearchForm = { [K in keyof App.Data.SearchQueryData]: string };
+
+export function searchForm(query: App.Data.SearchQueryData): SearchForm {
+    return Object.fromEntries(Object.entries(query).map(([key, value]) => [key, value ?? ''])) as SearchForm;
+}
 
 export const kindLabels: Record<Kind, string> = {
     incident: 'Incident',

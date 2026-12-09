@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Assertions;
 
 use App\Incidents\Incident;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\Revisions\RevisionContext;
 use App\Revisions\Revisions;
@@ -109,7 +111,7 @@ final class Assertions
             'agent_run_id' => $context->agentRunId,
             'recorded_at' => Date::now(),
         ]);
-        AuditTrail::append('assessments', $record->id, 'created', $context->author->id, null, [
+        AuditTrail::append(AuditEntity::Assessments, $record->id, AuditAction::Created, $context->author->id, null, [
             'assertion_id' => $assertion->id,
             'assertion_revision_id' => $revisionId,
             'confidence' => $assessment->confidence->value,

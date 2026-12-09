@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Evidence;
 
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -32,7 +34,7 @@ final class EvidenceAccessEntry extends Model
 
     protected static function booted(): void
     {
-        self::created(static fn (self $entry) => AuditTrail::append('evidence_access_log', $entry->id, 'created', $entry->principal_id, null, $entry->getAttributes()));
+        self::created(static fn (self $entry) => AuditTrail::append(AuditEntity::EvidenceAccessLog, $entry->id, AuditAction::Created, $entry->principal_id, null, $entry->getAttributes()));
     }
 
     protected function casts(): array

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditEntry;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
@@ -23,9 +25,9 @@ final class AuditEntryData extends Data
         public string $occurred_at,
         public ?string $author_id,
         public ?string $author,
-        public string $entity_type,
+        public AuditEntity $entity_type,
         public string $entity_id,
-        public string $action,
+        public AuditAction $action,
         #[LiteralTypeScriptType('Record<string, unknown> | null')]
         public ?array $before,
         #[LiteralTypeScriptType('Record<string, unknown> | null')]

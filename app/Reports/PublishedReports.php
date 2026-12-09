@@ -8,6 +8,8 @@ use App\Data\ReportData;
 use App\Data\ReportView;
 use App\Incidents\Incident;
 use App\Models\Principal;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -53,7 +55,7 @@ final class PublishedReports
                 'author_id' => $author->id,
                 'published_at' => Date::now(),
             ]) === 1;
-            $created && AuditTrail::append('published_reports', $id, 'created', $author->id, null, [
+            $created && AuditTrail::append(AuditEntity::PublishedReports, $id, AuditAction::Created, $author->id, null, [
                 'incident_id' => $incident->id,
                 'as_of' => $view->report->as_of,
                 'digest' => $view->digest,

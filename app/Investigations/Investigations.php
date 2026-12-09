@@ -15,6 +15,8 @@ use App\Http\Api\ApiException;
 use App\Incidents\Capability;
 use App\Incidents\Incident;
 use App\Incidents\Standing;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\Records\StaleRecord;
 use App\Revisions\RevisionContext;
@@ -117,7 +119,7 @@ final class Investigations
                     'written_in_run_id' => $context->agentRunId,
                     'created_at' => Date::now(),
                 ]);
-                AuditTrail::append('investigation_links', $link->id, 'created', $context->author->id, null, $link->getAttributes());
+                AuditTrail::append(AuditEntity::InvestigationLinks, $link->id, AuditAction::Created, $context->author->id, null, $link->getAttributes());
 
                 return $link;
             });

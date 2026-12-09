@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Observations;
 
 use App\Ocsf\Vendor;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\Revisions\RevisionContext;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -70,7 +72,7 @@ final class Observations
         }
 
         // The audit row carries the envelope only: the content columns are what a Purge may later remove (ADR 0048).
-        AuditTrail::append('observations', $observation->id, 'created', $context->author->id, null, array_diff_key($observation->refresh()->getAttributes(), array_flip(['summary', 'event', 'source_fields'])));
+        AuditTrail::append(AuditEntity::Observations, $observation->id, AuditAction::Created, $context->author->id, null, array_diff_key($observation->refresh()->getAttributes(), array_flip(['summary', 'event', 'source_fields'])));
 
         return $observation;
     }

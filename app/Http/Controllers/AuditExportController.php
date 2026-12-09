@@ -9,6 +9,8 @@ use App\Data\AuditExportPage;
 use App\Http\Access\RequiresAdmin;
 use App\Http\Api\CursorPage;
 use App\Incidents\Incident;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditEntry;
 use App\Records\AuditTrail;
 use Dedoc\Scramble\Attributes\Response;
@@ -39,7 +41,7 @@ final class AuditExportController extends Controller
         $entries = array_map(static fn (AuditEntry $entry): AuditEntryData => AuditEntryData::fromEntry($entry, $references[$entry->sequence] ?? null), $page['data']);
 
         if ($request->query('cursor') === null) {
-            AuditTrail::append('incidents', $found->id, 'exported', $this->principal($request)->id, null, null);
+            AuditTrail::append(AuditEntity::Incidents, $found->id, AuditAction::Exported, $this->principal($request)->id, null, null);
         }
 
         return new AuditExportPage($entries, $page['next_cursor']);

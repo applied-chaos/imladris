@@ -111,3 +111,12 @@ describe('searchQuery', () => {
         ).toEqual({ namespace: 'ip', identifier: '10.0.0.1', at: '2026-01-01' });
     });
 });
+
+describe('searchForm', () => {
+    it('turns unset enum filters into empty text', () => {
+        const form = searchForm({ ...blankForm, q: 'x', kind: null, confidence: 'high', disposition: null, review_status: null } as App.Data.SearchQueryData);
+        expect(form.kind).toBe('');
+        expect(form.confidence).toBe('high');
+        expect(form.q).toBe('x');
+    });
+});

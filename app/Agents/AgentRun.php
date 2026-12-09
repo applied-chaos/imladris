@@ -6,6 +6,8 @@ namespace App\Agents;
 
 use App\Incidents\Incident;
 use App\Models\Principal;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,7 +43,7 @@ final class AgentRun extends Model
 
     protected static function booted(): void
     {
-        self::created(static fn (self $run) => AuditTrail::append('agent_runs', $run->id, 'created', $run->agent_id, null, $run->getAttributes()));
+        self::created(static fn (self $run) => AuditTrail::append(AuditEntity::AgentRuns, $run->id, AuditAction::Created, $run->agent_id, null, $run->getAttributes()));
     }
 
     protected function casts(): array
@@ -85,7 +87,7 @@ final class AgentRun extends Model
         $closed = self::query()->whereKey($this->id)->whereNull('closed_at')->update(['closed_at' => $now, 'close_reason' => $reason->value, 'updated_at' => $now]);
         if ($closed === 1) {
             // An idle close is the system's; only an explicit one is the Agent's own act.
-            AuditTrail::append('agent_runs', $this->id, 'closed', $reason === RunClosure::Explicit ? $this->agent_id : null, ['closed_at' => null, 'close_reason' => null], ['closed_at' => $now->toJSON(), 'close_reason' => $reason->value]);
+            AuditTrail::append(AuditEntity::AgentRuns, $this->id, AuditAction::Closed, $reason === RunClosure::Explicit ? $this->agent_id : null, ['closed_at' => null, 'close_reason' => null], ['closed_at' => $now->toJSON(), 'close_reason' => $reason->value]);
         }
         $this->refresh();
     }

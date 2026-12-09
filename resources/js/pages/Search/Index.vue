@@ -12,7 +12,7 @@ import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { statusLabels as actionLabels } from '@/lib/actions';
 import { confidenceLabels } from '@/lib/assertions';
 import { dispositionLabels, statusLabels as reviewLabels } from '@/lib/reviews';
-import { hitHref, hitTitle, kindLabels, kinds, kindTones, matchLabels, searchQuery, timeText } from '@/lib/search';
+import { hitHref, hitTitle, kindLabels, kinds, kindTones, matchLabels, searchForm, searchQuery, timeText } from '@/lib/search';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -23,7 +23,7 @@ const confidences = Object.keys(confidenceLabels) as App.Assertions.Confidence[]
 const dispositions = Object.keys(dispositionLabels) as App.Reviews.Disposition[];
 const reviewStatuses = Object.keys(reviewLabels) as App.Reviews.ReviewStatus[];
 
-const form = reactive({ ...props.search.query });
+const form = reactive(searchForm(props.search.query));
 
 function run(): void {
     router.get('/search', searchQuery(form), { preserveState: false });

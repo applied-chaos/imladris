@@ -256,9 +256,9 @@ incident_reference: string | null,
 occurred_at: string,
 author_id: string | null,
 author: string | null,
-entity_type: string,
+entity_type: App.Records.AuditEntity,
 entity_id: string,
-action: string,
+action: App.Records.AuditAction,
 before: Record<string, unknown> | null,
 after: Record<string, unknown> | null,
 };
@@ -871,13 +871,13 @@ identifier: string,
 at: string,
 incident: string,
 entity: string,
-kind: string,
+kind: App.Search.SearchKind | null,
 type: string,
 from: string,
 to: string,
-confidence: string,
-disposition: string,
-review_status: string,
+confidence: App.Assertions.Confidence | null,
+disposition: App.Reviews.Disposition | null,
+review_status: App.Reviews.ReviewStatus | null,
 };
 export type SkewMarkerData = {
 correction_id: string,
@@ -1108,6 +1108,10 @@ export type SubmitStatus = 'created' | 'duplicate' | 'error';
 }
 namespace Purges {
 export type PurgeSubject = 'incident' | 'evidence_item' | 'observation';
+}
+namespace Records {
+export type AuditAction = 'created' | 'updated' | 'deleted' | 'exported' | 'purge_requested' | 'completed' | 'purged' | 'closed';
+export type AuditEntity = 'incidents' | 'role_grants' | 'evidence_items' | 'evidence_objects' | 'evidence_access_log' | 'observations' | 'observation_retractions' | 'clock_skew_corrections' | 'assertions' | 'assessments' | 'reviews' | 'actions' | 'investigations' | 'investigation_links' | 'open_questions' | 'published_reports' | 'vulnerability_instance_incidents' | 'vulnerability_instances' | 'vulnerabilities' | 'entities' | 'agent_runs' | 'allowlist_entries' | 'purges';
 }
 namespace References {
 export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN';
