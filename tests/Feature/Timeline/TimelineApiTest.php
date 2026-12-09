@@ -19,6 +19,7 @@ use Tests\Support\Json;
 use Tests\Support\Observed;
 use Tests\Support\Reviewed;
 use Tests\Support\Timelined;
+use Tests\Support\Vulnerable;
 
 it('puts Observations, Assertions and Actions on separate tracks, oldest first, never mixing attacker and defender', function (): void {
     $incident = Incidents::create();
@@ -240,8 +241,8 @@ it('counts an Assertion about a Vulnerability Instance as about the Entity the I
     $investigator = Incidents::holding(Role::Investigator, $incident);
     $api = Api::as($investigator);
     $host = Asserted::host($investigator);
-    $instance = Tests\Support\Vulnerable::instance($incident, $api, Tests\Support\Vulnerable::register($api), $host);
-    [$reference] = Tests\Support\Vulnerable::propose($incident, $api, $instance, 'exposure', 'exposed');
+    $instance = Vulnerable::instance($incident, $api, Vulnerable::register($api), $host);
+    [$reference] = Vulnerable::propose($incident, $api, $instance, 'exposure', 'exposed');
 
     $listed = $api->get(Timelined::path($incident, ['entity' => $host->reference]))->assertOk();
 

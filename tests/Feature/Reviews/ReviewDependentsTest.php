@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Incidents\Incident;
 use App\Incidents\Role;
+use App\Support\Scalar;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api;
@@ -126,9 +127,9 @@ it('flags an Assertion stale when a Clock-skew Correction behind it is removed a
     Reviewed::review($reviewer, $incident, $reference, $revision)->assertCreated();
 
     Reviewed::at('11:00:00');
-    $api->delete("/api/v1/incidents/{$incident->reference}/clock-skew-corrections/{$correction->json('id')}?version={$correction->json('version')}")->assertSuccessful();
+    $api->delete("/api/v1/incidents/{$incident->reference}/clock-skew-corrections/".Json::string($correction, 'id').'?version='.Scalar::int($correction->json('version')))->assertSuccessful();
 
     $shown = dependentsShow($api, $incident, $reference);
     expect($shown->json('review_status'))->toBe('stale')
-        ->and(array_column($shown->json('support_changes'), 'kind'))->toContain('clock_skew');
+        ->and(Json::column($shown, 'kind', 'support_changes'))->toContain('clock_skew');
 });

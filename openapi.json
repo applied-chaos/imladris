@@ -1164,7 +1164,7 @@
         "/v1/incidents/{incident}/assertions": {
             "get": {
                 "operationId": "assertions.index",
-                "summary": "The Incident's Assertions, by reference. `type` keeps one type (by its current type), `withdrawn` one state, `disposition` and `review_status` keep those derived from Reviews. With `as_of`\n(an instant) each is shown as recorded then and those not yet recorded are left out",
+                "summary": "The Incident's Assertions, by reference. `type` keeps one type, `withdrawn` one state, `disposition` and `review_status` keep those\nderived from Reviews. With `as_of` (an instant) each is shown, and filtered, as recorded then; those not yet recorded are left out",
                 "tags": [
                     "Assertion"
                 ],
@@ -8649,6 +8649,12 @@
                     },
                     "content_readable": {
                         "type": "boolean"
+                    },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -8675,7 +8681,8 @@
                     "shared_with",
                     "sensitivity",
                     "derived_from",
-                    "content_readable"
+                    "content_readable",
+                    "agent_run_id"
                 ],
                 "title": "EvidenceItemData"
             },

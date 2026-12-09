@@ -183,7 +183,8 @@ final class Timeline
         $heads = $query->get();
         $shown = AssertionPresenter::for($this->viewer)->assertions($heads->take(self::CAP), $filter->asOf);
         if ($entity !== null) {
-            $means = Entity::query()->where('merged_into', $entity->id)->pluck('id')->push($entity->id)->all();
+            /** @var list<string> $means */
+            $means = array_values(Entity::query()->where('merged_into', $entity->id)->pluck('id')->push($entity->id)->all());
             $instances = [];
             foreach ($shown as $a) {
                 foreach ([$a->revision->subject, $a->revision->object] as $ref) {

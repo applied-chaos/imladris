@@ -456,6 +456,7 @@ shared_with: string[],
 sensitivity: App.Evidence.Sensitivity,
 derived_from: string | null,
 content_readable: boolean,
+agent_run_id: string | null,
 };
 export type EvidenceListData = {
 incident: App.Data.IncidentData,

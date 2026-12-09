@@ -15,6 +15,7 @@ use Tests\Support\Api;
 use Tests\Support\Incidents;
 use Tests\Support\Json;
 use Tests\Support\Observed;
+use Tests\Support\Purged;
 
 use function Pest\Laravel\travel;
 
@@ -338,7 +339,7 @@ it('flags a verified Action whose every supporting Observation was purged later'
     $observation = Json::string($api->post(Observed::path($incident), Observed::body(Observed::evidence($incident)))->assertCreated(), 'observation.reference');
     $action = $api->post(Acted::path($incident), Acted::body($web, ['status' => 'verified', 'supporting_observations' => [$observation]]))->assertCreated();
 
-    Tests\Support\Purged::purge(App\Models\Principal::factory()->admin()->create(), $observation);
+    Purged::purge(Principal::factory()->admin()->create(), $observation);
 
     expect($api->get(Acted::path($incident, '/'.Json::string($action, 'reference')))->assertOk()->json('verification_unsupported'))->toBeTrue();
 });
