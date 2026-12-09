@@ -33,9 +33,11 @@ final readonly class Standing
             $held[$row->incident_id][$row->role] = true;
         }
 
+        // A grant row that should never exist (an Agent as Reviewer) still gives nothing.
+        $mayHold = static fn (Role $role): bool => ! $principal->isAgent() || CapabilityMatrix::agentMayHold($role);
         $rolesByIncident = [];
         foreach ($held as $incidentId => $roles) {
-            $rolesByIncident[$incidentId] = array_values(array_filter(Role::cases(), static fn (Role $role): bool => isset($roles[$role->value])));
+            $rolesByIncident[$incidentId] = array_values(array_filter(Role::cases(), static fn (Role $role): bool => isset($roles[$role->value]) && $mayHold($role)));
         }
 
         return new self($principal, $rolesByIncident);

@@ -78,7 +78,7 @@ it('refuses everyone but a Reviewer, including an Agent that somehow holds the R
     Reviewed::review(Agents::api($agent)->inRun($run)->idempotent('review-1'), $incident, $reference, $revision)->assertForbidden();
 
     Incidents::grant($agent, $incident, Role::Reviewer);
-    Reviewed::review(Agents::api($agent)->inRun($run)->idempotent('review-2'), $incident, $reference, $revision)->assertForbidden()->assertJsonPath('code', 'assertion.agent_cannot_review');
+    Reviewed::review(Agents::api($agent)->inRun($run)->idempotent('review-2'), $incident, $reference, $revision)->assertForbidden();
     expect(Review::query()->count())->toBe(0);
 });
 

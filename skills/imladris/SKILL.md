@@ -44,7 +44,7 @@ Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the al
 - A Run is one session of an Agent working: model, tools and purpose. Open one before writing: `run open --model M --purpose P [--tool T ...] [--incident INC-1]` (`--incident` needs the `agent` Role there). Then `export IMLADRIS_RUN=<id>` (or put `--run ID` before the group) and every request names it.
 - Every write carries an `Idempotency-Key` automatically, so a retried write by the same call is safe. Reads need neither a Run nor a key.
 - Close the Run when done: `run close` (uses `IMLADRIS_RUN`). A Run no request has named for 24 hours closes itself; then open a new one. `run list` and `run show ID` read your Runs (Administrators see all).
-- Refusals by code: `run.required` (no Run named), `run.unknown` (not yours or not found), `run.closed` (closed or idle: open a new one), `idempotency.required`, `token.scope` (a `read` token tried to write). After fixing a missing Run, retry.
+- Refusals by code: `run.required` (no Run named), `run.unknown` (not yours or not found), `run.closed` (closed or idle: open a new one), `run.other_incident` (the Run was opened for another Incident: a Run for an Incident covers it and its sub-incidents only), `idempotency.required`, `token.scope` (a `read` token tried to write). After fixing a missing Run, retry.
 
 ## Evidence
 

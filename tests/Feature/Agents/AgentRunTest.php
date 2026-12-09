@@ -174,3 +174,26 @@ it('lets an Administrator see every Run and an Agent only its own', function ():
     Api::as(Principal::factory()->create())->get('/api/v1/agent-runs')->assertForbidden();
     Api::as(Principal::factory()->admin()->create())->idempotent('x')->post('/api/v1/agent-runs', ['model' => 'm', 'purpose' => 'p'])->assertForbidden();
 });
+
+it('refuses a write to another Incident in a Run opened for one, and accepts its sub-incidents', function (): void {
+    [$agent, $incident, $uri] = writingAgent();
+    $other = Incidents::create();
+    Incidents::grant($agent, $other, Role::Investigator);
+    $run = Agents::openRun($agent);
+    $run->forceFill(['incident_id' => $incident->id])->save();
+    $child = Incidents::create('Child', $incident);
+
+    Agents::api($agent)->inRun($run->id)->idempotent('elsewhere')->post("/api/v1/incidents/{$other->reference}/sub-incidents", ['title' => 'Sub'])
+        ->assertConflict()->assertJsonPath('code', 'run.other_incident');
+    Agents::api($agent)->inRun($run->id)->idempotent('here')->post($uri, ['title' => 'Sub'])->assertCreated();
+    Agents::api($agent)->inRun($run->id)->idempotent('below')->post("/api/v1/incidents/{$child->reference}/sub-incidents", ['title' => 'Grandchild'])->assertCreated();
+});
+
+it('gives an Agent no Capability of a Role it may not hold, however the Role Grant came about', function (): void {
+    $incident = Incidents::create();
+    $agent = Agents::create();
+    Incidents::grant($agent, $incident, Role::Reviewer);
+
+    expect(App\Incidents\Standing::of($agent)->can(App\Incidents\Capability::AssertionReview, $incident))->toBeFalse()
+        ->and(App\Incidents\Standing::of($agent)->roles($incident))->toBe([]);
+});
