@@ -169,6 +169,7 @@ function revoke(): Promise<void> {
                         </template>
                         <Link v-if="canReadEvidence" :href="`/incidents/${selected.reference}/evidence`">Evidence</Link>
                         <Link v-if="canReadFindings" :href="`/incidents/${selected.reference}/findings`">Findings</Link>
+                        <Link v-if="canReadFindings" :href="`/incidents/${selected.reference}/review`">Review queue</Link>
                     </div>
                 </Panel>
 

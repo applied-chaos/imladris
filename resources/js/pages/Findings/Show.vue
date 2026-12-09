@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
+import Choice from '@/components/ui/Choice.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Field from '@/components/ui/Field.vue';
 import Panel from '@/components/ui/Panel.vue';
 import RecordView from '@/components/ui/RecordView.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
+import { ApiError, api, isStale } from '@/lib/api';
 import {
     confidenceLabels,
     confidenceTones,
@@ -23,6 +25,19 @@ import {
     typeLabels,
 } from '@/lib/assertions';
 import { parseUtc } from '@/lib/format';
+import {
+    changeLabels,
+    decisionHints,
+    decisionLabels,
+    decisions,
+    dispositionLabels,
+    dispositionTones,
+    reviewQueueHref,
+    singleSourceWarning,
+    statusLabels,
+    statusTones,
+    supportText,
+} from '@/lib/reviews';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -35,6 +50,55 @@ const groups = computed(() => linkGroups(revision.value.links));
 const details = computed(() => detailEntries(revision.value.details));
 const asOfText = ref('');
 const asOfError = ref<string | undefined>(undefined);
+
+const canReview = computed(() => props.finding.incident.capabilities.includes('assertion.review') && !props.finding.as_of && assertion.value.is_current && assertion.value.disposition !== 'withdrawn');
+const decision = ref<App.Reviews.ReviewDecision>('accept');
+const rationale = ref('');
+const supersededBy = ref('');
+const reviewError = ref<string | undefined>(undefined);
+const rationaleError = ref<string | undefined>(undefined);
+const supersededError = ref<string | undefined>(undefined);
+const sending = ref(false);
+const history = ref<App.Data.ReviewData[]>([]);
+const afterReview = computed(() => assertion.value.support_changes.filter((change) => change.after_review));
+
+async function loadHistory(): Promise<void> {
+    try {
+        history.value = (await api.get<App.Data.ReviewPage>(`/api/v1/incidents/${reference.value}/assertions/${assertion.value.reference}/reviews`)).data;
+    } catch {
+        history.value = [];
+    }
+}
+
+onMounted(loadHistory);
+
+async function review(): Promise<void> {
+    reviewError.value = rationaleError.value = supersededError.value = undefined;
+    sending.value = true;
+    try {
+        await api.post<App.Data.ReviewResult>(`/api/v1/incidents/${reference.value}/assertions/${assertion.value.reference}/reviews`, {
+            based_on: revision.value.id,
+            decision: decision.value,
+            rationale: rationale.value,
+            ...(decision.value === 'supersede' && supersededBy.value.trim() !== '' ? { superseded_by: supersededBy.value.trim() } : {}),
+        });
+        rationale.value = supersededBy.value = '';
+        router.reload({ onSuccess: loadHistory });
+    } catch (error) {
+        if (isStale<App.Data.AssertionData>(error)) {
+            reviewError.value = 'This Assertion changed while you were reading it. The page has been reloaded: read the new Revision and review again.';
+            router.reload({ onSuccess: loadHistory });
+        } else if (error instanceof ApiError) {
+            rationaleError.value = error.firstError('rationale');
+            supersededError.value = error.firstError('/superseded_by');
+            reviewError.value = rationaleError.value === undefined && supersededError.value === undefined ? error.message : undefined;
+        } else {
+            reviewError.value = 'The Review could not be sent. Try again.';
+        }
+    } finally {
+        sending.value = false;
+    }
+}
 
 function showAsOf(): void {
     const iso = parseUtc(asOfText.value);
@@ -55,6 +119,8 @@ function showAsOf(): void {
             <Badge v-else-if="assertion.hypothesis" tone="proposed">Hypothesis</Badge>
             <Badge v-if="assertion.assessment" :tone="confidenceTones[assertion.assessment.confidence]">Confidence: {{ confidenceLabels[assertion.assessment.confidence] }}</Badge>
             <Badge v-else tone="plain">Not assessed</Badge>
+            <Badge :tone="dispositionTones[assertion.disposition]">{{ dispositionLabels[assertion.disposition] }}</Badge>
+            <Badge :tone="statusTones[assertion.review_status]">{{ statusLabels[assertion.review_status] }}</Badge>
             <span class="muted">Revision {{ revision.number }}, recorded <Time :at="revision.recorded_at" suffix /> by {{ revision.recorded_by }}</span>
         </template>
 
@@ -65,6 +131,13 @@ function showAsOf(): void {
             </Alert>
             <p v-else-if="!assertion.is_current" class="muted">This is not the current Revision.</p>
             <p v-if="assertion.hypothesis && !revision.withdrawn">No Observation or Assertion supports this claim yet, so it is a Hypothesis.</p>
+
+            <Alert v-if="assertion.review_status === 'stale'" tone="warn">
+                This Assertion needs reviewing again.
+                <template v-if="assertion.review && assertion.review.revision_id !== revision.id">The latest Review judged Revision {{ assertion.review.revision_number }}.</template>
+                <template v-if="afterReview.length > 0">Since its latest Review: {{ afterReview.map((change) => changeLabels[change.kind].toLowerCase()).join(', ') }}.</template>
+            </Alert>
+            <Alert v-if="assertion.independent_support.single_source" tone="warn">{{ singleSourceWarning }}</Alert>
 
             <Panel title="Claim">
                 <dl class="dl">
@@ -106,6 +179,38 @@ function showAsOf(): void {
                 </DataTable>
             </Panel>
 
+            <Panel title="Independent Support">
+                <p>{{ supportText(assertion.independent_support) }}.</p>
+                <p v-if="assertion.independent_support.single_source" class="muted">{{ singleSourceWarning }}</p>
+            </Panel>
+
+            <Panel title="Changes behind this Assertion" :count="assertion.support_changes.length">
+                <p v-if="assertion.support_changes.length === 0" class="muted">No Retraction, Clock-skew Correction or refutation behind it.</p>
+                <ul v-else class="stack">
+                    <li v-for="change in assertion.support_changes" :key="`${change.kind}|${change.reference}|${change.at}`">
+                        <Badge :tone="change.after_review ? 'warn' : 'plain'">{{ changeLabels[change.kind] }}</Badge>
+                        <span class="mono"> {{ change.reference }}</span>, <Time :at="change.at" suffix />
+                        <Badge v-if="change.after_review" tone="warn">After the latest Review</Badge>
+                        <p>{{ change.detail }}</p>
+                    </li>
+                </ul>
+            </Panel>
+
+            <Panel title="Reviews" :count="history.length">
+                <p v-if="history.length === 0" class="muted">Nobody has reviewed this Assertion{{ finding.as_of ? ' by then' : '' }}.</p>
+                <ol v-else class="stack">
+                    <li v-for="item in history" :key="item.id" class="stack">
+                        <p>
+                            <Badge :tone="dispositionTones[item.decision === 'accept' ? 'accepted' : item.decision === 'dispute' ? 'disputed' : item.decision === 'refute' ? 'refuted' : 'superseded']">{{ decisionLabels[item.decision] }}</Badge>
+                            <strong> Revision {{ item.revision_number }}</strong>
+                            <span class="muted"> by {{ item.reviewed_by }}, <Time :at="item.recorded_at" suffix /></span>
+                            <template v-if="item.superseded_by"> replaced by <Link :href="findingHref(reference, item.superseded_by)" class="mono">{{ item.superseded_by }}</Link></template>
+                        </p>
+                        <p>{{ item.rationale }}</p>
+                    </li>
+                </ol>
+            </Panel>
+
             <Panel title="Assessments" :count="assertion.assessments.length">
                 <p v-if="assertion.assessments.length === 0" class="muted">Nobody has assessed this Assertion{{ finding.as_of ? ' by then' : '' }}.</p>
                 <ol v-else class="stack">
@@ -140,6 +245,28 @@ function showAsOf(): void {
         </div>
 
         <template #aside>
+            <Panel v-if="canReview" title="Review this Revision">
+                <form class="stack" @submit.prevent="review">
+                    <Alert v-if="reviewError" tone="bad">{{ reviewError }}</Alert>
+                    <fieldset class="stack">
+                        <legend class="muted">Decision</legend>
+                        <Choice v-for="option in decisions" :key="option" v-model="decision" name="decision" :value="option">
+                            <template #title>{{ decisionLabels[option] }}</template>
+                            {{ decisionHints[option] }}
+                        </Choice>
+                    </fieldset>
+                    <Field v-slot="{ id }" label="Rationale" :error="rationaleError">
+                        <textarea :id="id" v-model="rationale" class="input" rows="4" required />
+                    </Field>
+                    <Field v-if="decision === 'supersede'" v-slot="{ id }" label="Replaced by" hint="Reference of another Assertion, such as AST-4 (optional)" :error="supersededError">
+                        <input :id="id" v-model="supersededBy" class="input mono" type="text" autocomplete="off" />
+                    </Field>
+                    <div><Btn type="submit" :disabled="sending || rationale.trim() === ''">Record Review</Btn></div>
+                </form>
+            </Panel>
+            <Panel title="Review queue">
+                <p><Link :href="reviewQueueHref(reference)">What needs review on {{ reference }}</Link></p>
+            </Panel>
             <Panel title="As of a time">
                 <form class="stack" @submit.prevent="showAsOf">
                     <Field v-slot="{ id }" label="UTC time" :error="asOfError" hint="Shows the Revision and Assessments in force then">

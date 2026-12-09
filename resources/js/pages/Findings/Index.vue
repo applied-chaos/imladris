@@ -10,6 +10,7 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { confidenceLabels, confidenceTones, findingHref, intervalText, linkGroups, typeLabels, types } from '@/lib/assertions';
+import { dispositionLabels, dispositionTones, reviewQueueHref, statusLabels, statusTones } from '@/lib/reviews';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -29,6 +30,8 @@ function filter(): void {
     <div class="stack">
         <Explainer id="findings">A finding is an Assertion: a claim about what happened, backed by the Observations and other Assertions it names. One with no supporting link is a Hypothesis. Confidence is a judgement recorded with a rationale, not a score.</Explainer>
 
+        <p><Link :href="reviewQueueHref(incident.reference)">Review queue</Link></p>
+
         <search>
             <form class="row row--wrap row--top" @submit.prevent="filter">
                 <Field v-slot="{ id }" label="Type">
@@ -44,7 +47,7 @@ function filter(): void {
             <template #head>
                 <tr>
                     <th scope="col">Reference</th><th scope="col">Type</th><th scope="col">Claim</th><th scope="col">About</th><th scope="col">When</th>
-                    <th scope="col" class="num">Support</th><th scope="col" class="num">Against</th><th scope="col">Confidence</th><th scope="col" class="num">Revision</th><th scope="col">Recorded (UTC)</th>
+                    <th scope="col" class="num">Support</th><th scope="col" class="num">Against</th><th scope="col">Confidence</th><th scope="col">Disposition</th><th scope="col">Review</th><th scope="col" class="num">Revision</th><th scope="col">Recorded (UTC)</th>
                 </tr>
             </template>
             <tr v-for="item in findings.items" :key="item.id">
@@ -65,6 +68,11 @@ function filter(): void {
                 <td>
                     <Badge v-if="item.assessment" :tone="confidenceTones[item.assessment.confidence]">{{ confidenceLabels[item.assessment.confidence] }}</Badge>
                     <span v-else class="muted">Not assessed</span>
+                </td>
+                <td><Badge :tone="dispositionTones[item.disposition]">{{ dispositionLabels[item.disposition] }}</Badge></td>
+                <td>
+                    <Badge :tone="statusTones[item.review_status]">{{ statusLabels[item.review_status] }}</Badge>
+                    <Badge v-if="item.independent_support.single_source" tone="warn">Single source</Badge>
                 </td>
                 <td class="num">{{ item.revision.number }}</td>
                 <td class="nowrap"><Time :at="item.revision.recorded_at" /></td>
