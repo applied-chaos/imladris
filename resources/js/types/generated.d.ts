@@ -444,6 +444,10 @@ selected: App.Data.IncidentData | null,
 grants: App.Data.RoleGrantData[],
 can_create_top_level: boolean,
 };
+export type InvestigationBriefingPageData = {
+incident: App.Data.IncidentData,
+briefing: App.Data.BriefingData,
+};
 export type InvestigationData = {
 id: string,
 reference: string,
@@ -480,6 +484,12 @@ agent_run_id: string | null,
 assertion_id: string | null,
 linked_by: string,
 created_at: string,
+};
+export type InvestigationListData = {
+incident: App.Data.IncidentData,
+items: App.Data.InvestigationData[],
+truncated: boolean,
+status: App.Investigations.InvestigationStatus | null,
 };
 export type InvestigationPage = {
 data: App.Data.InvestigationData[],
