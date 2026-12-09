@@ -14,7 +14,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * The Estate overview's filters: `kind`, `q`, `incident` (reference or id), `pending` (only Entities with a proposal to review) and
+ * The Estate overview's filters: `kind`, `q`, `incident` (reference or id), `pending` (only Entities with a proposal to review), `vulnerable` (only Entities with a Vulnerability Instance) and
  * one parameter per dimension (`compromise=confirmed`, `coverage=unknown`).
  */
 final class EstateRequest extends FormRequest
@@ -31,6 +31,7 @@ final class EstateRequest extends FormRequest
                 }
             }],
             'pending' => ['sometimes', 'nullable', 'boolean'],
+            'vulnerable' => ['sometimes', 'nullable', 'boolean'],
         ];
         foreach (StateDimension::cases() as $dimension) {
             $rules[$dimension->value] = ['sometimes', 'nullable', Rule::enum(StateValue::class)->only($this->readable($dimension))];
@@ -54,6 +55,7 @@ final class EstateRequest extends FormRequest
             $this->filled('incident') ? Incident::findByIdOrReference($this->string('incident')->toString()) : null,
             $readings,
             $this->boolean('pending'),
+            $this->boolean('vulnerable'),
         );
     }
 

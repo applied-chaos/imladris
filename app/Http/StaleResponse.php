@@ -21,6 +21,8 @@ use App\Data\StaleEntity;
 use App\Data\StaleInvestigation;
 use App\Data\StaleOpenQuestion;
 use App\Data\StaleRoleGrant;
+use App\Data\StaleVulnerability;
+use App\Data\VulnerabilityData;
 use App\Entities\Entity;
 use App\Http\Controllers\AllowlistController;
 use App\Incidents\RoleGrant;
@@ -31,6 +33,7 @@ use App\Models\Principal;
 use App\Observations\ClockSkew\ClockSkewCorrection;
 use App\Records\StaleRecord;
 use App\Revisions\StaleRevision;
+use App\Vulnerabilities\Vulnerability;
 use Illuminate\Http\JsonResponse;
 
 /** The one place a `StaleRecord` becomes its 409 response: `{message, current}` with the stored record in the route's shape. */
@@ -59,6 +62,7 @@ final class StaleResponse
             $current instanceof Assertion => response()->json(new StaleAssertion($stale->getMessage(), AssertionPresenter::for(self::viewer())->assertions([$current->load('incident')])[0]), 409),
             $current instanceof Action => response()->json(new StaleAction($stale->getMessage(), ActionPresenter::for(self::viewer())->current([$current])[0]), 409),
             $current instanceof Investigation => response()->json(new StaleInvestigation($stale->getMessage(), InvestigationPresenter::for(self::viewer())->current([$current])[0]), 409),
+            $current instanceof Vulnerability => response()->json(new StaleVulnerability($stale->getMessage(), VulnerabilityData::fromVulnerability($current->load('current.author'))), 409),
             default => null,
         };
     }

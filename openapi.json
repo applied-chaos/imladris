@@ -2509,7 +2509,7 @@
         "/v1/estate": {
             "get": {
                 "operationId": "estate",
-                "summary": "Every Entity (merged ones appear as the Entity they were merged into), ordered by reference, with the four dimensions:\ncompromise, containment, remediation and coverage. A dimension reads the latest accepted and reviewed State Assertion, else\n`unknown`; proposals waiting for review are listed apart in `pending`. Only State Assertions in Incidents you hold\n`assertion.read` on count; `incident` narrows to one. Filters: `kind`, `q`, `pending=1`, and a dimension name with a value\n(`compromise=confirmed`, `coverage=unknown`). Propose a State Assertion with `POST /incidents/{incident}/assertions`, type `entity_state`",
+                "summary": "Every Entity (merged ones appear as the Entity they were merged into), ordered by reference, with the four dimensions and `vulnerabilities`, the counts of its Vulnerability Instances (exposed, exploitation, remediation) read the same way. Dimensions:\ncompromise, containment, remediation and coverage. A dimension reads the latest accepted and reviewed State Assertion, else\n`unknown`; proposals waiting for review are listed apart in `pending`. Only State Assertions in Incidents you hold\n`assertion.read` on count; `incident` narrows to one. Filters: `kind`, `q`, `pending=1`, `vulnerable=1` (only Entities with a Vulnerability Instance), and a dimension name with a value\n(`compromise=confirmed`, `coverage=unknown`). Propose a State Assertion with `POST /incidents/{incident}/assertions`, type `entity_state`",
                 "tags": [
                     "Estate"
                 ],
@@ -2561,9 +2561,19 @@
                         }
                     },
                     {
+                        "name": "vulnerable",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "compromise",
                         "in": "query",
-                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()`. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
                         "schema": {
                             "type": [
                                 "string",
@@ -2582,7 +2592,7 @@
                     {
                         "name": "containment",
                         "in": "query",
-                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()`. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
                         "schema": {
                             "type": [
                                 "string",
@@ -2600,7 +2610,7 @@
                     {
                         "name": "remediation",
                         "in": "query",
-                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()`. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
                         "schema": {
                             "type": [
                                 "string",
@@ -2618,7 +2628,7 @@
                     {
                         "name": "coverage",
                         "in": "query",
-                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()`. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
                         "schema": {
                             "type": [
                                 "string",
@@ -4828,6 +4838,598 @@
                 }
             }
         },
+        "/v1/vulnerabilities": {
+            "get": {
+                "operationId": "vulnerabilities.index",
+                "summary": "The Vulnerabilities, ordered by reference. `kind` filters by kind; `q` matches an identifier or a title",
+                "tags": [
+                    "Vulnerability"
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/VulnerabilityKind"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Vulnerabilities",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityPage"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs vulnerability.read on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "vulnerabilities.store",
+                "summary": "Register a Vulnerability (`record_vulnerability`): `{kind, identifier, title, description?, cwes?, cvss?, references?, reason?}`.\n`kind` is `cve` (`CVE-2024-3094`), `cwe` (`CWE-79`) or `local` (your own id, never CVE- or CWE- shaped). `cvss` is a CVSS 3.0, 3.1 or 4.0\nbase vector; the 3.x score and severity are computed from it. 409 `vulnerability.exists` when the identifier is registered:\nread that one (`GET /vulnerabilities/CVE-2024-3094`) and use it",
+                "tags": [
+                    "Vulnerability"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RecordVulnerabilityRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Vulnerability, at Revision 1",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs vulnerability.record on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The identifier is already registered",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/vulnerabilities/{vulnerability}": {
+            "get": {
+                "operationId": "vulnerabilities.show",
+                "summary": "One Vulnerability. With `as_of` (an instant) it is the Vulnerability as recorded then, 404 if not yet recorded",
+                "tags": [
+                    "Vulnerability"
+                ],
+                "parameters": [
+                    {
+                        "name": "vulnerability",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vulnerability ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "as_of",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Vulnerability",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "description": "No such Vulnerability, or it was not recorded yet at as_of",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs vulnerability.read on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "vulnerabilities.update",
+                "summary": "Record a new Revision of the Vulnerability: send its whole new content, the Revision you read as `based_on`, and a reason.\nThe kind and identifier must not change (422 `vulnerability.identity_fixed`). 409 `version.stale` when it has moved on",
+                "tags": [
+                    "Vulnerability"
+                ],
+                "parameters": [
+                    {
+                        "name": "vulnerability",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vulnerability ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviseVulnerabilityRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Vulnerability at its new Revision",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "description": "Invalid, or the identifier changed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs vulnerability.manage on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale based_on",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/vulnerabilities/{vulnerability}/revisions": {
+            "get": {
+                "operationId": "vulnerabilities.revisions",
+                "summary": "Every Revision of the Vulnerability, newest first: what it said, who recorded it, in which Agent Run and why",
+                "tags": [
+                    "Vulnerability"
+                ],
+                "parameters": [
+                    {
+                        "name": "vulnerability",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vulnerability ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Revisions",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityRevisionPage"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "description": "Needs vulnerability.read on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/vulnerabilities/{vulnerability}/instances": {
+            "get": {
+                "operationId": "vulnerabilities.instances",
+                "summary": "The Vulnerability's Instances across the Incidents you may read, with exposure, exploitation and remediation, by reference",
+                "tags": [
+                    "Vulnerability"
+                ],
+                "parameters": [
+                    {
+                        "name": "vulnerability",
+                        "in": "path",
+                        "required": true,
+                        "description": "The vulnerability ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Vulnerability Instances",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityInstancePage"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "description": "Needs vulnerability.read on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{entity}/vulnerability-instances": {
+            "get": {
+                "operationId": "entities.vulnerability-instances",
+                "summary": "The Instances on one Entity (and on Entities merged into it) in the Incidents you may read",
+                "tags": [
+                    "VulnerabilityInstance"
+                ],
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "description": "The entity ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Vulnerability Instances",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityInstancePage"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "description": "Needs vulnerability.read on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/vulnerability-instances": {
+            "get": {
+                "operationId": "vulnerability-instances.index",
+                "summary": "The Incident's Instances, by reference, each with exposure, exploitation and remediation (`unknown` until a State Assertion is accepted)",
+                "tags": [
+                    "VulnerabilityInstance"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Vulnerability Instances",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityInstancePage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs vulnerability.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "vulnerability-instances.store",
+                "summary": "Record a Vulnerability on an Entity in this Incident (`record_vulnerability`): `{vulnerability, entity}`, the Vulnerability as\n`VUL-1`, an id or its identifier (`CVE-2024-3094`) and the Entity as `ENT-1`. One Instance exists per Vulnerability and Entity\n(a merged Entity counts as the one it was merged into), shared by every Incident: repeating the call changes nothing.\n201 when the Instance or the link to this Incident is new, 200 for a repeat",
+                "tags": [
+                    "VulnerabilityInstance"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RecordVulnerabilityInstanceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Already recorded in this Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityInstanceData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unknown Vulnerability or Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Recorded or newly linked to this Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityInstanceData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs vulnerability.record on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/vulnerability-instances/{instance}": {
+            "get": {
+                "operationId": "vulnerability-instances.show",
+                "summary": "One Instance of the Incident by UUID or reference (`VIN-1`)",
+                "tags": [
+                    "VulnerabilityInstance"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "instance",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Vulnerability Instance",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VulnerabilityInstanceData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs vulnerability.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Instance in the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/me": {
             "get": {
                 "operationId": "me",
@@ -5949,6 +6551,7 @@
                     "impact",
                     "attribution",
                     "entity_state",
+                    "vulnerability_state",
                     "other"
                 ],
                 "title": "AssertionType"
@@ -6353,6 +6956,7 @@
                     "action.read",
                     "action.record",
                     "vulnerability.read",
+                    "vulnerability.record",
                     "vulnerability.manage",
                     "timeline.read",
                     "report.read",
@@ -6496,6 +7100,65 @@
                     "title"
                 ],
                 "title": "CreateIncidentRequest"
+            },
+            "CvssData": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "$ref": "#/components/schemas/CvssVersion"
+                    },
+                    "vector": {
+                        "type": "string"
+                    },
+                    "metrics": {
+                        "type": "object"
+                    },
+                    "base_score": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "severity": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CvssSeverity"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "version",
+                    "vector",
+                    "metrics",
+                    "base_score",
+                    "severity"
+                ],
+                "title": "CvssData"
+            },
+            "CvssSeverity": {
+                "type": "string",
+                "description": "The qualitative rating of a CVSS base score, as FIRST defines it for versions 3.x.\n",
+                "enum": [
+                    "none",
+                    "low",
+                    "medium",
+                    "high",
+                    "critical"
+                ],
+                "title": "CvssSeverity"
+            },
+            "CvssVersion": {
+                "type": "string",
+                "enum": [
+                    "3.0",
+                    "3.1",
+                    "4.0"
+                ],
+                "title": "CvssVersion"
             },
             "Disposition": {
                 "type": "string",
@@ -6674,6 +7337,30 @@
                 ],
                 "title": "EntityPage"
             },
+            "EntityRefData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/EntityKind"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "name",
+                    "kind"
+                ],
+                "title": "EntityRefData"
+            },
             "EntityRevisionData": {
                 "type": "object",
                 "properties": {
@@ -6847,11 +7534,15 @@
                         "items": {
                             "$ref": "#/components/schemas/EstateStateData"
                         }
+                    },
+                    "vulnerabilities": {
+                        "$ref": "#/components/schemas/EstateVulnerabilityData"
                     }
                 },
                 "required": [
                     "entity",
-                    "states"
+                    "states",
+                    "vulnerabilities"
                 ],
                 "title": "EstateRowData"
             },
@@ -6888,6 +7579,42 @@
                     "pending"
                 ],
                 "title": "EstateStateData"
+            },
+            "EstateVulnerabilityData": {
+                "type": "object",
+                "properties": {
+                    "instances": {
+                        "type": "integer"
+                    },
+                    "exposed": {
+                        "type": "integer"
+                    },
+                    "exploitation_suspected": {
+                        "type": "integer"
+                    },
+                    "exploitation_confirmed": {
+                        "type": "integer"
+                    },
+                    "remediated": {
+                        "type": "integer"
+                    },
+                    "verified": {
+                        "type": "integer"
+                    },
+                    "pending": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "instances",
+                    "exposed",
+                    "exploitation_suspected",
+                    "exploitation_confirmed",
+                    "remediated",
+                    "verified",
+                    "pending"
+                ],
+                "title": "EstateVulnerabilityData"
             },
             "EvidenceItemData": {
                 "type": "object",
@@ -8380,6 +9107,85 @@
                 ],
                 "title": "RecordClockSkewRequest"
             },
+            "RecordVulnerabilityInstanceRequest": {
+                "type": "object",
+                "description": "Record a Vulnerability on an Entity in the route's Incident: which Vulnerability (reference, id or identifier) and which Entity (reference or id).",
+                "properties": {
+                    "vulnerability": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "entity": {
+                        "type": "string",
+                        "maxLength": 64
+                    }
+                },
+                "required": [
+                    "vulnerability",
+                    "entity"
+                ],
+                "title": "RecordVulnerabilityInstanceRequest"
+            },
+            "RecordVulnerabilityRequest": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/VulnerabilityKind"
+                    },
+                    "identifier": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 300
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "cwes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 20
+                        },
+                        "maxItems": 20
+                    },
+                    "cvss": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 300
+                    },
+                    "references": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uri",
+                            "maxLength": 2000
+                        },
+                        "maxItems": 50
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "kind",
+                    "identifier",
+                    "title"
+                ],
+                "title": "RecordVulnerabilityRequest"
+            },
             "RegisterEntityRequest": {
                 "type": "object",
                 "properties": {
@@ -8980,6 +9786,70 @@
                 ],
                 "title": "ReviseInvestigationRequest"
             },
+            "ReviseVulnerabilityRequest": {
+                "type": "object",
+                "description": "A new Revision of a Vulnerability: the whole new content, the Revision it was based on, and why.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/VulnerabilityKind"
+                    },
+                    "identifier": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 300
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "cwes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 20
+                        },
+                        "maxItems": 20
+                    },
+                    "cvss": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 300
+                    },
+                    "references": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uri",
+                            "maxLength": 2000
+                        },
+                        "maxItems": 50
+                    },
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "based_on": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "identifier",
+                    "title",
+                    "reason",
+                    "based_on"
+                ],
+                "title": "ReviseVulnerabilityRequest"
+            },
             "Role": {
                 "type": "string",
                 "description": "What a Principal may do on one Incident and its sub-incidents; `CapabilityMatrix` says what each Role may do.\n",
@@ -9292,7 +10162,7 @@
             },
             "StateValue": {
                 "type": "string",
-                "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()`. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
                 "enum": [
                     "unknown",
                     "suspected",
@@ -9306,15 +10176,19 @@
                     "in_progress",
                     "remediated",
                     "not_investigated",
-                    "investigated_with_findings"
+                    "investigated_with_findings",
+                    "exposed",
+                    "not_exposed",
+                    "verified"
                 ],
                 "title": "StateValue"
             },
             "SubjectKind": {
                 "type": "string",
-                "description": "What a subject or object reference points at. Closed so a new kind (a Vulnerability Instance, #140) is a case, not a string.\n",
+                "description": "What a subject or object reference points at. Closed so a new kind is a case, not a string.\n",
                 "enum": [
-                    "entity"
+                    "entity",
+                    "vulnerability_instance"
                 ],
                 "title": "SubjectKind"
             },
@@ -9472,6 +10346,296 @@
                     "parts"
                 ],
                 "title": "UploadPlanData"
+            },
+            "VulnerabilityData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/VulnerabilityKind"
+                    },
+                    "identifier": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cwes": {
+                        "type": "object"
+                    },
+                    "cvss": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CvssData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "references": {
+                        "type": "object"
+                    },
+                    "revision_id": {
+                        "type": "string"
+                    },
+                    "revision_number": {
+                        "type": "integer"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "recorded_by": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "kind",
+                    "identifier",
+                    "title",
+                    "description",
+                    "cwes",
+                    "cvss",
+                    "references",
+                    "revision_id",
+                    "revision_number",
+                    "recorded_at",
+                    "recorded_by",
+                    "reason",
+                    "created_at"
+                ],
+                "title": "VulnerabilityData"
+            },
+            "VulnerabilityDimension": {
+                "type": "string",
+                "description": "The independent things a State Assertion says about a Vulnerability Instance (FR-11). Declaration order is display order. Each owns the values it may take; `resources/schemas/assertions/vulnerability_state/1.json` repeats them and a test keeps the two equal.\n",
+                "enum": [
+                    "exposure",
+                    "exploitation",
+                    "remediation"
+                ],
+                "title": "VulnerabilityDimension"
+            },
+            "VulnerabilityInstanceData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "vulnerability": {
+                        "$ref": "#/components/schemas/VulnerabilitySummaryData"
+                    },
+                    "entity": {
+                        "$ref": "#/components/schemas/EntityRefData"
+                    },
+                    "incidents": {
+                        "type": "object"
+                    },
+                    "states": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VulnerabilityStateData"
+                        }
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "created_by": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "vulnerability",
+                    "entity",
+                    "incidents",
+                    "states",
+                    "created_at",
+                    "created_by"
+                ],
+                "title": "VulnerabilityInstanceData"
+            },
+            "VulnerabilityInstancePage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VulnerabilityInstanceData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "VulnerabilityInstancePage"
+            },
+            "VulnerabilityKind": {
+                "type": "string",
+                "description": "Where a Vulnerability's identifier comes from: a published CVE, a published CWE weakness class, or one found locally.\n",
+                "enum": [
+                    "cve",
+                    "cwe",
+                    "local"
+                ],
+                "title": "VulnerabilityKind"
+            },
+            "VulnerabilityPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VulnerabilityData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "VulnerabilityPage"
+            },
+            "VulnerabilityRevisionPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VulnerabilityData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "VulnerabilityRevisionPage"
+            },
+            "VulnerabilityStateData": {
+                "type": "object",
+                "properties": {
+                    "dimension": {
+                        "$ref": "#/components/schemas/VulnerabilityDimension"
+                    },
+                    "value": {
+                        "$ref": "#/components/schemas/StateValue"
+                    },
+                    "current": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EstateAssertionData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "pending": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstateAssertionData"
+                        }
+                    }
+                },
+                "required": [
+                    "dimension",
+                    "value",
+                    "current",
+                    "pending"
+                ],
+                "title": "VulnerabilityStateData"
+            },
+            "VulnerabilitySummaryData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/VulnerabilityKind"
+                    },
+                    "identifier": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "cvss_score": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "severity": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CvssSeverity"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "kind",
+                    "identifier",
+                    "title",
+                    "cvss_score",
+                    "severity"
+                ],
+                "title": "VulnerabilitySummaryData"
             }
         },
         "responses": {

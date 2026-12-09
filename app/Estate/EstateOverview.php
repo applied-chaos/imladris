@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Estate;
 
-use App\Assertions\Assertion;
+use App\Assertions\AssertionPayload;
 use App\Assertions\AssertionRevision;
 use App\Assertions\AssertionType;
 use App\Data\EntityData;
@@ -20,12 +20,9 @@ use App\Incidents\Capability;
 use App\Incidents\Incident;
 use App\Incidents\Standing;
 use App\Models\Principal;
-use App\Reviews\Disposition;
-use App\Reviews\ReviewState;
-use App\Reviews\ReviewStates;
-use App\Reviews\ReviewStatus;
+use App\Vulnerabilities\EntityVulnerabilities;
+use App\Vulnerabilities\InstancePresenter;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 
 /**
@@ -37,6 +34,8 @@ use Illuminate\Http\Request;
 final class EstateOverview
 {
     private ?EstateReadings $readings = null;
+
+    private ?EntityVulnerabilities $vulnerabilities = null;
 
     /** @var list<Incident> */
     private readonly array $incidents;
@@ -64,13 +63,14 @@ final class EstateOverview
     public function page(Request $request): EstatePage
     {
         $readings = $this->readings();
-        $page = CursorPage::of($this->listing($readings), $request, static fn (Entity $entity): EstateRowData => self::row($entity, $readings));
+        $vulnerabilities = $this->vulnerabilities();
+        $page = CursorPage::of($this->listing($readings, $vulnerabilities), $request, static fn (Entity $entity): EstateRowData => self::row($entity, $readings, $vulnerabilities));
 
         return new EstatePage($page['data'], $page['next_cursor']);
     }
 
     /** @return Builder<Entity> */
-    private function listing(EstateReadings $readings): Builder
+    private function listing(EstateReadings $readings, EntityVulnerabilities $vulnerabilities): Builder
     {
         $query = $this->entities->listing($this->filter->kind, $this->filter->text)->whereNull('entities.merged_into');
         foreach ($this->filter->readings as [$dimension, $value]) {
@@ -81,11 +81,14 @@ final class EstateOverview
         if ($this->filter->pending) {
             $query->whereIn('entities.id', $readings->entitiesWithPending());
         }
+        if ($this->filter->vulnerable) {
+            $query->whereIn('entities.id', $vulnerabilities->entitiesWithInstances());
+        }
 
         return $query;
     }
 
-    private static function row(Entity $entity, EstateReadings $readings): EstateRowData
+    private static function row(Entity $entity, EstateReadings $readings, EntityVulnerabilities $vulnerabilities): EstateRowData
     {
         return new EstateRowData(EntityData::fromEntity($entity), array_map(
             static function (StateDimension $dimension) use ($entity, $readings): EstateStateData {
@@ -99,7 +102,12 @@ final class EstateOverview
                 );
             },
             StateDimension::cases(),
-        ));
+        ), $vulnerabilities->forEntity($entity->id));
+    }
+
+    private function vulnerabilities(): EntityVulnerabilities
+    {
+        return $this->vulnerabilities ??= EntityVulnerabilities::of(InstancePresenter::for($this->viewer));
     }
 
     private function readings(): EstateReadings
@@ -109,52 +117,16 @@ final class EstateOverview
 
     private function read(): EstateReadings
     {
-        $heads = Assertion::query()->where('type', AssertionType::EntityState->value)->where('withdrawn', false)
-            ->whereIn('incident_id', array_map(static fn (Incident $incident): string => $incident->id, $this->incidents))
-            ->with('incident')->get()->keyBy('id');
-        /** @var Collection<int, AssertionRevision> $revisions */
-        $revisions = AssertionRevision::query()->with('author')->whereIn('id', $heads->pluck('current_revision_id'))->get();
-        $states = (new ReviewStates)->of($revisions);
-        $canonical = $this->canonical($revisions);
-        $reviewers = [];
-        foreach (Principal::query()->whereIn('id', array_values(array_filter(array_map(static fn (ReviewState $state): ?string => $state->latest?->reviewer_id, $states))))->get(['id', 'username']) as $reviewer) {
-            $reviewers[$reviewer->id] = $reviewer->username;
-        }
+        return (new StateReadingLoader)->load(
+            $this->incidents,
+            AssertionType::EntityState,
+            static function (AssertionPayload $payload): ?array {
+                $about = EntityState::of($payload);
 
-        $current = [];
-        $pending = [];
-        foreach ($revisions as $revision) {
-            $payload = $revision->typed();
-            $state = $states[$revision->record_id] ?? null;
-            $head = $heads->get($revision->record_id);
-            $about = EntityState::of($payload);
-            $subject = $payload->subject?->id;
-            if ($state === null || $head === null || $about === null || $subject === null) {
-                continue;
-            }
-            $entityId = $canonical[$subject] ?? $subject;
-            $reading = new StateReading(
-                $head->id, $head->reference, $head->incident->reference, $about->value, $state->disposition, $state->status, $revision->id,
-                $revision->recorded_at, $revision->author->username, $state->latest?->recorded_at,
-                $state->latest === null ? null : ($reviewers[$state->latest->reviewer_id] ?? null),
-            );
-            if ($state->disposition === Disposition::Accepted && $state->status === ReviewStatus::Reviewed) {
-                $best = $current[$entityId][$about->dimension->value] ?? null;
-                if ($best === null || [$reading->reviewedAt, $reading->reference] > [$best->reviewedAt, $best->reference]) {
-                    $current[$entityId][$about->dimension->value] = $reading;
-                }
-            } elseif ($state->needsReview() && in_array($state->disposition, [Disposition::Proposed, Disposition::Accepted], true)) {
-                $pending[$entityId][$about->dimension->value][] = $reading;
-            }
-        }
-        foreach ($pending as $entityId => $byDimension) {
-            foreach ($byDimension as $dimension => $readings) {
-                usort($readings, static fn (StateReading $a, StateReading $b): int => $b->recordedAt <=> $a->recordedAt ?: strcmp($b->reference, $a->reference));
-                $pending[$entityId][$dimension] = $readings;
-            }
-        }
-
-        return new EstateReadings($current, $pending);
+                return $about === null || $payload->subject === null ? null : [$payload->subject->id, $about->dimension, $about->value];
+            },
+            fn (iterable $revisions): array => $this->canonical($revisions),
+        );
     }
 
     /**
