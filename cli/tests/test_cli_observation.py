@@ -17,6 +17,9 @@ TIME = {
     "recorded_at": None,
     "discovered_at": None,
     "imported_at": "2026-12-10T09:00:00+00:00",
+    "effective_earliest": "2026-10-14T02:14:07+00:00",
+    "effective_latest": "2026-10-14T02:14:07+00:00",
+    "skew": None,
 }
 OBSERVATION: dict[str, Any] = {
     "id": "0a1b",
@@ -42,6 +45,7 @@ OBSERVATION: dict[str, Any] = {
     "agent_run_id": None,
     "submitted_by": "priya",
     "entities": [{"id": "n1", "reference": "ENT-3", "name": "WEB-03", "role": "target"}],
+    "retraction": None,
 }
 
 
@@ -98,12 +102,80 @@ def test_show_says_when_content_is_withheld_and_time_is_unknown() -> None:
         "content_withheld": True,
         "event": None,
         "source_fields": None,
-        "time": {**TIME, "earliest": None, "latest": None, "source_timestamp": None},
+        "time": {
+            **TIME,
+            "earliest": None,
+            "latest": None,
+            "effective_earliest": None,
+            "effective_latest": None,
+            "source_timestamp": None,
+        },
     }
     out = ObservationServer((200, withheld)).ok("show", "INC-1", "OBS-1")
     assert "content withheld" in out
     assert "time unknown" in out
     assert "Event:" not in out
+
+
+def test_show_marks_a_skew_corrected_time_and_a_retraction() -> None:
+    skewed = {
+        **OBSERVATION,
+        "time": {
+            **TIME,
+            "effective_earliest": "2026-10-14T02:10:07+00:00",
+            "effective_latest": "2026-10-14T02:10:07+00:00",
+            "skew": {
+                "correction_id": "c1",
+                "source": "EVD-42",
+                "offset_seconds": -240,
+                "rationale": "ran fast",
+            },
+        },
+        "retraction": {
+            "id": "r1",
+            "reason": "timezone misread",
+            "replaced_by": "OBS-2",
+            "retracted_by": "priya",
+        },
+    }
+    out = ObservationServer((200, skewed), (200, {"data": [skewed], "next_cursor": None})).ok(
+        "show", "INC-1", "OBS-1"
+    )
+    assert "OBS-1  OCSF 1.10.0 Authentication (3002)  RETRACTED" in out
+    assert "Time: 2026-10-14 02:10 UTC (skew corrected)" in out
+    assert "Stored time: 2026-10-14 02:14 UTC; corrected by -240 s (EVD-42: ran fast)" in out
+    assert "Retracted by priya: timezone misread; replaced by OBS-2" in out
+
+
+def test_retract_posts_the_reason_and_replacement() -> None:
+    server = ObservationServer(
+        (
+            201,
+            {
+                "id": "r1",
+                "observation": "OBS-1",
+                "reason": "timezone misread",
+                "replaced_by": "OBS-2",
+            },
+        ),
+        (
+            201,
+            {"id": "r2", "observation": "OBS-1", "reason": "dup", "replaced_by": None},
+        ),
+    )
+    out = server.ok(
+        "retract", "INC-1", "OBS-1", "--reason", "timezone misread", "--replaced-by", "OBS-2"
+    )
+    assert "Retracted OBS-1: timezone misread (replaced by OBS-2)" in out
+    assert server.requests[0].url.path == "/api/v1/incidents/INC-1/observations/OBS-1/retraction"
+    assert server.sent(0) == {"reason": "timezone misread", "replaced_by": "OBS-2"}
+    server.ok("retract", "INC-1", "OBS-1", "--reason", "dup")
+    assert server.sent(1) == {"reason": "dup"}
+
+
+def test_retract_needs_a_reason() -> None:
+    code, _ = ObservationServer().run("retract", "INC-1", "OBS-1")
+    assert code != 0
 
 
 def test_add_posts_the_item_and_names_a_duplicate(tmp_path: Path) -> None:

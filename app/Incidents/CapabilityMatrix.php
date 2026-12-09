@@ -24,7 +24,8 @@ final class CapabilityMatrix
             Role::Investigator => [
                 ...$read,
                 Capability::IncidentCreate, Capability::RoleGrant, Capability::EvidenceRegister, Capability::EvidenceReadRestricted,
-                Capability::ObservationSubmit, Capability::AssertionPropose, Capability::EntityRegister, Capability::EntityManage, Capability::VulnerabilityManage,
+                Capability::ObservationSubmit, Capability::ObservationRetract, Capability::ClockSkewManage,
+                Capability::AssertionPropose, Capability::EntityRegister, Capability::EntityManage, Capability::VulnerabilityManage,
             ],
             Role::Reviewer => [...$read, Capability::EvidenceReadRestricted, Capability::AssertionReview, Capability::ReportPublish],
             Role::BlueTeamOperator => [...$read, Capability::ActionRecord],

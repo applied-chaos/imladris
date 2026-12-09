@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Observations\ClockSkew\SkewLookup;
 use App\Observations\ExtractionMethod;
 use App\Observations\Observation;
 use App\Observations\ObservationKind;
@@ -16,7 +17,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 /**
  * An Observation: our envelope (time, citations, provenance, Entity links) around an OCSF event or an `other` summary.
  * `content_withheld` is true, and `summary`, `event` and `source_fields` are null, when the caller may not read the bytes of a
- * Restricted Evidence Item it cites. `event` and `source_fields` are also null in list views (`detail` false).
+ * Restricted Evidence Item it cites. `event` and `source_fields` are also null in list views (`detail` false). `retraction` is
+ * set once the Observation has been retracted; the Observation is otherwise as submitted. Pass one `SkewLookup` for a whole list.
  */
 #[TypeScript]
 final class ObservationData extends Data
@@ -52,12 +54,13 @@ final class ObservationData extends Data
         public string $submitted_by,
         #[DataCollectionOf(ObservationEntityData::class)]
         public array $entities,
+        public ?RetractionData $retraction,
     ) {}
 
     /** Relations `forViewing` reads: load them with `Observation::query()->with(self::RELATIONS)`. */
-    public const array RELATIONS = ['incident', 'citations.item', 'links.entity.current', 'submitter'];
+    public const array RELATIONS = ['incident', 'citations.item', 'links.entity.current', 'submitter', 'retraction.observation', 'retraction.replacement', 'retraction.retractor'];
 
-    public static function forViewing(Observation $o, ObservationVisibility $visibility, bool $detail): self
+    public static function forViewing(Observation $o, ObservationVisibility $visibility, bool $detail, SkewLookup $skew): self
     {
         $withheld = ! $visibility->mayReadContent($o);
         $class = $o->class_uid === null ? null : Vendor::class($o->class_uid);
@@ -77,7 +80,7 @@ final class ObservationData extends Data
             $withheld,
             $detail && ! $withheld ? $o->eventTree() : null,
             $detail && ! $withheld ? $o->sourceTree() : null,
-            ObservationTimeData::fromObservation($o),
+            ObservationTimeData::fromObservation($o, $skew->for($o)),
             array_values($o->citations->map(ObservationCitationData::fromCitation(...))->all()),
             $o->method,
             $o->tool,
@@ -85,6 +88,7 @@ final class ObservationData extends Data
             $o->agent_run_id,
             $o->submitter->username,
             array_values($o->links->map(ObservationEntityData::fromLink(...))->all()),
+            $o->retraction === null ? null : RetractionData::fromRetraction($o->retraction),
         );
     }
 }

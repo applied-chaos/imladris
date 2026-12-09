@@ -19,6 +19,8 @@ enum Capability: string
     case EvidenceReadRestricted = 'evidence.read_restricted';
     case ObservationRead = 'observation.read';
     case ObservationSubmit = 'observation.submit';
+    case ObservationRetract = 'observation.retract';
+    case ClockSkewManage = 'clock_skew.manage';
     case AssertionRead = 'assertion.read';
     case AssertionPropose = 'assertion.propose';
     case AssertionReview = 'assertion.review';

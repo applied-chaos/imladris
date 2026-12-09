@@ -29,6 +29,8 @@ final class IncidentOwnership
             $observations,
             OwnedTable::through('observation_evidence', 'observation_id', $observations),
             OwnedTable::through('observation_entities', 'observation_id', $observations),
+            OwnedTable::direct('observation_retractions'),
+            OwnedTable::direct('clock_skew_corrections'),
         ];
     }
 

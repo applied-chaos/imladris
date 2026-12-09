@@ -122,6 +122,23 @@ created: number,
 duplicates: number,
 failed: number,
 };
+export type ClockSkewCorrectionData = {
+id: string,
+version: number,
+incident_reference: string,
+source: string,
+source_name: string,
+offset_seconds: number,
+valid_from: string,
+valid_until: string,
+rationale: string,
+recorded_by: string | null,
+recorded_at: string,
+};
+export type ClockSkewCorrectionPage = {
+data: App.Data.ClockSkewCorrectionData[],
+next_cursor: string | null,
+};
 export type EntityClashData = {
 message: string,
 matches: App.Data.EntityMatchData[],
@@ -285,6 +302,7 @@ tool_version: string | null,
 agent_run_id: string | null,
 submitted_by: string,
 entities: App.Data.ObservationEntityData[],
+retraction: App.Data.RetractionData | null,
 };
 export type ObservationEntityData = {
 id: string,
@@ -316,6 +334,9 @@ timezone_assumed: boolean | null,
 recorded_at: string | null,
 discovered_at: string | null,
 imported_at: string,
+effective_earliest: string | null,
+effective_latest: string | null,
+skew: App.Data.SkewMarkerData | null,
 };
 export type PrincipalData = {
 id: string,
@@ -324,6 +345,16 @@ display_name: string,
 is_admin: boolean,
 kind: App.Models.PrincipalKind,
 avatar_url: string | null,
+};
+export type RetractionData = {
+id: string,
+observation_id: string,
+observation: string,
+reason: string,
+replaced_by_id: string | null,
+replaced_by: string | null,
+retracted_by: string,
+retracted_at: string,
 };
 export type ReverbClientData = {
 key: string,
@@ -348,6 +379,12 @@ export type RoleGrantPage = {
 data: App.Data.RoleGrantData[],
 next_cursor: string | null,
 };
+export type SkewMarkerData = {
+correction_id: string,
+source: string,
+offset_seconds: number,
+rationale: string,
+};
 export type SplitEntityResponse = {
 source: App.Data.EntityData,
 created: App.Data.EntityData,
@@ -355,6 +392,11 @@ created: App.Data.EntityData,
 export type StaleAllowlistEntry = {
 message: string,
 current: App.Data.AllowlistEntryData,
+code: string,
+};
+export type StaleClockSkewCorrection = {
+message: string,
+current: App.Data.ClockSkewCorrectionData,
 code: string,
 };
 export type StaleEntity = {
@@ -395,7 +437,7 @@ namespace Health {
 export type CheckStatus = 'ok' | 'failing';
 }
 namespace Incidents {
-export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.read_derived' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.register' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record';
+export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.read_derived' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'observation.retract' | 'clock_skew.manage' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.register' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record';
 export type Role = 'investigator' | 'reviewer' | 'blue_team_operator' | 'agent' | 'read_only_stakeholder';
 }
 namespace Models {

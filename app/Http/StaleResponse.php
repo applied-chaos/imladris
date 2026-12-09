@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Auth\Allowlist\AllowlistEntry;
+use App\Data\ClockSkewCorrectionData;
 use App\Data\EntityData;
 use App\Data\RoleGrantData;
 use App\Data\StaleAllowlistEntry;
+use App\Data\StaleClockSkewCorrection;
 use App\Data\StaleEntity;
 use App\Data\StaleRoleGrant;
 use App\Entities\Entity;
 use App\Http\Controllers\AllowlistController;
 use App\Incidents\RoleGrant;
+use App\Observations\ClockSkew\ClockSkewCorrection;
 use App\Records\StaleRecord;
 use App\Revisions\StaleRevision;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +30,7 @@ final class StaleResponse
         return match (true) {
             $current instanceof AllowlistEntry => response()->json(new StaleAllowlistEntry($stale->getMessage(), AllowlistController::entry($current)), 409),
             $current instanceof RoleGrant => response()->json(new StaleRoleGrant($stale->getMessage(), RoleGrantData::fromGrant($current->load(['incident', 'principal', 'author']))), 409),
+            $current instanceof ClockSkewCorrection => response()->json(new StaleClockSkewCorrection($stale->getMessage(), ClockSkewCorrectionData::fromCorrection($current->load(ClockSkewCorrection::RELATIONS))), 409),
             default => null,
         };
     }

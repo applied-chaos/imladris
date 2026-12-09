@@ -21,9 +21,10 @@ export function observationTitle(observation: App.Data.ObservationData): string 
     return observation.summary ?? observation.class_name ?? observation.kind;
 }
 
-/** The time of an Observation as the interval it holds, never filled in when unknown. */
+/** The time to show for an Observation: its interval after any Clock-skew Correction, never filled in when unknown. */
 export function occurredText(time: App.Data.ObservationTimeData): string {
-    const { earliest, latest } = time;
+    const earliest = time.effective_earliest;
+    const latest = time.effective_latest;
     if (earliest === null && latest === null) {
         return 'Time unknown';
     }
@@ -36,4 +37,15 @@ export function occurredText(time: App.Data.ObservationTimeData): string {
 /** The Evidence page for a citation, opened on the cited range. */
 export function citationHref(incident: string, citation: App.Data.ObservationCitationData): string {
     return `/incidents/${incident}/evidence/${citation.evidence_reference}?range=${encodeURIComponent(citation.reference)}`;
+}
+
+/** What a Clock-skew Correction did to a time, for a marker's title; null when the time is as stored. */
+export function skewText(time: App.Data.ObservationTimeData): string | null {
+    const { skew } = time;
+    if (skew === null) {
+        return null;
+    }
+    const minutes = Math.abs(skew.offset_seconds) / 60;
+    const direction = skew.offset_seconds < 0 ? 'earlier' : 'later';
+    return `Skew corrected by ${minutes} min ${direction} (${skew.source}): ${skew.rationale}`;
 }
