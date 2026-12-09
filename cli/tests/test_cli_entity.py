@@ -319,3 +319,19 @@ def test_split_moves_named_identifiers_without_a_source_and_defaults_the_kind() 
         {"namespace": "ip", "value": "10.0.0.5", "valid_from": None, "valid_to": "2026-09-30"}
     ]
     assert "created ENT-2" in out
+
+
+def test_split_of_a_merged_entity_undoes_the_merge_with_only_a_reason() -> None:
+    merged = {**ENTITY, "reference": "ENT-2", "merged_into": "ENT-1"}
+    restored = {**merged, "merged_into": None}
+    server = EntityServer((200, merged), (201, {"source": ENTITY, "created": restored}))
+    out = server.ok("split", "ENT-2", "--reason", "Different hosts")
+    assert server.sent(1) == {"based_on": "7e57", "reason": "Different hosts"}
+    assert "Undid the merge of ENT-2 into ENT-1" in out
+
+
+def test_split_of_a_live_entity_needs_a_name_and_identifiers() -> None:
+    server = EntityServer((200, ENTITY))
+    code, out = server.run("split", "ENT-1", "--reason", "Moved")
+    assert code != 0
+    assert "--name" in out

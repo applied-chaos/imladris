@@ -203,6 +203,34 @@ final class Entities
         });
     }
 
+    /**
+     * Undo the merge of `$source` (ADR 0047: a wrong merge is undone by a split): it is live again, and every Entity whose redirect
+     * was moved onto the survivor by that merge points at `$source` again. References stored as `$source` follow it back through
+     * `canonical()`; ones recorded against the survivor while the redirect held cannot be told apart and stay.
+     *
+     * @return array{source: Entity, created: Entity} the survivor it was merged into, and `$source` restored
+     *
+     * @throws StaleRevision
+     */
+    public function unmerge(Entity $source, string $basedOn, RevisionContext $context): array
+    {
+        return DB::transaction(function () use ($source, $basedOn, $context): array {
+            $locked = Entity::query()->whereKey($source->id)->lockForUpdate()->firstOrFail();
+            $survivorId = $locked->merged_into ?? throw new MergeRefused(MergeRefusal::NotMerged);
+            $restored = $this->revisions->append($locked, $this->payloadOf($locked)->withMergedInto(null), $basedOn, $context);
+
+            $repoint = new RevisionContext($context->author, $context->agentRunId, "Redirected to {$locked->reference} again, because its merge was undone: {$context->reason}");
+            foreach (Entity::query()->where('merged_into', $survivorId)->orderBy('id')->lockForUpdate()->get() as $entity) {
+                $previous = EntityRevision::query()->where('record_id', $entity->id)->where('id', '<>', $entity->current_revision_id)->orderByDesc('number')->first();
+                if ($previous?->typed()->mergedInto === $locked->id) {
+                    $this->revisions->append($entity, $this->payloadOf($entity)->withMergedInto($locked->id), (string) $entity->current_revision_id, $repoint);
+                }
+            }
+
+            return ['source' => Entity::query()->findOrFail($survivorId), 'created' => $restored];
+        });
+    }
+
     private function payloadOf(Entity $entity): EntityPayload
     {
         $current = $entity->current_revision_id === null ? null : EntityRevision::query()->find($entity->current_revision_id);

@@ -274,20 +274,30 @@ def merge(
 def split(
     ctx: typer.Context,
     entity: Annotated[str, REF],
-    name: Annotated[str, typer.Option("--name", help="Name of the new Entity")],
-    move: Annotated[
-        list[str],
-        typer.Option("--move", help="NAMESPACE=VALUE[,from=TIME][,to=TIME] held now; repeat"),
-    ],
     reason: Annotated[str, typer.Option("--reason", help="Why they are different Entities")],
+    name: Annotated[str | None, typer.Option("--name", help="Name of the new Entity")] = None,
+    move: Annotated[
+        list[str] | None,
+        typer.Option("--move", help="NAMESPACE=VALUE[,from=TIME][,to=TIME] held now; repeat"),
+    ] = None,
     kind: Annotated[
         str | None, typer.Option("--kind", help="Kind of the new Entity; default the same")
     ] = None,
     description: Annotated[str | None, typer.Option("--description")] = None,
 ) -> None:
-    """Split ENTITY: move identifiers it holds to a new Entity, keeping both histories."""
+    """Split ENTITY: move identifiers it holds to a new Entity. On a merged Entity, undo the merge."""
     st = state(ctx)
     current = st.api.get(f"/entities/{entity}")
+    if current["merged_into"] is not None:
+        body: dict[str, Any] = {"based_on": current["revision_id"], "reason": reason}
+        emit(
+            st,
+            st.api.post(f"/entities/{entity}/split", body),
+            lambda r: f"Undid the merge of {r['created']['reference']} into {r['source']['reference']}",
+        )
+        return
+    if name is None or not move:
+        fail("Name the new Entity with --name and the identifiers to move with --move")
     moved = []
     for spec in move:
         identifier = parse_identifier(spec)

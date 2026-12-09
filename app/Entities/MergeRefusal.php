@@ -10,6 +10,7 @@ enum MergeRefusal: string
     case AlreadyMerged = 'entity.already_merged';
     case TargetMerged = 'entity.merge_target_merged';
     case Merged = 'entity.merged';
+    case NotMerged = 'entity.not_merged';
 
     public function message(): string
     {
@@ -18,6 +19,7 @@ enum MergeRefusal: string
             self::AlreadyMerged => 'This Entity is already merged into a different Entity.',
             self::TargetMerged => 'The Entity to merge into has itself been merged; merge into the Entity it points at.',
             self::Merged => 'This Entity is merged into another; change that Entity instead.',
+            self::NotMerged => 'This Entity is not merged; name the identifiers to split off.',
         };
     }
 }

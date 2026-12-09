@@ -203,15 +203,18 @@ final class EntityController extends Controller
 
     /**
      * Split this Entity: create a new Entity holding the named identifiers (exact namespace, value and window; each must be held here) and
-     * record a Revision here without them, both with the reason. Leaves at least one identifier. 409 `entity.merged` for a merged Entity.
+     * record a Revision here without them, both with the reason. Leaves at least one identifier. Splitting a merged Entity undoes the
+     * merge (`{based_on, reason}` only): it is live again, as are Entities redirected through it, and `source` is the one it left.
      */
-    #[Response(201, 'The Entity as revised, and the new Entity', type: 'SplitEntityResponse')]
+    #[Response(201, 'The Entity as revised, and the new (or restored) Entity', type: 'SplitEntityResponse')]
     #[Response(403, 'Needs entity.manage on some Incident')]
     #[Response(409, 'Merged Entity (ErrorData) or stale based_on (StaleEntity)', type: 'StaleEntity')]
     #[RequiresCapabilityAnywhere(Capability::EntityManage)]
     public function split(SplitEntityRequest $request, Entity $entity): JsonResponse
     {
-        $result = $this->entities->split($entity, $request->kind(), $request->name(), $request->description(), $request->moved(), $request->basedOn(), RevisionContext::forRequest($request, $request->reason()));
+        $result = $request->undoesMerge()
+            ? $this->entities->unmerge($entity, $request->basedOn(), RevisionContext::forRequest($request, $request->reason()))
+            : $this->entities->split($entity, $request->kind(), $request->name(), $request->description(), $request->moved(), $request->basedOn(), RevisionContext::forRequest($request, $request->reason()));
 
         return response()->json(new SplitEntityResponse(
             EntityData::fromEntity($result['source']->load('current.author')),

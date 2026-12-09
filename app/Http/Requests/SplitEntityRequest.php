@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Entities\Entity;
 use App\Entities\EntityIdentifier;
 use App\Entities\EntityKind;
 use App\Entities\IdentifierNamespace;
@@ -12,12 +13,26 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Split the route's Entity: the new Entity's kind and name, the identifiers to move (named by namespace, value and window), `based_on` and why. */
+/**
+ * Split the route's Entity: the new Entity's kind and name, the identifiers to move (named by namespace, value and window), `based_on`
+ * and why. A merged Entity takes only `based_on` and `reason`: splitting it undoes the merge.
+ */
 final class SplitEntityRequest extends FormRequest
 {
+    public function undoesMerge(): bool
+    {
+        $entity = $this->route('entity');
+
+        return $entity instanceof Entity && $entity->merged_into !== null;
+    }
+
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {
+        if ($this->undoesMerge()) {
+            return ['based_on' => ['required', 'uuid'], 'reason' => ['required', 'string', 'max:1000']];
+        }
+
         return [
             'kind' => ['required', Rule::enum(EntityKind::class)],
             'name' => ['required', 'string', 'max:200'],
@@ -36,7 +51,7 @@ final class SplitEntityRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty()) {
+            if ($validator->errors()->isNotEmpty() || $this->undoesMerge()) {
                 return;
             }
             foreach ($this->rows() as $i => $row) {

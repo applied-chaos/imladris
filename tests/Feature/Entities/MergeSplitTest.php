@@ -144,14 +144,28 @@ it('refuses a split that moves an identifier the Entity does not hold, or all of
     expect(DB::table('entities')->count())->toBe(1);
 });
 
-it('refuses to split a merged Entity and gates split on Investigator access', function (): void {
+it('undoes a wrong merge by splitting the merged Entity: it is live again, with what was redirected through it', function (): void {
     $priya = Estate::person();
     $a = mergeTestHost('A', 'a');
     $b = mergeTestHost('B', 'b');
-    Api::as($priya)->post("/api/v1/entities/{$b->reference}/merge", mergeBody($a, $b))->assertOk();
+    $c = mergeTestHost('C', 'c');
+    Api::as($priya)->post("/api/v1/entities/{$c->reference}/merge", mergeBody($b, $c))->assertOk();
+    Api::as($priya)->post("/api/v1/entities/{$b->reference}/merge", mergeBody($a, $b->refresh()))->assertOk();
 
-    Api::as($priya)->post("/api/v1/entities/{$b->reference}/split", [
-        'kind' => 'server', 'name' => 'X', 'identifiers' => [Estate::host('b')], 'based_on' => $b->refresh()->current_revision_id, 'reason' => 'r',
-    ])->assertConflict()->assertJsonPath('code', 'entity.merged');
+    $undone = Api::as($priya)->post("/api/v1/entities/{$b->reference}/split", ['based_on' => $b->refresh()->current_revision_id, 'reason' => 'Different hosts after all'])->assertCreated();
+
+    expect($undone->json('created.reference'))->toBe($b->reference)
+        ->and($undone->json('created.merged_into'))->toBeNull()
+        ->and($undone->json('created.reason'))->toBe('Different hosts after all')
+        ->and($undone->json('source.reference'))->toBe($a->reference)
+        ->and(Api::as($priya)->get('/api/v1/entities/resolve?namespace=hostname&value=b')->json('id'))->toBe($b->id)
+        ->and(Api::as($priya)->get('/api/v1/entities/resolve?namespace=hostname&value=c')->json('id'))->toBe($b->id)
+        ->and(Api::as($priya)->get('/api/v1/entities/resolve?namespace=hostname&value=a')->json('id'))->toBe($a->id)
+        ->and(DB::table('entity_revisions')->where('record_id', $b->id)->count())->toBe(3);
+    Api::as($priya)->post("/api/v1/entities/{$b->reference}/split", ['based_on' => $b->refresh()->current_revision_id, 'reason' => 'again'])->assertUnprocessable();
+});
+
+it('gates split on Investigator access', function (): void {
+    $a = mergeTestHost('A', 'a');
     Api::as(Estate::person(Role::Reviewer))->post("/api/v1/entities/{$a->reference}/split", [])->assertForbidden();
 });
