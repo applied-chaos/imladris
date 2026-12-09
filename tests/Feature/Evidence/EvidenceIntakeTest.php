@@ -8,11 +8,13 @@ use App\Evidence\EvidenceState;
 use App\Evidence\VerifyEvidence;
 use App\Incidents\Incident;
 use App\Incidents\Role;
+use App\Support\Scalar;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Tests\Support\Agents;
 use Tests\Support\Api;
 use Tests\Support\Evidence;
 use Tests\Support\FakeObjectStore;
@@ -359,4 +361,26 @@ it('queues verification again only for Items stuck verifying past the timeout', 
     Queue::assertPushed(VerifyEvidence::class, static fn (VerifyEvidence $job): bool => $job->itemId === $stalled->id);
     expect($done->state)->toBe(EvidenceState::Stored);
     Date::setTestNow();
+});
+
+it('lets an Agent in an open Run register, upload and complete Evidence with Idempotency-Keys', function (): void {
+    $store = intakeStore();
+    $incident = Incidents::create();
+    $agent = Agents::create();
+    Incidents::grant($agent, $incident, Role::Agent);
+    $api = Agents::api($agent)->inRun(Agents::openRun($agent)->id);
+    $base = "/api/v1/incidents/{$incident->reference}/evidence";
+
+    $api->post($base, Evidence::body('agent bytes'))->assertUnprocessable()->assertJsonPath('code', 'idempotency.required');
+    $registered = $api->idempotent('reg-agent')->post($base, Evidence::body('agent bytes'))->assertCreated();
+    $item = EvidenceItem::query()->findOrFail(Json::string($registered, 'item.id'));
+    foreach (Json::rows($registered, 'upload.parts') as $part) {
+        $number = Scalar::int($part['number']);
+        $store->putPart((string) $item->upload_id, $number, substr('agent bytes', ($number - 1) * 10, Scalar::int($part['size'])));
+    }
+    $api->idempotent('done-agent')->post("{$base}/{$item->reference}/complete")->assertOk()->assertJsonPath('state', 'verifying');
+
+    expect(Evidence::verify($item)->state)->toBe(EvidenceState::Stored)
+        ->and($item->registered_by)->toBe($agent->id);
+    Agents::api($agent)->idempotent('no-run')->post($base, Evidence::body('x'))->assertUnprocessable()->assertJsonPath('code', 'run.required');
 });

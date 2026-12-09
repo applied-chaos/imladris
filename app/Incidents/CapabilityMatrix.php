@@ -28,7 +28,7 @@ final class CapabilityMatrix
             ],
             Role::Reviewer => [...$read, Capability::EvidenceReadRestricted, Capability::AssertionReview, Capability::ReportPublish],
             Role::BlueTeamOperator => [...$read, Capability::ActionRecord],
-            Role::Agent => [...$read, Capability::ObservationSubmit, Capability::AssertionPropose, Capability::RunRecord],
+            Role::Agent => [...$read, Capability::EvidenceRegister, Capability::ObservationSubmit, Capability::AssertionPropose, Capability::RunRecord],
             Role::ReadOnlyStakeholder => [
                 Capability::IncidentView, Capability::AssertionRead, Capability::TimelineRead, Capability::ReportRead,
             ],
