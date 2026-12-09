@@ -721,6 +721,25 @@ data: App.Data.SearchHitData[],
 truncated: boolean,
 next_cursor: string | null,
 };
+export type SearchPageData = {
+query: App.Data.SearchQueryData,
+results: App.Data.SearchPage | null,
+};
+export type SearchQueryData = {
+q: string,
+namespace: string,
+identifier: string,
+at: string,
+incident: string,
+entity: string,
+kind: string,
+type: string,
+from: string,
+to: string,
+confidence: string,
+disposition: string,
+review_status: string,
+};
 export type SkewMarkerData = {
 correction_id: string,
 source: string,
