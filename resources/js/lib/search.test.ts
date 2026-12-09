@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hitHref, hitTitle, searchQuery, timeText, withheldText } from './search';
+import { hitHref, hitTitle, searchForm, searchQuery, timeText, withheldText } from './search';
 
 function hit(
     kind: App.Search.SearchKind,
@@ -32,13 +32,13 @@ const empty: App.Data.SearchQueryData = {
     at: '',
     incident: '',
     entity: '',
-    kind: '',
+    kind: null,
     type: '',
     from: '',
     to: '',
-    confidence: '',
-    disposition: '',
-    review_status: '',
+    confidence: null,
+    disposition: null,
+    review_status: null,
 };
 
 describe('hitHref', () => {
@@ -95,7 +95,7 @@ describe('timeText', () => {
 
 describe('searchQuery', () => {
     it('keeps only filled fields and the cursor', () => {
-        expect(searchQuery({ ...empty, q: ' zebra ', kind: 'assertion' }, 'abc')).toEqual({
+        expect(searchQuery({ ...searchForm(empty), q: ' zebra ', kind: 'assertion' }, 'abc')).toEqual({
             q: 'zebra',
             kind: 'assertion',
             cursor: 'abc',
@@ -103,18 +103,18 @@ describe('searchQuery', () => {
     });
 
     it('drops namespace and time without an identifier', () => {
-        expect(searchQuery({ ...empty, q: 'a', namespace: 'ip', at: '2026-01-01' })).toEqual({
+        expect(searchQuery({ ...searchForm(empty), q: 'a', namespace: 'ip', at: '2026-01-01' })).toEqual({
             q: 'a',
         });
         expect(
-            searchQuery({ ...empty, namespace: 'ip', identifier: '10.0.0.1', at: '2026-01-01' }),
+            searchQuery({ ...searchForm(empty), namespace: 'ip', identifier: '10.0.0.1', at: '2026-01-01' }),
         ).toEqual({ namespace: 'ip', identifier: '10.0.0.1', at: '2026-01-01' });
     });
 });
 
 describe('searchForm', () => {
     it('turns unset enum filters into empty text', () => {
-        const form = searchForm({ ...blankForm, q: 'x', kind: null, confidence: 'high', disposition: null, review_status: null } as App.Data.SearchQueryData);
+        const form = searchForm({ ...empty, q: 'x', kind: null, confidence: 'high', disposition: null, review_status: null });
         expect(form.kind).toBe('');
         expect(form.confidence).toBe('high');
         expect(form.q).toBe('x');
