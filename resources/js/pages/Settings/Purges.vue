@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
-import { reactive, ref } from 'vue';
+import { router, usePoll } from '@inertiajs/vue3';
+import { reactive, ref, watch } from 'vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -21,7 +21,15 @@ import { subjectLabels } from '@/lib/purges';
 
 defineOptions({ layout: GlobalLayout });
 
-defineProps<{ purges: App.Data.PurgeData[] }>();
+const props = defineProps<{ purges: App.Data.PurgeData[] }>();
+
+// A Purge runs in a queued job, so the list follows it to Complete without a manual reload.
+const poll = usePoll(2000, { only: ['purges'] }, { autoStart: false });
+watch(
+    () => props.purges.some((p) => !p.complete),
+    (running) => (running ? poll.start() : poll.stop()),
+    { immediate: true },
+);
 
 const form = reactive({ subject: '', reason: '', confirm: '' });
 const errors = ref<Record<string, string[]>>({});
