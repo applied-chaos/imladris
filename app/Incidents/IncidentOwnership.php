@@ -19,12 +19,16 @@ final class IncidentOwnership
     public static function tables(): array
     {
         $evidenceItems = OwnedTable::direct('evidence_items');
+        $observations = OwnedTable::direct('observations');
 
         return [
             OwnedTable::direct('incidents', 'id'),
             OwnedTable::direct('role_grants'),
             $evidenceItems,
             OwnedTable::through('evidence_access_log', 'evidence_item_id', $evidenceItems),
+            $observations,
+            OwnedTable::through('observation_evidence', 'observation_id', $observations),
+            OwnedTable::through('observation_entities', 'observation_id', $observations),
         ];
     }
 

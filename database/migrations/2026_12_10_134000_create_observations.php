@@ -48,8 +48,9 @@ return new class extends Migration
         DB::statement("alter table observations add constraint observations_kind_check check (kind in ('ocsf', 'other') and ((kind = 'ocsf') = (class_uid is not null)) and ((kind = 'ocsf') = (ocsf_version is not null)))");
         DB::statement('alter table observations add constraint observations_interval_check check (occurred_earliest is null or occurred_latest is null or occurred_earliest <= occurred_latest)');
 
+        // The child tables key by uuid like every other Incident-owned table, so the audit export can match them to audit rows.
         Schema::create('observation_evidence', function (Blueprint $table): void {
-            $table->bigIncrements('id');
+            $table->uuid('id')->primary();
             $table->foreignUuid('observation_id')->constrained('observations');
             $table->foreignUuid('evidence_item_id')->constrained('evidence_items');
             $table->string('reference');
@@ -60,7 +61,7 @@ return new class extends Migration
         });
 
         Schema::create('observation_entities', function (Blueprint $table): void {
-            $table->bigIncrements('id');
+            $table->uuid('id')->primary();
             $table->foreignUuid('observation_id')->constrained('observations');
             $table->foreignUuid('entity_id')->constrained('entities');
             $table->string('role')->nullable();
