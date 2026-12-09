@@ -68,6 +68,11 @@ final class ReviewStates
         $confidence = $this->confidence($evaluated, $asOf);
         $references = Assertion::query()->whereIn('id', $assertionIds)->get()->mapWithKeys(static fn (Assertion $a): array => [$a->id => $a->reference])->all();
 
+        $retracted = [];
+        foreach ($retractions as $observationId => $retraction) {
+            $retracted[(string) $observationId] = true;
+        }
+
         $states = [];
         foreach ($evaluated as $assertionId => $revision) {
             $chain = $chains[$revision->id];
@@ -92,7 +97,7 @@ final class ReviewStates
             }
             usort($changes, static fn (SupportChange $a, SupportChange $b): int => $a->at <=> $b->at ?: strcmp($a->reference, $b->reference));
 
-            $states[$assertionId] = $this->state($revision, $latest[$assertionId] ?? null, $changes, $chain, $retractions->all(), $objects, $confidence[$revision->id] ?? null);
+            $states[$assertionId] = $this->state($revision, $latest[$assertionId] ?? null, $changes, $chain, $retracted, $objects, $confidence[$revision->id] ?? null);
         }
 
         return $states;
@@ -136,7 +141,7 @@ final class ReviewStates
 
     /**
      * @param  list<SupportChange>  $changes
-     * @param  array<string, Retraction>  $retractions
+     * @param  array<string, true>  $retractions  keyed by retracted Observation id
      * @param  array<string, list<string>>  $objects
      */
     private function state(AssertionRevision $revision, ?Review $latest, array $changes, SupportChain $chain, array $retractions, array $objects, ?Confidence $confidence): ReviewState
@@ -192,7 +197,8 @@ final class ReviewStates
 
         $by = [];
         foreach ($rows as $row) {
-            $by[(string) $row->observation_id][] = (string) $row->evidence_object_id;
+            assert(is_string($row->observation_id) && is_string($row->evidence_object_id));
+            $by[$row->observation_id][] = $row->evidence_object_id;
         }
 
         return $by;

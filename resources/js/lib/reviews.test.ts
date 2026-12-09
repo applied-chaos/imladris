@@ -11,6 +11,7 @@ const change = (afterReview: boolean): App.Data.SupportChangeData => ({
     kind: 'retraction',
     at: '2026-12-10T11:00:00+00:00',
     reference: 'OBS-1',
+    via: null,
     detail: 'timezone misread',
     after_review: afterReview,
 });

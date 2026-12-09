@@ -7,9 +7,9 @@ namespace Tests\Support;
 use App\Incidents\Incident;
 use App\Incidents\Role;
 use App\Models\Principal;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /** Fixtures for tests of Reviews: proposed Assertions at known Revisions, and a Reviewer to judge them. */
 final class Reviewed
@@ -37,7 +37,7 @@ final class Reviewed
     /**
      * Proposes an Assertion supported by `$links` (none makes a Hypothesis) and returns its reference and Revision id.
      *
-     * @param  list<array<string, string>>  $links
+     * @param  list<array<string, int|string>>  $links
      * @param  array<string, mixed>  $overrides
      * @return array{string, string}
      */

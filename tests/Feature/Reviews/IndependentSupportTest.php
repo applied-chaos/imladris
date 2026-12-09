@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Evidence\EvidenceItem;
+use App\Incidents\Incident;
 use App\Incidents\Role;
 use Tests\Support\Api;
 use Tests\Support\Asserted;
@@ -11,7 +13,7 @@ use Tests\Support\Observed;
 use Tests\Support\Reviewed;
 
 /** @return array<string, string> a supports link to a new Observation citing `$item` */
-function supportFrom(Api $api, $incident, $item, string $user): array
+function supportFrom(Api $api, Incident $incident, EvidenceItem $item, string $user): array
 {
     $reference = Json::string($api->post(Observed::path($incident), Observed::body($item, ['event' => Observed::authentication($user)]))->assertCreated(), 'observation.reference');
 

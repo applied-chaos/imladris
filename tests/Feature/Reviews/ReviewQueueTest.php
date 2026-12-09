@@ -75,6 +75,6 @@ it('renders the review queue page with stale Assertions first and the Reviewer c
     Web::as($person)->get("/incidents/{$incident->reference}/review")->assertOk()->assertInertia(
         fn (AssertableInertia $page) => $page->component('Findings/ReviewQueue')->has('queue.items', 2)
             ->where('queue.items.0.reference', $stale)->where('queue.items.1.reference', $fresh)->where('queue.truncated', false)
-            ->where('queue.incident.capabilities', fn ($caps) => collect($caps)->contains('assertion.review')),
+            ->where('queue.incident.capabilities', fn (mixed $caps): bool => is_iterable($caps) && in_array('assertion.review', [...$caps], true)),
     );
 });

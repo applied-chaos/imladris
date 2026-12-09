@@ -80,24 +80,25 @@ final class ReviewController extends Controller
     public function store(Request $request, string $incident, string $assertion): JsonResponse
     {
         $found = $this->find($request, $assertion);
-        $input = $request->validate([
+        $request->validate([
             'based_on' => ['required', 'uuid'],
             'decision' => ['required', Rule::enum(ReviewDecision::class)],
             'rationale' => ['required', 'string', 'max:10000', 'regex:/\S/'],
             'superseded_by' => ['sometimes', 'nullable', 'string'],
         ]);
-        $decision = ReviewDecision::from($input['decision']);
+        $decision = $request->enum('decision', ReviewDecision::class);
+        assert($decision instanceof ReviewDecision);
         $replacement = null;
-        if (isset($input['superseded_by'])) {
+        if ($request->filled('superseded_by')) {
             $replacement = $decision === ReviewDecision::Supersede
-                ? Assertion::query()->where('incident_id', $found->incident_id)->whereIdOrReference($input['superseded_by'])->first()
+                ? Assertion::query()->where('incident_id', $found->incident_id)->whereIdOrReference($request->string('superseded_by')->toString())->first()
                 : null;
             if ($replacement === null || $replacement->id === $found->id) {
                 throw new ApiException(422, 'validation.failed', 'The Review is invalid: see errors.', ['/superseded_by' => ['Name another Assertion of this Incident, and only with the supersede decision.']]);
             }
         }
 
-        $review = $this->reviews->record($found, $input['based_on'], $decision, $input['rationale'], $replacement, RevisionContext::forRequest($request, null));
+        $review = $this->reviews->record($found, $request->string('based_on')->toString(), $decision, $request->string('rationale')->toString(), $replacement, RevisionContext::forRequest($request, null));
         $data = AssertionPresenter::for($this->principal($request))->assertions([$found->load('incident')])[0];
 
         return response()->json(new ReviewResult(AssertionPresenter::reviews([$review->load(['reviewer', 'supersededBy'])])[0], $data), 201);

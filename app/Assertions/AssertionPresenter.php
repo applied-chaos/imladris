@@ -122,9 +122,10 @@ final class AssertionPresenter
      */
     public static function reviews(array $reviews): array
     {
+        /** @var array<string, int> $numbers */
         $numbers = AssertionRevision::query()->whereIn('id', array_map(static fn (Review $r): string => $r->assertion_revision_id, $reviews))->pluck('number', 'id')->all();
 
-        return array_map(static fn (Review $r): ReviewData => self::reviewData($r, (int) $numbers[$r->assertion_revision_id]), $reviews);
+        return array_map(static fn (Review $r): ReviewData => self::reviewData($r, $numbers[$r->assertion_revision_id]), $reviews);
     }
 
     private static function reviewData(Review $review, int $revisionNumber): ReviewData
