@@ -8,7 +8,9 @@ use Tests\Support\Api;
 use Tests\Support\Asserted;
 use Tests\Support\Incidents;
 use Tests\Support\Json;
+use Inertia\Testing\AssertableInertia;
 use Tests\Support\Reviewed;
+use Tests\Support\Web;
 
 it('queues unreviewed and stale Assertions per Incident and leaves out reviewed and withdrawn ones', function (): void {
     $incident = Incidents::create();
@@ -57,4 +59,22 @@ it('lets read-only roles see the queue but nobody outside the Incident', functio
     Api::as(Incidents::holding(Role::ReadOnlyStakeholder, $incident))->get($queue)->assertOk();
     Api::as(Incidents::holding(Role::Investigator, Incidents::create()))->get($queue)->assertForbidden();
     Date::setTestNow();
+});
+
+it('renders the review queue page with stale Assertions first and the Reviewer capability', function (): void {
+    $incident = Incidents::create();
+    $api = Api::as(Incidents::holding(Role::Investigator, $incident));
+    [$reviewer, $person] = Reviewed::reviewer($incident);
+    [$fresh] = Reviewed::propose($incident, $api, []);
+    [$stale, $staleRevision] = Reviewed::propose($incident, $api, []);
+    [$done, $doneRevision] = Reviewed::propose($incident, $api, []);
+    Reviewed::review($reviewer, $incident, $stale, $staleRevision)->assertCreated();
+    Reviewed::review($reviewer, $incident, $done, $doneRevision)->assertCreated();
+    $api->patch(Asserted::path($incident, "/{$stale}"), Asserted::body(Asserted::host(), ['based_on' => $staleRevision, 'reason' => 'Updated']))->assertOk();
+
+    Web::as($person)->get("/incidents/{$incident->reference}/review")->assertOk()->assertInertia(
+        fn (AssertableInertia $page) => $page->component('Findings/ReviewQueue')->has('queue.items', 2)
+            ->where('queue.items.0.reference', $stale)->where('queue.items.1.reference', $fresh)->where('queue.truncated', false)
+            ->where('queue.incident.capabilities', fn ($caps) => collect($caps)->contains('assertion.review')),
+    );
 });
