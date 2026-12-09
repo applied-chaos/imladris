@@ -925,10 +925,19 @@
         "/v1/agent-runs/{run}/close": {
             "post": {
                 "operationId": "agent-runs.close",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: syntax error, unexpected token \"->\", expecting \")\"",
                 "summary": "Close your own Run. Closing a closed Run succeeds and keeps how it first ended",
                 "tags": [
                     "AgentRun"
+                ],
+                "parameters": [
+                    {
+                        "name": "run",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -1598,10 +1607,30 @@
         "/v1/incidents/{incident}/audit-export": {
             "get": {
                 "operationId": "incidents.audit-export",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: syntax error, unexpected token \"->\", expecting \")\"",
                 "summary": "Export the audit history of an Incident as JSON (Administrator only): every create, update, tombstone and read\nrecorded for it, its sub-incidents and what they own (Role Grants, Evidence Items and reads, Agent Runs), oldest\nfirst, each naming its Incident, who did it and the raw columns before and after. `?descendants=false` limits it\nto this Incident. Page with `?cursor=`. The first page records the export itself",
                 "tags": [
                     "AuditExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "descendants",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "true",
+                                "false"
+                            ]
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -2344,11 +2373,31 @@
         "/v1/entities/{entity}/merge": {
             "post": {
                 "operationId": "entities.merge",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: syntax error, unexpected token \"->\", expecting \")\"",
                 "summary": "Merge this Entity (B) into `into` (A): references to B mean A from now on, and Entities already merged into B are pointed at A,\nso redirects stay one hop. Needs a reason and the Revision of B you read (`based_on`). Nothing merges automatically; undo a wrong\nmerge with a split, never by deleting history. Merging again into the same Entity is a no-op (200).\n409 `entity.already_merged` (B points elsewhere), `entity.merge_target_merged` (A was itself merged: merge into its target), `version.stale`",
                 "tags": [
                     "Entity"
                 ],
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "description": "The entity ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MergeEntityRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "B at its merging Revision, `merged_into` naming A",
@@ -2359,6 +2408,9 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -3717,11 +3769,38 @@
         "/v1/incidents/{incident}/investigations/{investigation}/links": {
             "post": {
                 "operationId": "investigations.link",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: syntax error, unexpected token \"->\", expecting \")\"",
                 "summary": "Link an Agent Run (`{kind: \"agent_run\", agent_run}`, its id; an Agent in an open Run may leave it out to link that one) or an\nAssertion (`{kind: \"assertion\", assertion}`, UUID or `AST-1`) of this Incident. `{kind: \"coverage_state_assertion\", assertion}`\nlinks an `entity_state` Assertion about the coverage dimension: what the Investigation has looked at; the Briefing lists it\nin `coverage`. Linking again returns the existing link (200)",
                 "tags": [
                     "Investigation"
                 ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "investigation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LinkInvestigationRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "Already linked",
@@ -4067,10 +4146,19 @@
             },
             "post": {
                 "operationId": "observations.store",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: syntax error, unexpected token \"->\", expecting \")\"",
                 "summary": "Submit one Observation: `{kind, summary?, event?, source_fields, occurred?, evidence, provenance, entities?}`. 201 with\nthe stored Observation (and any `warnings`), or 200 `duplicate` carrying the Observation already stored for the same\ncontent, whatever the Idempotency-Key. 422 names every problem by JSON pointer, with the OCSF attribute for event problems",
                 "tags": [
                     "Observation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -4238,11 +4326,38 @@
         "/v1/incidents/{incident}/observations/{observation}/retraction": {
             "post": {
                 "operationId": "observations.retract",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: syntax error, unexpected token \"->\", expecting \")\"",
                 "summary": "Retract an Observation: `{reason, replaced_by?}` where `replaced_by` is the reference of the Observation that replaces\nit. The Observation stays on record and still counts as stored, so resubmitting its content finds it. 201 when\nretracted now, 200 when the same retraction was already recorded, 409 `observation.already_retracted` when it was\nretracted differently",
                 "tags": [
                     "ObservationRetraction"
                 ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetractObservationRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "Already retracted the same way",
@@ -4658,11 +4773,29 @@
             },
             "post": {
                 "operationId": "reports.publish",
-                "description": "\u26a0\ufe0f Cannot generate request documentation: syntax error, unexpected token \"->\", expecting \")\"",
                 "summary": "Publish the report as of `as_of` (`publish_report`; body `{as_of?}`, default now): stores its JSON and Markdown with their\ndigests, the as-of time and you as author. Immutable from then on. Publishing the same report again returns the existing one\n(200) and writes nothing; if the Incident changed, the content differs and a new one is stored (201)",
                 "tags": [
                     "Report"
                 ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReportRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "An identical Published Report already existed",
@@ -9155,6 +9288,33 @@
                 ],
                 "title": "ItemKind"
             },
+            "LinkInvestigationRequest": {
+                "type": "object",
+                "description": "Linking an Agent Run (`agent_run`, its id), an Assertion or a coverage State Assertion (`assertion`, UUID or `AST-n`) to an Investigation.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/InvestigationLinkKind"
+                    },
+                    "agent_run": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "assertion": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100
+                    }
+                },
+                "required": [
+                    "kind"
+                ],
+                "title": "LinkInvestigationRequest"
+            },
             "LinkRelation": {
                 "type": "string",
                 "enum": [
@@ -9171,6 +9331,30 @@
                     "assertion"
                 ],
                 "title": "LinkTargetKind"
+            },
+            "MergeEntityRequest": {
+                "type": "object",
+                "description": "Merge the route's Entity into another: which one (`into`, a reference or id), the Revision read as `based_on`, and why.",
+                "properties": {
+                    "into": {
+                        "type": "string",
+                        "maxLength": 64
+                    },
+                    "based_on": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "into",
+                    "based_on",
+                    "reason"
+                ],
+                "title": "MergeEntityRequest"
             },
             "MitreTechniqueData": {
                 "type": "object",
@@ -10587,6 +10771,20 @@
                 ],
                 "title": "ReportLimitationKind"
             },
+            "ReportRequest": {
+                "type": "object",
+                "description": "The `as_of` of a report (query string to read one, body to publish one); omitted means now.",
+                "properties": {
+                    "as_of": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "title": "ReportRequest"
+            },
             "ReportView": {
                 "type": "object",
                 "properties": {
@@ -10653,6 +10851,26 @@
                     "assertion"
                 ],
                 "title": "ReportVulnerabilityReadingData"
+            },
+            "RetractObservationRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 2000
+                    },
+                    "replaced_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100
+                    }
+                },
+                "required": [
+                    "reason"
+                ],
+                "title": "RetractObservationRequest"
             },
             "RetractionData": {
                 "type": "object",
