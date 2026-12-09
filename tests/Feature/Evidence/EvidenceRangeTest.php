@@ -157,7 +157,7 @@ it('never lets an unauthorised Agent reach Restricted evidence, end to end throu
     expect($api->get(contentPath($incident, $standard, 'bytes=0-5'))->assertOk()->getContent())->toBe('public');
 });
 
-it('registers Derived Evidence that records its source and lives under the derived prefix', function (): void {
+it('registers Derived Evidence that records its source, lives under the derived prefix and stays Restricted like its source', function (): void {
     $store = rangeStore();
     $incident = Incidents::create();
     $source = stored($incident, $store, LOG, ['sensitivity' => 'restricted']);
@@ -166,7 +166,7 @@ it('registers Derived Evidence that records its source and lives under the deriv
 
     $registered = $investigator->post("/api/v1/incidents/{$incident->reference}/evidence", [...Evidence::body($redacted, '/redacted.log'), 'derived_from' => $source->reference])->assertCreated();
     $derived = EvidenceItem::query()->findOrFail(Json::string($registered, 'item.id'));
-    expect($registered->json('item.derived_from'))->toBe($source->reference)->and($registered->json('item.sensitivity'))->toBe('standard');
+    expect($registered->json('item.derived_from'))->toBe($source->reference)->and($registered->json('item.sensitivity'))->toBe('restricted');
     foreach (Json::rows($registered, 'upload.parts') as $part) {
         assert(is_int($part['number']) && is_int($part['size']));
         $store->putPart((string) $derived->upload_id, $part['number'], substr($redacted, ($part['number'] - 1) * 10, $part['size']));
@@ -180,7 +180,7 @@ it('registers Derived Evidence that records its source and lives under the deriv
         ->and($derived->derivedFrom?->id)->toBe($source->id)
         ->and($investigator->get(contentPath($incident, $derived, 'bytes=0-4'))->getContent())->toBe('alpha');
     $investigator->get("/api/v1/incidents/{$incident->reference}/evidence/{$source->reference}")->assertOk();
-    expect(EvidenceAccessEntry::query()->count())->toBe(0);
+    expect(EvidenceAccessEntry::query()->where('evidence_item_id', $derived->id)->count())->toBe(1);
 });
 
 it('rejects a source that is not an Item of the Incident, and a Derived Item that names itself', function (): void {
@@ -200,10 +200,10 @@ it('rejects a source that is not an Item of the Incident, and a Derived Item tha
     expect(fn () => $item->newQuery()->whereKey($item->id)->update(['derived_from_evidence_item_id' => $item->id]))->toThrow(QueryException::class);
 });
 
-it('shows a Read-only stakeholder derived Items only, and their bytes when standard', function (): void {
+it('shows a Read-only stakeholder derived Items only, and their bytes only when neither they nor their source are Restricted', function (): void {
     $store = rangeStore();
     $incident = Incidents::create();
-    $original = stored($incident, $store, LOG, ['sensitivity' => 'restricted']);
+    $original = stored($incident, $store, LOG);
     $investigator = Api::as(Incidents::holding(Role::Investigator, $incident));
     $registered = $investigator->post("/api/v1/incidents/{$incident->reference}/evidence", [...Evidence::body('summary', '/summary.txt'), 'derived_from' => $original->reference])->assertCreated();
     $derived = EvidenceItem::query()->findOrFail(Json::string($registered, 'item.id'));
@@ -225,6 +225,16 @@ it('shows a Read-only stakeholder derived Items only, and their bytes when stand
         ->component('Evidence/Show')->where('detail.item.content_readable', true)->where('detail.item.derived_from', null));
     Web::as($person)->get("/incidents/{$incident->reference}/evidence/{$original->reference}")->assertNotFound();
     expect(EvidenceAccessEntry::query()->count())->toBe(0);
+
+    $secret = stored($incident, $store, "secret source
+", ['sensitivity' => 'restricted']);
+    $laundered = $investigator->post($base, [...Evidence::body('innocent', '/innocent.txt'), 'derived_from' => $secret->reference, 'sensitivity' => 'standard'])->assertCreated();
+    $item = EvidenceItem::query()->findOrFail(Json::string($laundered, 'item.id'));
+    $store->putPart((string) $item->upload_id, 1, 'innocent');
+    $investigator->post("{$base}/{$item->reference}/complete")->assertOk();
+    Evidence::verify($item);
+    expect($laundered->json('item.sensitivity'))->toBe('restricted');
+    $stakeholder->get(contentPath($incident, $item, 'bytes=0-6'))->assertForbidden();
 });
 
 it('keeps sensitivity, derivation and the access log immutable in the database', function (): void {

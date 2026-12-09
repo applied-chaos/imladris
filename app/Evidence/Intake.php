@@ -148,7 +148,8 @@ final readonly class Intake
             'acquired_at' => $provenance->acquiredAt,
             'claimed_sha256' => $provenance->sha256,
             'claimed_size' => $provenance->size,
-            'sensitivity' => $provenance->sensitivity,
+            // Derived bytes may still carry what made the source Restricted; nothing declassifies them yet.
+            'sensitivity' => $derivedFrom?->sensitivity === Sensitivity::Restricted ? Sensitivity::Restricted : $provenance->sensitivity,
             'derived_from_evidence_item_id' => $derivedFrom?->id,
         ]));
     }

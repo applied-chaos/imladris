@@ -52,9 +52,9 @@ final readonly class SearchWorld
         );
     }
 
-    /** @return list<string> references of the Evidence Items of `a` whose path says zebra */
+    /** @return list<string> references of the Standard Evidence Items of `a` whose path says zebra */
     public function zebraEvidenceOfA(): array
     {
-        return array_values(EvidenceItem::query()->where('incident_id', $this->a->id)->where('original_path', 'like', '%zebra%')->get()->map(static fn (EvidenceItem $item): string => $item->reference)->all());
+        return array_values(EvidenceItem::query()->where('incident_id', $this->a->id)->where('original_path', 'like', '%zebra%')->where('sensitivity', 'standard')->get()->map(static fn (EvidenceItem $item): string => $item->reference)->all());
     }
 }

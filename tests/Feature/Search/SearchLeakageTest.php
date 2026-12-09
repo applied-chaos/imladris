@@ -96,7 +96,8 @@ it('pages and flags truncation from what the caller can read alone, never from a
 
 it('shows a Read-only stakeholder Assertions and Derived Evidence only', function (): void {
     $f = SearchWorld::build();
-    $derived = Observed::evidence($f->a, 'derived bytes', $f->owner, ['derived_from' => $f->restrictedEvidence, 'original_path' => '/derived-zebra.txt'])->reference;
+    $standard = Observed::evidence($f->a, 'standard source', $f->owner, ['original_path' => '/standard-source.txt'])->reference;
+    $derived = Observed::evidence($f->a, 'derived bytes', $f->owner, ['derived_from' => $standard, 'original_path' => '/derived-zebra.txt'])->reference;
     $stakeholder = Incidents::holding(Role::ReadOnlyStakeholder, $f->a);
     $refs = static fn (array $q): array => Searched::references(Api::as($stakeholder)->get(Searched::path($q))->assertOk());
 
@@ -115,4 +116,14 @@ it('gives an Administrator with no Role only Incidents and Entities, not investi
     expect($refs(['q' => 'zebra']))->toBe([])
         ->and($refs(['q' => $f->aObservation]))->toBe([])
         ->and($refs(['q' => $f->a->reference]))->toBe([$f->a->reference]);
+});
+
+it('does not match the path of a Restricted Evidence Item for a caller who cannot read Restricted bytes', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $item = Observed::evidence($incident, "payroll\n", $investigator, ['original_path' => '/home/ceo/wombat-salaries.xlsx', 'sensitivity' => 'restricted']);
+    $operator = Incidents::holding(Role::BlueTeamOperator, $incident);
+
+    expect(Searched::references(Api::as($operator)->get(Searched::path(['q' => 'wombat']))->assertOk()))->toBe([])
+        ->and(Searched::references(Api::as($investigator)->get(Searched::path(['q' => 'wombat']))->assertOk()))->toBe([$item->reference]);
 });

@@ -293,19 +293,22 @@ final class Search
         $groups = [];
         foreach ($this->readable(Capability::EvidenceReadDerived) as $incident) {
             $visibility = EvidenceVisibility::of($this->viewer, $incident);
-            $groups[(int) $visibility->seesOriginals()][0] = $visibility;
-            $groups[(int) $visibility->seesOriginals()][1][] = $incident->id;
+            $group = (int) $visibility->seesOriginals().(int) $visibility->readsRestricted();
+            $groups[$group][0] = $visibility;
+            $groups[$group][1][] = $incident->id;
         }
+        $text = $filter->lookup === null ? $filter->text : null;
         $query = EvidenceItem::query()->select('evidence_items.*')->with('incident')->orderBy('evidence_items.reference_number')->limit(self::CAP + 1);
-        $query->where(static function (Builder $any) use ($groups): void {
+        $query->where(static function (Builder $any) use ($groups, $text): void {
             $any->whereRaw('1 = 0');
             foreach ($groups as [$visibility, $incidentIds]) {
-                $any->orWhere(static fn (Builder $group) => $visibility->scope($group->whereIn('evidence_items.incident_id', $incidentIds)));
+                // A text match on a Restricted Item's path would tell a caller who may not read it what it holds.
+                $any->orWhere(static fn (Builder $group) => $visibility->scope($group->whereIn('evidence_items.incident_id', $incidentIds))
+                    ->when($text !== null && ! $visibility->readsRestricted(), static fn (Builder $q) => $q->where('evidence_items.sensitivity', Sensitivity::Standard->value)));
             }
         });
         $filter->incident === null || $query->where('evidence_items.incident_id', $filter->incident->id);
 
-        $text = $filter->lookup === null ? $filter->text : null;
         if ($filter->lookup !== null) {
             $query->whereIdOrReference($filter->lookup->value);
         } elseif ($text !== null) {
