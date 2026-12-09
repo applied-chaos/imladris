@@ -13,7 +13,6 @@ use App\Models\Principal;
 use App\Reviews\Disposition;
 use App\Reviews\ReviewState;
 use App\Reviews\ReviewStates;
-use App\Reviews\ReviewStatus;
 use BackedEnum;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
@@ -64,12 +63,14 @@ final class StateReadingLoader
                 $revision->recorded_at, $revision->author->username, $state->latest?->recorded_at,
                 $state->latest === null ? null : ($reviewers[$state->latest->reviewer_id] ?? null),
             );
-            if ($state->disposition === Disposition::Accepted && $state->status === ReviewStatus::Reviewed) {
+            // Accepted with support changed since stays current, marked stale: a known compromise must not read unknown.
+            if ($state->holds(Disposition::Accepted)) {
                 $best = $current[$subjectId][$dimension] ?? null;
                 if ($best === null || [$reading->reviewedAt, $reading->reference] > [$best->reviewedAt, $best->reference]) {
                     $current[$subjectId][$dimension] = $reading;
                 }
-            } elseif ($state->needsReview() && in_array($state->disposition, [Disposition::Proposed, Disposition::Accepted], true)) {
+            }
+            if ($state->needsReview() && in_array($state->disposition, [Disposition::Proposed, Disposition::Accepted], true)) {
                 $pending[$subjectId][$dimension][] = $reading;
             }
         }

@@ -99,7 +99,7 @@ it('takes the latest accepted State Assertion per dimension and keeps the dimens
         ->and(Stated::cell($overview, $host, 'remediation')['value'])->toBe('unknown');
 });
 
-it('moves an accepted State Assertion to pending when its support is retracted, until it is reviewed again', function (): void {
+it('keeps an accepted State Assertion current but marked stale, and pending, when its support is retracted, until it is reviewed again', function (): void {
     [$incident, $api] = estateInvestigator();
     $host = Asserted::host();
     $investigator = Incidents::holding(Role::Investigator, $incident);
@@ -114,7 +114,8 @@ it('moves an accepted State Assertion to pending when its support is retracted, 
     $api->post(Observed::path($incident, "/{$observation->reference}/retraction"), ['reason' => 'timezone misread'])->assertCreated();
     $stale = Stated::cell($api->get(Stated::PATH)->assertOk(), $host, 'compromise');
 
-    expect($stale['value'])->toBe('unknown')
+    expect($stale['value'])->toBe('confirmed')
+        ->and(data_get($stale, 'current.review_status'))->toBe('stale')
         ->and(Stated::pending($stale)[0])->toMatchArray(['reference' => $reference, 'disposition' => 'accepted', 'review_status' => 'stale']);
 
     Reviewed::at('11:00:00');
