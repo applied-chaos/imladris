@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Panel from '@/components/ui/Panel.vue';
@@ -30,6 +31,9 @@ const investigation = computed(() => briefing.value.investigation);
         </template>
 
         <div class="stack">
+            <Alert v-if="briefing.as_of" tone="info">
+                This is the Investigation as it stood <Time :at="briefing.as_of" suffix />. <Link :href="`/incidents/${incident}/investigations/${investigation.reference}`">Show it now</Link>
+            </Alert>
             <p v-if="investigation.conclusion"><strong>Conclusion:</strong> {{ investigation.conclusion }}</p>
 
             <Panel title="Scope">
@@ -141,7 +145,7 @@ const investigation = computed(() => briefing.value.investigation);
                     <tr v-for="item in briefing.timeline.items" :key="item.id">
                         <td class="mono nowrap">{{ item.reference }}</td>
                         <td>{{ item.type_label }}</td>
-                        <td>{{ item.content_withheld ? 'Withheld' : (item.title ?? '') }}</td>
+                        <td>{{ item.content_withheld ? 'Withheld' : (item.title === item.type_label ? '' : (item.title ?? '')) }}</td>
                         <td class="nowrap"><Time v-if="item.time.earliest ?? item.time.latest" :at="item.time.earliest ?? item.time.latest ?? ''" /></td>
                     </tr>
                 </DataTable>
