@@ -11,7 +11,9 @@ use Tests\Support\Api;
 use Tests\Support\Asserted;
 use Tests\Support\Incidents;
 use Tests\Support\Json;
+use Tests\Support\Reported;
 use Tests\Support\Reviewed;
+use Tests\Support\Searched;
 
 it('lets a Reviewer accept, shows the derived Disposition and status, and keeps the Review in the audit log', function (): void {
     $incident = Incidents::create();
@@ -156,10 +158,10 @@ it('does not count a revised Assertion as accepted in lists or search until a Re
     [$reference, $revision] = Reviewed::propose($incident, $api, [], ['statement' => 'Accepted then reworded.']);
     Reviewed::review($reviewer, $incident, $reference, $revision)->assertCreated();
     Reviewed::at('10:00:00');
-    $api->patch(Asserted::path($incident, "/{$reference}"), Tests\Support\Reported::revision($revision, 'Reworded after review.'))->assertOk();
+    $api->patch(Asserted::path($incident, "/{$reference}"), Reported::revision($revision, 'Reworded after review.'))->assertOk();
 
     $listed = static fn (array $query): array => Json::column($api->get(Asserted::path($incident).'?'.http_build_query($query))->assertOk(), 'reference', 'data');
-    $searched = static fn (array $query): array => Tests\Support\Searched::references($api->get(Tests\Support\Searched::path(['kind' => 'assertion', 'incident' => $incident->reference, ...$query]))->assertOk());
+    $searched = static fn (array $query): array => Searched::references($api->get(Searched::path(['kind' => 'assertion', 'incident' => $incident->reference, ...$query]))->assertOk());
 
     expect($listed(['disposition' => 'accepted']))->toBe([])
         ->and($listed(['review_status' => 'stale']))->toBe([$reference])

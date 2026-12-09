@@ -210,6 +210,7 @@ final class ReviewStates
             return [];
         }
         $placeholders = implode(',', array_fill(0, count($observationIds), '?'));
+        /** @var list<object{observation_id: string, object_id: string}> $rows */
         $rows = DB::select(<<<SQL
             with recursive roots(observation_id, item_id, object_id, source_id) as (
                 select oe.observation_id, i.id, i.evidence_object_id, i.derived_from_evidence_item_id
@@ -224,7 +225,6 @@ final class ReviewStates
 
         $by = [];
         foreach ($rows as $row) {
-            assert(is_object($row) && is_string($row->observation_id) && is_string($row->object_id));
             $by[$row->observation_id][] = $row->object_id;
         }
 

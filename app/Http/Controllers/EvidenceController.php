@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Purges\Frozen;
 use App\Data\EvidenceItemData;
 use App\Data\EvidencePage;
 use App\Data\EvidenceUploadData;
@@ -21,6 +20,7 @@ use App\Http\Api\CursorPage;
 use App\Http\Requests\RegisterEvidenceRequest;
 use App\Http\Requests\RegisterEvidenceUriRequest;
 use App\Incidents\Capability;
+use App\Purges\Frozen;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

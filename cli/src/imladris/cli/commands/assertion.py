@@ -428,7 +428,8 @@ def review(
         typer.Option("--based-on", help="Revision id you read; default: the current one"),
     ] = None,
     superseded_by: Annotated[
-        str | None, typer.Option("--superseded-by", help="AST-2, required with supersede and only with it")
+        str | None,
+        typer.Option("--superseded-by", help="AST-2, required with supersede and only with it"),
     ] = None,
 ) -> None:
     """Review an Assertion (Reviewers only; Agents never). Judges one Revision."""

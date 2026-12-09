@@ -17,6 +17,8 @@ use Tests\Support\Evidence;
 use Tests\Support\FakeObjectStore;
 use Tests\Support\Incidents;
 use Tests\Support\Json;
+use Tests\Support\Observed;
+use Tests\Support\Reviewed;
 
 function exportUri(string $reference): string
 {
@@ -176,8 +178,8 @@ it('records an idle close of a Run as the system', function (): void {
 it('gives an Administrator without evidence.read_restricted references only for an Incident holding Restricted Evidence', function (): void {
     $incident = Incidents::create('Leak');
     $investigator = Incidents::holding(Role::Investigator, $incident);
-    $item = Tests\Support\Observed::evidence($incident, "secret\n", $investigator, ['sensitivity' => 'restricted']);
-    Tests\Support\Reviewed::propose($incident, Api::as($investigator), [], ['statement' => 'The payroll file names wombat.']);
+    $item = Observed::evidence($incident, "secret\n", $investigator, ['sensitivity' => 'restricted']);
+    Reviewed::propose($incident, Api::as($investigator), [], ['statement' => 'The payroll file names wombat.']);
     $admin = Principal::factory()->admin()->create();
 
     $plain = Api::as($admin)->get(exportUri($incident->reference))->assertOk();
@@ -193,8 +195,8 @@ it('gives an Administrator without evidence.read_restricted references only for 
 it('exports content in full for an Incident with no Restricted Evidence', function (): void {
     $incident = Incidents::create('Open');
     $investigator = Incidents::holding(Role::Investigator, $incident);
-    Tests\Support\Reviewed::propose($incident, Api::as($investigator), [], ['statement' => 'Plain wombat statement.']);
+    Reviewed::propose($incident, Api::as($investigator), [], ['statement' => 'Plain wombat statement.']);
 
     $rows = Api::as(Principal::factory()->admin()->create())->get(exportUri($incident->reference))->assertOk();
-    expect(json_encode($rows->json('data')))->toContain('wombat')->and(array_unique(array_column(Json::rows($rows, 'data'), 'content_withheld')))->toBe([false]);
+    expect(json_encode($rows->json('data')))->toContain('wombat')->and(array_values(array_unique(array_map(static fn (array $row): bool => $row['content_withheld'] === true, Json::rows($rows, 'data')))))->toBe([false]);
 });

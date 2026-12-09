@@ -1607,7 +1607,7 @@
         "/v1/incidents/{incident}/audit-export": {
             "get": {
                 "operationId": "incidents.audit-export",
-                "summary": "Export the audit history of an Incident as JSON (Administrator only): every create, update, tombstone and read\nrecorded for it, its sub-incidents and what they own (Role Grants, Evidence Items and reads, Agent Runs), oldest\nfirst, each naming its Incident, who did it and the raw columns before and after. `?descendants=false` limits it\nto this Incident. Page with `?cursor=`. The first page records the export itself",
+                "summary": "Export the audit history of an Incident as JSON (Administrator only): every create, update, tombstone and read\nrecorded for it, its sub-incidents and what they own (Role Grants, Evidence Items and reads, Agent Runs), oldest\nfirst, each naming its Incident, who did it and the raw columns before and after (references only for an Incident holding\nRestricted Evidence the exporter may not read: `content_withheld`). `?descendants=false` limits it\nto this Incident. Page with `?cursor=`. The first page records the export itself",
                 "tags": [
                     "AuditExport"
                 ],
@@ -2441,7 +2441,7 @@
         "/v1/entities/{entity}/split": {
             "post": {
                 "operationId": "entities.split",
-                "summary": "Split this Entity: create a new Entity holding the named identifiers (exact namespace, value and window; each must be held here) and\nrecord a Revision here without them, both with the reason. Leaves at least one identifier. 409 `entity.merged` for a merged Entity",
+                "summary": "Split this Entity: create a new Entity holding the named identifiers (exact namespace, value and window; each must be held here) and\nrecord a Revision here without them, both with the reason. Leaves at least one identifier. Splitting a merged Entity undoes the\nmerge (`{based_on, reason}` only): it is live again, as are Entities redirected through it, and `source` is the one it left",
                 "tags": [
                     "Entity"
                 ],
@@ -2468,7 +2468,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "The Entity as revised, and the new Entity",
+                        "description": "The Entity as revised, and the new (or restored) Entity",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4258,7 +4258,7 @@
         "/v1/incidents/{incident}/observations/{observation}": {
             "get": {
                 "operationId": "observations.show",
-                "summary": "One Observation by UUID or reference (`OBS-1`), with its event, source fields, time, citations, provenance and Entity links",
+                "summary": "One Observation by UUID or reference (`OBS-1`), with its event, source fields, time, citations, provenance and Entity links;\n`content_withheld` with no content when it cites Evidence whose bytes the caller may not read",
                 "tags": [
                     "Observation"
                 ],
@@ -4292,7 +4292,7 @@
                         }
                     },
                     "404": {
-                        "description": "No such Observation on the Incident, or one citing Evidence the caller may not see",
+                        "description": "No such Observation on the Incident",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4370,7 +4370,7 @@
                         }
                     },
                     "404": {
-                        "description": "No such Observation on the Incident, or one citing Evidence the caller may not see",
+                        "description": "No such Observation on the Incident",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4440,6 +4440,16 @@
                     },
                     "409": {
                         "description": "Already retracted with another reason or replacement",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "The Observation is purged or being purged",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5005,32 +5015,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "based_on": {
-                                        "type": "string",
-                                        "format": "uuid"
-                                    },
-                                    "decision": {
-                                        "$ref": "#/components/schemas/ReviewDecision"
-                                    },
-                                    "rationale": {
-                                        "type": "string",
-                                        "pattern": "\\S",
-                                        "maxLength": 10000
-                                    },
-                                    "superseded_by": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    }
-                                },
-                                "required": [
-                                    "based_on",
-                                    "decision",
-                                    "rationale"
-                                ]
+                                "$ref": "#/components/schemas/ReviewRequest"
                             }
                         }
                     }
@@ -7535,7 +7520,9 @@
                     "purge_requested",
                     "completed",
                     "purged",
-                    "closed"
+                    "closed",
+                    "token_issued",
+                    "token_revoked"
                 ],
                 "title": "AuditAction"
             },
@@ -7565,7 +7552,8 @@
                     "entities",
                     "agent_runs",
                     "allowlist_entries",
-                    "purges"
+                    "purges",
+                    "principals"
                 ],
                 "title": "AuditEntity"
             },
@@ -7616,6 +7604,9 @@
                             "object",
                             "null"
                         ]
+                    },
+                    "content_withheld": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -7628,7 +7619,8 @@
                     "entity_id",
                     "action",
                     "before",
-                    "after"
+                    "after",
+                    "content_withheld"
                 ],
                 "title": "AuditEntryData"
             },
@@ -10994,6 +10986,35 @@
                 ],
                 "title": "ReviewPage"
             },
+            "ReviewRequest": {
+                "type": "object",
+                "properties": {
+                    "based_on": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "decision": {
+                        "$ref": "#/components/schemas/ReviewDecision"
+                    },
+                    "rationale": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 10000
+                    },
+                    "superseded_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "based_on",
+                    "decision",
+                    "rationale"
+                ],
+                "title": "ReviewRequest"
+            },
             "ReviewResult": {
                 "type": "object",
                 "properties": {
@@ -11667,7 +11688,7 @@
             },
             "SplitEntityRequest": {
                 "type": "object",
-                "description": "Split the route's Entity: the new Entity's kind and name, the identifiers to move (named by namespace, value and window), `based_on` and why.",
+                "description": "Split the route's Entity: the new Entity's kind and name, the identifiers to move (named by namespace, value and window), `based_on`\nand why. A merged Entity takes only `based_on` and `reason`: splitting it undoes the merge.",
                 "properties": {
                     "kind": {
                         "$ref": "#/components/schemas/EntityKind"

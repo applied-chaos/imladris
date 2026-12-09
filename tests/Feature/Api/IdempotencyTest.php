@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Auth\Allowlist\AllowlistEntry;
 use App\Http\Api\IdempotencyKey;
 use App\Models\Principal;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Api;
 
 const ADD = '/api/v1/settings/allowlist';
@@ -59,7 +60,7 @@ it('lets a retry take over a reservation left unfinished for over a minute, as a
     $api = Api::as($admin)->idempotent('crashed');
     $api->post(ADD, ['kind' => 'username', 'value' => 'alice'])->assertCreated();
     IdempotencyKey::query()->where('key', 'crashed')->update(['status' => null, 'response_body' => null, 'created_at' => now()->subSeconds(61)]);
-    Illuminate\Support\Facades\DB::table('allowlist_entries')->delete();
+    DB::table('allowlist_entries')->delete();
 
     $api->post(ADD, ['kind' => 'username', 'value' => 'alice'])->assertCreated()->assertHeaderMissing('Idempotent-Replayed');
     expect(IdempotencyKey::query()->where('key', 'crashed')->value('status'))->toBe(201);

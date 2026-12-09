@@ -261,6 +261,7 @@ entity_id: string,
 action: App.Records.AuditAction,
 before: Record<string, unknown> | null,
 after: Record<string, unknown> | null,
+content_withheld: boolean,
 };
 export type AuditExportPage = {
 data: App.Data.AuditEntryData[],
@@ -1075,7 +1076,7 @@ namespace Entities {
 export type EntityKind = 'server' | 'application' | 'account' | 'ip' | 'domain' | 'process' | 'file' | 'dataset' | 'actor';
 export type IdentifierNamespace = 'hostname' | 'fqdn' | 'ip' | 'mac' | 'aws_instance_id' | 'username' | 'email';
 export type ImportStatus = 'created' | 'existing' | 'clash' | 'invalid';
-export type MergeRefusal = 'entity.merge_itself' | 'entity.already_merged' | 'entity.merge_target_merged' | 'entity.merged';
+export type MergeRefusal = 'entity.merge_itself' | 'entity.already_merged' | 'entity.merge_target_merged' | 'entity.merged' | 'entity.not_merged';
 }
 namespace Estate {
 export type StateDimension = 'compromise' | 'containment' | 'remediation' | 'coverage';
@@ -1110,8 +1111,8 @@ namespace Purges {
 export type PurgeSubject = 'incident' | 'evidence_item' | 'observation';
 }
 namespace Records {
-export type AuditAction = 'created' | 'updated' | 'deleted' | 'exported' | 'purge_requested' | 'completed' | 'purged' | 'closed';
-export type AuditEntity = 'incidents' | 'role_grants' | 'evidence_items' | 'evidence_objects' | 'evidence_access_log' | 'observations' | 'observation_retractions' | 'clock_skew_corrections' | 'assertions' | 'assessments' | 'reviews' | 'actions' | 'investigations' | 'investigation_links' | 'open_questions' | 'published_reports' | 'vulnerability_instance_incidents' | 'vulnerability_instances' | 'vulnerabilities' | 'entities' | 'agent_runs' | 'allowlist_entries' | 'purges';
+export type AuditAction = 'created' | 'updated' | 'deleted' | 'exported' | 'purge_requested' | 'completed' | 'purged' | 'closed' | 'token_issued' | 'token_revoked';
+export type AuditEntity = 'incidents' | 'role_grants' | 'evidence_items' | 'evidence_objects' | 'evidence_access_log' | 'observations' | 'observation_retractions' | 'clock_skew_corrections' | 'assertions' | 'assessments' | 'reviews' | 'actions' | 'investigations' | 'investigation_links' | 'open_questions' | 'published_reports' | 'vulnerability_instance_incidents' | 'vulnerability_instances' | 'vulnerabilities' | 'entities' | 'agent_runs' | 'allowlist_entries' | 'purges' | 'principals';
 }
 namespace References {
 export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN';

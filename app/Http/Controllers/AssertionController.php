@@ -27,7 +27,6 @@ use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Assertions of one Incident (ADR 0041, 0043, 0045): typed claims, each Revision fixed, supported or contradicted by named
@@ -190,7 +189,6 @@ final class AssertionController extends Controller
 
         return response()->json(new AssessmentResult($made, $data), 201);
     }
-
 
     private function present(Request $request, Assertion $assertion): AssertionData
     {

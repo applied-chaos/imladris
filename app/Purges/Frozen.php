@@ -24,6 +24,7 @@ final class Frozen
         if ($item->state === EvidenceState::Purged) {
             return true;
         }
+        /** @var list<object{id: string}> $rows */
         $rows = DB::select(<<<'SQL'
             with recursive up(id, source_id) as (
                 select id, derived_from_evidence_item_id from evidence_items where id = ?
@@ -33,7 +34,7 @@ final class Frozen
             select id from up
             SQL, [$item->id]);
 
-        return self::requested(PurgeSubject::EvidenceItem, array_map(static fn (object $row): string => property_exists($row, 'id') && is_string($row->id) ? $row->id : '', $rows));
+        return self::requested(PurgeSubject::EvidenceItem, array_map(static fn (object $row): string => $row->id, $rows));
     }
 
     /** Purged, its own Purge requested, or every Evidence Item it cites is frozen (a Purge of that Evidence takes it). */

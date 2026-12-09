@@ -112,5 +112,6 @@ it('audits Agent creation and every token issue and revoke, never the secret', f
     $rows = DB::table('audit_log')->where('entity_type', 'principals')->where('entity_id', $agentId)->orderBy('sequence')->get();
     expect($rows->pluck('action')->all())->toBe(['created', 'token_issued', 'token_revoked'])
         ->and($rows->pluck('author_id')->unique()->all())->toBe([$root->id])
-        ->and($rows->toJson())->toContain($tokenId)->not->toContain(Json::string($issued, 'token'));
+        ->and($rows->toJson())->toContain($tokenId)
+        ->and(str_contains($rows->toJson(), Json::string($issued, 'token')))->toBeFalse();
 });

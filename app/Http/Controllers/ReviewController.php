@@ -80,5 +80,4 @@ final class ReviewController extends Controller
 
         return response()->json(new ReviewResult(AssertionPresenter::reviews([$review->load(['reviewer', 'supersededBy'])])[0], $data), 201);
     }
-
 }

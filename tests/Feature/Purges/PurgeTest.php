@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
 use Tests\Support\Agents;
 use Tests\Support\Api;
 use Tests\Support\Asserted;
+use Tests\Support\Evidence;
 use Tests\Support\Incidents;
 use Tests\Support\Json;
 use Tests\Support\Observed;
@@ -335,7 +336,7 @@ it('refuses new citations of Evidence or Observations that are purged or being p
 
     $api->post(Observed::path($world->incident), Observed::body($world->item, ['event' => Observed::authentication('late')]))->assertUnprocessable()->assertJsonPath('errors./evidence/0/item.0', fn (string $m): bool => str_contains($m, 'purged'));
     $api->post(Observed::path($world->incident), Observed::body($world->derived, ['event' => Observed::authentication('late')]))->assertUnprocessable();
-    $api->post("/api/v1/incidents/{$world->incident->reference}/evidence", [...Tests\Support\Evidence::body("from a purged source\n"), 'derived_from' => $world->derived->reference])->assertStatus(410)->assertJsonPath('code', 'evidence.purged');
+    $api->post("/api/v1/incidents/{$world->incident->reference}/evidence", [...Evidence::body("from a purged source\n"), 'derived_from' => $world->derived->reference])->assertStatus(410)->assertJsonPath('code', 'evidence.purged');
 
     Purged::purge($admin, $world->observation->reference);
     $api->post(Asserted::path($world->incident), Asserted::body($world->host, ['links' => [Asserted::supports($world->observation)]]))->assertUnprocessable();

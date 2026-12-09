@@ -285,7 +285,7 @@ def split(
     ] = None,
     description: Annotated[str | None, typer.Option("--description")] = None,
 ) -> None:
-    """Split ENTITY: move identifiers it holds to a new Entity. On a merged Entity, undo the merge."""
+    """Split ENTITY: move identifiers to a new Entity; on a merged Entity, undo the merge."""
     st = state(ctx)
     current = st.api.get(f"/entities/{entity}")
     if current["merged_into"] is not None:
@@ -293,7 +293,9 @@ def split(
         emit(
             st,
             st.api.post(f"/entities/{entity}/split", body),
-            lambda r: f"Undid the merge of {r['created']['reference']} into {r['source']['reference']}",
+            lambda r: (
+                f"Undid the merge of {r['created']['reference']} into {r['source']['reference']}"
+            ),
         )
         return
     if name is None or not move:

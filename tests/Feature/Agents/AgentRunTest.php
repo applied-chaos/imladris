@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Agents\AgentRun;
 use App\Agents\RunClosure;
+use App\Incidents\Capability;
 use App\Incidents\Incident;
 use App\Incidents\Role;
+use App\Incidents\Standing;
 use App\Models\Principal;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -194,6 +196,6 @@ it('gives an Agent no Capability of a Role it may not hold, however the Role Gra
     $agent = Agents::create();
     Incidents::grant($agent, $incident, Role::Reviewer);
 
-    expect(App\Incidents\Standing::of($agent)->can(App\Incidents\Capability::AssertionReview, $incident))->toBeFalse()
-        ->and(App\Incidents\Standing::of($agent)->roles($incident))->toBe([]);
+    expect(Standing::of($agent)->can(Capability::AssertionReview, $incident))->toBeFalse()
+        ->and(Standing::of($agent)->roles($incident))->toBe([]);
 });

@@ -226,8 +226,8 @@ it('shows a Read-only stakeholder derived Items only, and their bytes only when 
     Web::as($person)->get("/incidents/{$incident->reference}/evidence/{$original->reference}")->assertNotFound();
     expect(EvidenceAccessEntry::query()->count())->toBe(0);
 
-    $secret = stored($incident, $store, "secret source
-", ['sensitivity' => 'restricted']);
+    $secret = stored($incident, $store, 'secret source
+', ['sensitivity' => 'restricted']);
     $laundered = $investigator->post($base, [...Evidence::body('innocent', '/innocent.txt'), 'derived_from' => $secret->reference, 'sensitivity' => 'standard'])->assertCreated();
     $item = EvidenceItem::query()->findOrFail(Json::string($laundered, 'item.id'));
     $store->putPart((string) $item->upload_id, 1, 'innocent');

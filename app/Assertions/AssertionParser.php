@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Assertions;
 
-use App\Purges\Frozen;
 use App\Entities\Entities;
 use App\Entities\Entity;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\ObservationVisibility;
+use App\Purges\Frozen;
 use App\Vulnerabilities\VulnerabilityInstance;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;

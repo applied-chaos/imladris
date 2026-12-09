@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Observations;
 
-use App\Purges\Frozen;
 use App\Entities\Entities;
 use App\Entities\Entity;
 use App\Evidence\EvidenceItem;
@@ -15,6 +14,7 @@ use App\Evidence\ReferenceKind;
 use App\Incidents\Incident;
 use App\Ocsf\EventValidator;
 use App\Ocsf\OcsfIssue;
+use App\Purges\Frozen;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
 use stdClass;
