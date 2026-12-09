@@ -4838,6 +4838,177 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/timeline": {
+            "get": {
+                "operationId": "timeline",
+                "summary": "The Incident's timeline, oldest first, in pages of placed items (`limit` 1 to 200, default 50, and `cursor`). Items sit on a\n`track` (attacker, exfiltration, defender, remediation, investigation). An item whose time is not known is never placed:\n`unknown` lists those, on the first page only. Observation times are skew-corrected with a marker (`time.skew`); Assertion\nand Action times are as given. A kind the caller may not read is absent, and Restricted content is withheld as it is for\nObservations. Filters: `entity` (ENT-1, counting Entities merged into it), `kind`, `track`, `type` (an OCSF class name, an Assertion type or an\nAction purpose), `confidence` and `review_status` (Assertions only), `from` and `to` (items whose interval overlaps the\nwindow), and `as_of` (the Incident as recorded then)",
+                "tags": [
+                    "Timeline"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "entity",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 64
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/ItemKind"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "track",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/Track"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "confidence",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/Confidence"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "review_status",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/ReviewStatus"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "as_of",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 200
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of the timeline",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TimelinePage"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs timeline.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/vulnerabilities": {
             "get": {
                 "operationId": "vulnerabilities.index",
@@ -8333,6 +8504,16 @@
                 ],
                 "title": "IssuedAgentToken"
             },
+            "ItemKind": {
+                "type": "string",
+                "description": "What a timeline item is a view of. The timeline is a projection of these records, never a source of truth.\n",
+                "enum": [
+                    "observation",
+                    "assertion",
+                    "action"
+                ],
+                "title": "ItemKind"
+            },
             "LinkInvestigationRequest": {
                 "type": "object",
                 "description": "Linking an Agent Run (`agent_run`, its id), an Assertion or a coverage State Assertion (`assertion`, UUID or `AST-n`) to an Investigation.",
@@ -10246,6 +10427,273 @@
                     "refutation"
                 ],
                 "title": "SupportChangeKind"
+            },
+            "TimelineEntityData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "name",
+                    "role"
+                ],
+                "title": "TimelineEntityData"
+            },
+            "TimelineEvidenceData": {
+                "type": "object",
+                "properties": {
+                    "observation": {
+                        "type": "string"
+                    },
+                    "evidence_item_id": {
+                        "type": "string"
+                    },
+                    "evidence_reference": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "observation",
+                    "evidence_item_id",
+                    "evidence_reference",
+                    "reference"
+                ],
+                "title": "TimelineEvidenceData"
+            },
+            "TimelineItemData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/ItemKind"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "track": {
+                        "$ref": "#/components/schemas/Track"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "type_label": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "content_withheld": {
+                        "type": "boolean"
+                    },
+                    "time": {
+                        "$ref": "#/components/schemas/TimelineTimeData"
+                    },
+                    "entities": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineEntityData"
+                        }
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineEvidenceData"
+                        }
+                    },
+                    "confidence": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "disposition": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Disposition"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "review_status": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ReviewStatus"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "status": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ActionStatus"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "retracted": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "id",
+                    "reference",
+                    "incident_reference",
+                    "track",
+                    "type",
+                    "type_label",
+                    "title",
+                    "content_withheld",
+                    "time",
+                    "entities",
+                    "evidence",
+                    "confidence",
+                    "disposition",
+                    "review_status",
+                    "status",
+                    "retracted"
+                ],
+                "title": "TimelineItemData"
+            },
+            "TimelinePage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineItemData"
+                        }
+                    },
+                    "unknown": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineItemData"
+                        }
+                    },
+                    "unknown_truncated": {
+                        "type": "boolean"
+                    },
+                    "truncated": {
+                        "type": "boolean"
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "unknown",
+                    "unknown_truncated",
+                    "truncated",
+                    "next_cursor"
+                ],
+                "title": "TimelinePage"
+            },
+            "TimelineTimeData": {
+                "type": "object",
+                "properties": {
+                    "earliest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "latest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stored_earliest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stored_latest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "source_timestamp": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "skew": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SkewMarkerData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "earliest",
+                    "latest",
+                    "stored_earliest",
+                    "stored_latest",
+                    "source_timestamp",
+                    "skew"
+                ],
+                "title": "TimelineTimeData"
+            },
+            "Track": {
+                "type": "string",
+                "description": "The parallel lanes of the master timeline. Attacker and defender activity never share one; `TrackMap` decides which an item sits on.\n",
+                "enum": [
+                    "attacker",
+                    "exfiltration",
+                    "defender",
+                    "remediation",
+                    "investigation"
+                ],
+                "title": "Track"
             },
             "UpdateAccountRequest": {
                 "type": "object",

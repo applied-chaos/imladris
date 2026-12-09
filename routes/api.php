@@ -20,6 +20,7 @@ use App\Http\Controllers\ObservationRetractionController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\RoleGrantController;
+use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\VulnerabilityController;
 use App\Http\Controllers\VulnerabilityInstanceController;
 use App\Http\Controllers\WhoAmIController;
@@ -119,6 +120,7 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/incidents/{incident}/actions/{action}', [ActionController::class, 'show'])->name('api.actions.show');
     Route::get('/incidents/{incident}/actions/{action}/revisions', [ActionController::class, 'revisions'])->name('api.actions.revisions');
     Route::patch('/incidents/{incident}/actions/{action}', [ActionController::class, 'update'])->name('api.actions.update');
+    Route::get('/incidents/{incident}/timeline', TimelineController::class)->name('api.timeline');
     Route::post('/incidents/{incident}/evidence/{evidence}/complete', [EvidenceController::class, 'complete'])->name('api.evidence.complete');
 
     Route::get('/incidents/{incident}/assertions', [AssertionController::class, 'index'])->name('api.assertions.index');
