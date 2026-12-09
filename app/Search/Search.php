@@ -382,13 +382,13 @@ final class Search
             return [[], false];
         }
         $query = Vulnerability::query()->select('vulnerabilities.*')->with('current')
-            ->join('vulnerability_revisions as current_revision', 'current_revision.id', '=', 'vulnerabilities.current_revision_id')->limit(self::CAP + 1);
+            ->join('vulnerability_revisions', 'vulnerability_revisions.id', '=', 'vulnerabilities.current_revision_id')->limit(self::CAP + 1);
         $text = $filter->lookup === null ? $filter->text : null;
         if ($filter->lookup !== null) {
             $query->whereIdOrReference($filter->lookup->value)->orderBy('vulnerabilities.reference_number');
         } elseif ($text !== null) {
-            $query->selectRaw(sprintf(self::RANK, str_replace('vulnerability_revisions.', 'current_revision.', SearchVector::VULNERABILITIES)).' as search_rank', [$text])
-                ->whereRaw(str_replace('vulnerability_revisions.', 'current_revision.', SearchVector::VULNERABILITIES).' @@ '.SearchVector::QUERY, [$text])
+            $query->selectRaw(sprintf(self::RANK, SearchVector::VULNERABILITIES).' as search_rank', [$text])
+                ->whereRaw(SearchVector::VULNERABILITIES.' @@ '.SearchVector::QUERY, [$text])
                 ->orderByDesc('search_rank')->orderBy('vulnerabilities.reference_number');
         }
         $found = $query->get();
