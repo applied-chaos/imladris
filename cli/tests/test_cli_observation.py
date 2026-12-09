@@ -44,6 +44,7 @@ OBSERVATION: dict[str, Any] = {
     "tool_version": "1.0",
     "agent_run_id": None,
     "submitted_by": "priya",
+    "track": "attacker",
     "entities": [{"id": "n1", "reference": "ENT-3", "name": "WEB-03", "role": "target"}],
     "purged": False,
     "retraction": None,
@@ -94,6 +95,7 @@ def test_show_prints_time_citations_provenance_and_event() -> None:
     assert "Cites: EVD-42 lines:1-1" in out
     assert "About: ENT-3 WEB-03 (target)" in out
     assert "Provenance: parser by sshd-parser 1.0, submitted by priya" in out
+    assert "Track: attacker" in out
     assert '"class_uid": 3002' in out
 
 

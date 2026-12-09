@@ -74,7 +74,8 @@ def _render_assertion(a: dict[str, Any]) -> str:
     if a["current_assessments"]:
         for s in a["current_assessments"]:
             lines.append(
-                f"Assessment: {s['confidence']} ({s['method']}, {s['assessed_by']}): {s['rationale']}"
+                f"Assessment: {s['confidence']} ({s['method']}, {s['assessed_by']}): "
+                f"{s['rationale']}"
             )
     else:
         lines.append("Assessment: none for this Revision")

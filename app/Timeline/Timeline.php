@@ -300,7 +300,7 @@ final class Timeline
                         $data->id,
                         $data->reference,
                         $data->incident_reference,
-                        TrackMap::observation($class),
+                        TrackMap::observation($class, $observation->track),
                         $class->name ?? 'other',
                         $data->class_name ?? 'Other',
                         $data->content_withheld ? null : ($data->summary ?? $data->class_name),

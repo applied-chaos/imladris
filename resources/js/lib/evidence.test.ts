@@ -18,7 +18,12 @@ describe('evidence helpers', () => {
 
     it('does not call stored bytes verified when the digests are withheld', () => {
         expect(
-            integrity({ ...base, claimed_sha256: null, stored_sha256: null, metadata_withheld: true }),
+            integrity({
+                ...base,
+                claimed_sha256: null,
+                stored_sha256: null,
+                metadata_withheld: true,
+            }),
         ).toBe('withheld');
     });
 

@@ -9,6 +9,7 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\References\HasDisplayReference;
 use App\References\ReferenceType;
+use App\Timeline\Track;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -41,6 +42,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * @property ExtractionMethod $method
  * @property string $tool
  * @property string|null $tool_version
+ * @property Track|null $track
  * @property string|null $agent_run_id
  * @property string $submitted_by
  * @property string $fingerprint
@@ -78,6 +80,7 @@ final class Observation extends Model
         return [
             'kind' => ObservationKind::class,
             'method' => ExtractionMethod::class,
+            'track' => Track::class,
             'class_uid' => 'integer',
             'timezone_assumed' => 'boolean',
             'occurred_earliest' => 'immutable_datetime',

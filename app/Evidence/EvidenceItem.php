@@ -11,6 +11,7 @@ use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\References\HasDisplayReference;
 use App\References\ReferenceType;
+use App\Timeline\Track;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -138,6 +139,7 @@ final class EvidenceItem extends Model
         return [
             'state' => EvidenceState::class,
             'sensitivity' => Sensitivity::class,
+            'default_track' => Track::class,
             'acquired_at' => 'immutable_datetime',
             'verified_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

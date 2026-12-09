@@ -657,6 +657,60 @@
                 }
             }
         },
+        "/v1/agents/{agent}": {
+            "patch": {
+                "operationId": "agents.update",
+                "summary": "Set or clear (null) the track the Agent's new Observations default to (Administrator only). Observations already stored keep theirs",
+                "tags": [
+                    "Agent"
+                ],
+                "parameters": [
+                    {
+                        "name": "agent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateAgentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Agent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/agents/{agent}/tokens": {
             "get": {
                 "operationId": "agents.tokens.index",
@@ -5799,7 +5853,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
-                        "description": "Needs vulnerability.record on some Incident",
+                        "description": "Needs vulnerability.record on some Incident; an Agent may register only CVE ids (vulnerability.agent_cve_only)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -6765,6 +6819,16 @@
                     },
                     "created_at": {
                         "type": "string"
+                    },
+                    "default_track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -6773,7 +6837,8 @@
                     "display_name",
                     "active_tokens",
                     "open_runs",
-                    "created_at"
+                    "created_at",
+                    "default_track"
                 ],
                 "title": "AgentData"
             },
@@ -8012,6 +8077,16 @@
                     "display_name": {
                         "type": "string",
                         "maxLength": 100
+                    },
+                    "default_track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -8664,6 +8739,16 @@
                     },
                     "metadata_withheld": {
                         "type": "boolean"
+                    },
+                    "default_track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -8692,7 +8777,8 @@
                     "derived_from",
                     "content_readable",
                     "agent_run_id",
-                    "metadata_withheld"
+                    "metadata_withheld",
+                    "default_track"
                 ],
                 "title": "EvidenceItemData"
             },
@@ -9503,6 +9589,9 @@
                     "submitted_by": {
                         "type": "string"
                     },
+                    "track": {
+                        "$ref": "#/components/schemas/Track"
+                    },
                     "entities": {
                         "type": "array",
                         "items": {
@@ -9543,6 +9632,7 @@
                     "tool_version",
                     "agent_run_id",
                     "submitted_by",
+                    "track",
                     "entities",
                     "retraction"
                 ],
@@ -10485,6 +10575,16 @@
                             "null"
                         ],
                         "maxLength": 64
+                    },
+                    "track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -10533,6 +10633,16 @@
                             "null"
                         ],
                         "maxLength": 64
+                    },
+                    "track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "uri": {
                         "type": "string",
@@ -12221,6 +12331,25 @@
                     }
                 },
                 "title": "UpdateAccountRequest"
+            },
+            "UpdateAgentRequest": {
+                "type": "object",
+                "properties": {
+                    "default_track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "default_track"
+                ],
+                "title": "UpdateAgentRequest"
             },
             "UpdateAllowlistEntryRequest": {
                 "type": "object",

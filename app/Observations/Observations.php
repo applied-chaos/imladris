@@ -9,6 +9,7 @@ use App\Records\AuditAction;
 use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\Revisions\RevisionContext;
+use App\Timeline\Track;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,24 @@ final class Observations
         }
     }
 
+    /** Fixed at submission, so a later change to a default never moves an Observation: the Observation's own, else its Agent's, else its first cited source's. */
+    private function track(Submission $submission, RevisionContext $context): ?Track
+    {
+        if ($submission->track !== null) {
+            return $submission->track;
+        }
+        if ($context->author->default_track !== null) {
+            return $context->author->default_track;
+        }
+        foreach ($submission->evidence as $citation) {
+            if ($citation->item->default_track !== null) {
+                return $citation->item->default_track;
+            }
+        }
+
+        return null;
+    }
+
     private function store(Submission $submission, RevisionContext $context, string $fingerprint): Observation
     {
         $time = $submission->time;
@@ -59,6 +78,7 @@ final class Observations
             'method' => $submission->method,
             'tool' => $submission->tool,
             'tool_version' => $submission->toolVersion,
+            'track' => $this->track($submission, $context),
             'agent_run_id' => $context->agentRunId,
             'submitted_by' => $context->author->id,
             'fingerprint' => $fingerprint,

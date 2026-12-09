@@ -17,7 +17,13 @@ final class TrackMap
         'discovery' => Track::Investigation,
     ];
 
-    public static function observation(?OcsfClass $class): Track
+    /** The track stored on the Observation when it was submitted, else the one its OCSF category implies. */
+    public static function observation(?OcsfClass $class, ?Track $stored = null): Track
+    {
+        return $stored ?? self::byCategory($class);
+    }
+
+    public static function byCategory(?OcsfClass $class): Track
     {
         return $class === null ? Track::Attacker : (self::OBSERVATION_CATEGORIES[$class->category] ?? Track::Attacker);
     }

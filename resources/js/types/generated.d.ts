@@ -106,6 +106,7 @@ display_name: string,
 active_tokens: number,
 open_runs: number,
 created_at: string,
+default_track: App.Timeline.Track | null,
 };
 export type AgentPage = {
 data: App.Data.AgentData[],
@@ -459,6 +460,7 @@ derived_from: string | null,
 content_readable: boolean,
 agent_run_id: string | null,
 metadata_withheld: boolean,
+default_track: App.Timeline.Track | null,
 };
 export type EvidenceListData = {
 incident: App.Data.IncidentData,
@@ -615,6 +617,7 @@ tool: string,
 tool_version: string | null,
 agent_run_id: string | null,
 submitted_by: string,
+track: App.Timeline.Track,
 entities: App.Data.ObservationEntityData[],
 retraction: App.Data.RetractionData | null,
 };

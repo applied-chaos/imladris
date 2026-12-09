@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Evidence;
 
+use App\Timeline\Track;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ final readonly class Provenance
         public int $size,
         public Sensitivity $sensitivity = Sensitivity::Standard,
         public ?string $derivedFrom = null,
+        public ?Track $defaultTrack = null,
     ) {}
 
     /** @return array<string, list<mixed>> */
@@ -35,6 +37,7 @@ final readonly class Provenance
             'size' => ['required', 'integer', 'min:1'],
             'sensitivity' => ['sometimes', Rule::enum(Sensitivity::class)],
             'derived_from' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'track' => ['sometimes', 'nullable', Rule::enum(Track::class)],
         ];
     }
 
@@ -50,6 +53,7 @@ final readonly class Provenance
             $request->integer('size'),
             Sensitivity::tryFrom($request->string('sensitivity')->toString()) ?? Sensitivity::Standard,
             $request->filled('derived_from') ? trim($request->string('derived_from')->toString()) : null,
+            Track::tryFrom($request->string('track')->toString()),
         );
     }
 }

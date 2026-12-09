@@ -338,6 +338,15 @@ def test_register_uri_retry_after_a_failed_item_uses_a_new_key() -> None:
     )
 
 
+def test_register_uri_sends_the_source_track() -> None:
+    server = EvidenceServer((201, STORED))
+    server.ok(
+        "register-uri", "INC-1", "s3://drop/k", *ARGS, "--sha256", DIGEST, "--size", "10",
+        "--no-wait", "--track", "defender",
+    )  # fmt: skip
+    assert server.sent()["track"] == "defender"
+
+
 def test_show_and_list_say_withheld_for_a_restricted_item_the_caller_may_not_describe() -> None:
     withheld = item(
         "stored",

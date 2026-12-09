@@ -64,6 +64,14 @@ _Avoid_: Processed copy, artefact
 What a source recorded, cited by **Evidence References**; it says what the source contains, not that it is true.
 _Avoid_: Event, log line, fact
 
+**Track**:
+A lane of the master timeline: attacker, exfiltration, defender, remediation or investigation. An **Observation** is placed on its own track if its submitter set one, else its Agent's **track default**, else its first cited source's, else the one its OCSF category implies; the choice is fixed when it is submitted.
+_Avoid_: Lane, swimlane, category
+
+**Track default**:
+The track an **Agent** (set by an Administrator) or an Evidence source (set at registration) gives to the **Observations** it submits or that cite it, unless an **Observation** names its own. Changing it affects only later **Observations**.
+_Avoid_: Default category, preset
+
 **Retraction**:
 The withdrawal of an **Observation** found to be wrong, with a reason; the **Observation** stays on record, and **Assertions** resting on it are flagged for reassessment.
 _Avoid_: Deletion, correction, edit

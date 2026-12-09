@@ -10,6 +10,8 @@ use App\Observations\Observation;
 use App\Observations\ObservationKind;
 use App\Observations\ObservationVisibility;
 use App\Ocsf\Vendor;
+use App\Timeline\Track;
+use App\Timeline\TrackMap;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -51,6 +53,7 @@ final class ObservationData extends Data
         public ?string $tool_version,
         public ?string $agent_run_id,
         public string $submitted_by,
+        public Track $track,
         #[DataCollectionOf(ObservationEntityData::class)]
         public array $entities,
         public ?RetractionData $retraction,
@@ -87,6 +90,7 @@ final class ObservationData extends Data
             $o->tool_version,
             $o->agent_run_id,
             $o->submitter->username,
+            TrackMap::observation($class, $o->track),
             array_values($o->links->map(ObservationEntityData::fromLink(...))->all()),
             $o->retraction === null ? null : RetractionData::fromRetraction($o->retraction),
         );

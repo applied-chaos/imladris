@@ -8,34 +8,53 @@ use App\Observations\Observation;
 use App\Ocsf\Vendor;
 use Illuminate\Database\Eloquent\Builder;
 
-/** The OCSF classes an Observation filter by `track` and/or `type` admits, so the database can narrow before PHP presents anything. */
+/**
+ * What an Observation filter by `track` and/or `type` admits, so the database can narrow before PHP presents anything.
+ * An Observation with a stored track sits on it; one without sits where its OCSF category puts it.
+ */
 final readonly class ObservationClasses
 {
-    /** @param list<int> $uids */
-    private function __construct(private array $uids, private bool $unclassified) {}
+    /**
+     * @param  list<int>  $typeUids
+     * @param  list<int>  $trackUids
+     */
+    private function __construct(private ?string $type, private array $typeUids, private ?Track $track, private array $trackUids) {}
 
-    /** Null when neither filter narrows. `other` Observations (no class, or one outside the vendored schema) are Attacker activity. */
+    /** Null when neither filter narrows. `other` Observations (no class, or one outside the vendored schema) are Attacker activity by category. */
     public static function for(?Track $track, ?string $type): ?self
     {
         if ($track === null && $type === null) {
             return null;
         }
-        $uids = [];
+        $typeUids = [];
+        $trackUids = [];
         foreach (Vendor::classes() as $uid => $class) {
-            if (($type === null || $class->name === $type) && ($track === null || TrackMap::observation($class) === $track)) {
-                $uids[] = $uid;
-            }
+            $class->name === $type && $typeUids[] = $uid;
+            $track !== null && TrackMap::byCategory($class) === $track && $trackUids[] = $uid;
         }
 
-        return new self($uids, ($type === null || $type === 'other') && ($track === null || $track === Track::Attacker));
+        return new self($type, $typeUids, $track, $trackUids);
     }
 
     /** @param Builder<Observation> $query */
     public function narrow(Builder $query): void
     {
-        $query->where(function (Builder $any): void {
-            $any->whereIn('observations.class_uid', $this->uids);
-            $this->unclassified && $any->orWhereNull('observations.class_uid')->orWhereNotIn('observations.class_uid', array_keys(Vendor::classes()));
+        $this->type === null || $query->where(fn (Builder $any) => self::classIn($any, $this->typeUids, $this->type === 'other'));
+        $this->track === null || $query->where(function (Builder $any): void {
+            $any->where('observations.track', $this->track?->value)
+                ->orWhere(fn (Builder $byCategory) => self::classIn($byCategory->whereNull('observations.track'), $this->trackUids, $this->track === Track::Attacker));
+        });
+    }
+
+    /**
+     * @param  Builder<Observation>  $query
+     * @param  list<int>  $uids
+     */
+    private static function classIn(Builder $query, array $uids, bool $unclassified): void
+    {
+        $query->where(function (Builder $any) use ($uids, $unclassified): void {
+            $any->whereIn('observations.class_uid', $uids);
+            $unclassified && $any->orWhereNull('observations.class_uid')->orWhereNotIn('observations.class_uid', array_keys(Vendor::classes()));
         });
     }
 }

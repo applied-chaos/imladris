@@ -29,7 +29,9 @@ export function shortDigest(digest: string | null): string {
 }
 
 /** What the digests say: `pending` until the server has hashed the bytes, `withheld` when the viewer may not see the digests. */
-export function integrity(item: App.Data.EvidenceItemData): 'verified' | 'mismatch' | 'pending' | 'withheld' {
+export function integrity(
+    item: App.Data.EvidenceItemData,
+): 'verified' | 'mismatch' | 'pending' | 'withheld' {
     if (item.state === 'stored') {
         if (item.metadata_withheld) {
             return 'withheld';

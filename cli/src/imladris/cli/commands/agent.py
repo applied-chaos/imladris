@@ -12,6 +12,13 @@ app = typer.Typer(
 )
 
 AGENT_ID = typer.Argument(metavar="AGENT_ID", help="Agent id from `agent list`")
+DEFAULT_TRACK = Annotated[
+    str | None,
+    typer.Option(
+        "--default-track",
+        help="Track the Agent's Observations sit on unless they or their source say otherwise",
+    ),
+]
 SCOPES = {"read": "agent:read", "write": "agent:write"}
 
 
@@ -25,10 +32,17 @@ def list_(ctx: typer.Context) -> None:
         rows,
         lambda agents: table(
             [
-                (a["id"], a["username"], a["display_name"], a["active_tokens"], a["open_runs"])
+                (
+                    a["id"],
+                    a["username"],
+                    a["display_name"],
+                    a["active_tokens"],
+                    a["open_runs"],
+                    a["default_track"] or "-",
+                )
                 for a in agents
             ],
-            ["ID", "USERNAME", "NAME", "TOKENS", "OPEN RUNS"],
+            ["ID", "USERNAME", "NAME", "TOKENS", "OPEN RUNS", "TRACK"],
         ),
     )
 
@@ -38,11 +52,29 @@ def create(
     ctx: typer.Context,
     username: Annotated[str, typer.Argument(help="Lower case, starts with a letter")],
     name: Annotated[str, typer.Option("--name", help="Display name")],
+    default_track: DEFAULT_TRACK = None,
 ) -> None:
     """Create an Agent: no access until granted a Role, no way in until it has a token."""
     st = state(ctx)
-    created = st.api.post("/agents", {"username": username, "display_name": name})
+    body = {"username": username, "display_name": name}
+    if default_track:
+        body["default_track"] = default_track
+    created = st.api.post("/agents", body)
     emit(st, created, lambda a: f"Created {a['username']}  id {a['id']}")
+
+
+@app.command("set-track")
+def set_track(
+    ctx: typer.Context,
+    agent_id: Annotated[str, AGENT_ID],
+    track: Annotated[str, typer.Argument(help="A timeline track, or `none` to clear the default")],
+) -> None:
+    """Set the track an Agent's new Observations default to; stored Observations keep theirs."""
+    st = state(ctx)
+    changed = st.api.patch(
+        f"/agents/{agent_id}", {"default_track": None if track == "none" else track}
+    )
+    emit(st, changed, lambda a: f"{a['username']} default track: {a['default_track'] or 'none'}")
 
 
 @app.command()

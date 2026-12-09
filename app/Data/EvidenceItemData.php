@@ -9,6 +9,7 @@ use App\Evidence\EvidenceState;
 use App\Evidence\EvidenceVisibility;
 use App\Evidence\Sensitivity;
 use App\OpenApi\StringList;
+use App\Timeline\Track;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -50,6 +51,7 @@ final class EvidenceItemData extends Data
         public bool $content_readable,
         public ?string $agent_run_id,
         public bool $metadata_withheld,
+        public ?Track $default_track,
     ) {}
 
     /** The Item with its relations loaded and the other Items on its Incident that share its bytes. */
@@ -110,6 +112,7 @@ final class EvidenceItemData extends Data
             $contentReadable,
             $item->agent_run_id,
             ! $metadataVisible,
+            $item->default_track,
         );
     }
 }

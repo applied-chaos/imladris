@@ -14,6 +14,7 @@ use App\Http\Access\RequiresAdmin;
 use App\Http\Api\CursorPage;
 use App\Http\Requests\CreateAgentRequest;
 use App\Http\Requests\IssueAgentTokenRequest;
+use App\Http\Requests\UpdateAgentRequest;
 use App\Models\Principal;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
@@ -51,9 +52,20 @@ final class AgentController extends Controller
     #[RequiresAdmin]
     public function store(CreateAgentRequest $request): JsonResponse
     {
-        $agent = $this->tokens->create($request->username(), $request->displayName(), $this->principal($request));
+        $agent = $this->tokens->create($request->username(), $request->displayName(), $this->principal($request), $request->defaultTrack());
 
         return response()->json(AgentData::fromAgent($agent->refresh()), 201);
+    }
+
+    /**
+     * Set or clear (null) the track the Agent's new Observations default to (Administrator only). Observations already stored keep theirs.
+     */
+    #[Response(200, 'The Agent', type: 'AgentData')]
+    #[Response(403, 'Requires an Administrator')]
+    #[RequiresAdmin]
+    public function update(UpdateAgentRequest $request, string $agent): AgentData
+    {
+        return AgentData::fromAgent($this->tokens->setDefaultTrack($this->agent($agent), $request->defaultTrack(), $this->principal($request)));
     }
 
     /**

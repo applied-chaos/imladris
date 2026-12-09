@@ -95,6 +95,7 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
 
     Route::get('/agents', [AgentController::class, 'index'])->name('api.agents.index');
     Route::post('/agents', [AgentController::class, 'store'])->name('api.agents.store');
+    Route::patch('/agents/{agent}', [AgentController::class, 'update'])->whereUuid('agent')->name('api.agents.update');
     Route::get('/agents/{agent}/tokens', [AgentController::class, 'tokens'])->whereUuid('agent')->name('api.agents.tokens.index');
     Route::post('/agents/{agent}/tokens', [AgentController::class, 'issue'])->whereUuid('agent')->name('api.agents.tokens.issue');
     Route::delete('/agents/{agent}/tokens/{token}', [AgentController::class, 'revoke'])->whereUuid('agent')->name('api.agents.tokens.revoke');

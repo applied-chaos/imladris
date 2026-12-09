@@ -159,6 +159,7 @@ final readonly class Intake
             // Derived bytes may still carry what made the source Restricted; nothing declassifies them yet.
             'sensitivity' => $derivedFrom?->sensitivity === Sensitivity::Restricted ? Sensitivity::Restricted : $provenance->sensitivity,
             'derived_from_evidence_item_id' => $derivedFrom?->id,
+            'default_track' => $provenance->defaultTrack,
         ]));
     }
 }

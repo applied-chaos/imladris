@@ -94,6 +94,7 @@ def _render_observation(o: dict[str, Any]) -> str:
     tool = f"{o['tool']} {o['tool_version']}" if o["tool_version"] else o["tool"]
     run = f"  Run: {o['agent_run_id']}" if o["agent_run_id"] else ""
     lines.append(f"Provenance: {o['method']} by {tool}, submitted by {o['submitted_by']}{run}")
+    lines.append(f"Track: {o['track']}")
     if o["event"] is not None:
         lines += ["Event:", json.dumps(o["event"], indent=2)]
     if o["source_fields"] is not None:

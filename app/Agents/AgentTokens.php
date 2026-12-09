@@ -10,6 +10,7 @@ use App\Records\AuditAction;
 use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\Support\Scalar;
+use App\Timeline\Track;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\ClientRepository;
@@ -24,13 +25,29 @@ final readonly class AgentTokens
 
     public function __construct(private ClientRepository $clients) {}
 
-    public function create(string $username, string $displayName, Principal $by): Principal
+    public function create(string $username, string $displayName, Principal $by, ?Track $defaultTrack = null): Principal
     {
-        return DB::transaction(static function () use ($username, $displayName, $by): Principal {
-            $agent = Principal::query()->create(['kind' => PrincipalKind::Agent, 'username' => $username, 'display_name' => $displayName, 'is_admin' => false]);
-            AuditTrail::append(AuditEntity::Principals, $agent->id, AuditAction::Created, $by->id, null, ['kind' => PrincipalKind::Agent->value, 'username' => $username, 'display_name' => $displayName]);
+        return DB::transaction(static function () use ($username, $displayName, $by, $defaultTrack): Principal {
+            $agent = Principal::query()->create(['kind' => PrincipalKind::Agent, 'username' => $username, 'display_name' => $displayName, 'is_admin' => false, 'default_track' => $defaultTrack]);
+            AuditTrail::append(AuditEntity::Principals, $agent->id, AuditAction::Created, $by->id, null, ['kind' => PrincipalKind::Agent->value, 'username' => $username, 'display_name' => $displayName, 'default_track' => $defaultTrack?->value]);
 
             return $agent;
+        });
+    }
+
+    /** Observations the Agent submits later take the new default; earlier ones keep the track they were stored with. */
+    public function setDefaultTrack(Principal $agent, ?Track $track, Principal $by): Principal
+    {
+        return DB::transaction(static function () use ($agent, $track, $by): Principal {
+            $locked = Principal::query()->whereKey($agent->id)->lockForUpdate()->firstOrFail();
+            if ($locked->default_track === $track) {
+                return $locked;
+            }
+            $before = ['default_track' => $locked->default_track?->value];
+            $locked->forceFill(['default_track' => $track])->save();
+            AuditTrail::append(AuditEntity::Principals, $locked->id, AuditAction::Updated, $by->id, $before, ['default_track' => $track?->value]);
+
+            return $locked;
         });
     }
 
