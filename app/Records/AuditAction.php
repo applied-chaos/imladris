@@ -18,4 +18,6 @@ enum AuditAction: string
     case Completed = 'completed';
     case Purged = 'purged';
     case Closed = 'closed';
+    case TokenIssued = 'token_issued';
+    case TokenRevoked = 'token_revoked';
 }

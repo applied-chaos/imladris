@@ -53,12 +53,7 @@ final class AgentController extends Controller
     #[RequiresAdmin]
     public function store(CreateAgentRequest $request): JsonResponse
     {
-        $agent = Principal::query()->create([
-            'kind' => PrincipalKind::Agent,
-            'username' => $request->username(),
-            'display_name' => $request->displayName(),
-            'is_admin' => false,
-        ]);
+        $agent = $this->tokens->create($request->username(), $request->displayName(), $this->principal($request));
 
         return response()->json(AgentData::fromAgent($agent->refresh()), 201);
     }
@@ -89,7 +84,7 @@ final class AgentController extends Controller
     public function issue(IssueAgentTokenRequest $request, string $agent): JsonResponse
     {
         $target = $this->agent($agent);
-        $issued = $this->tokens->issue($target, $request->name(), $request->scopes());
+        $issued = $this->tokens->issue($target, $request->name(), $request->scopes(), $this->principal($request));
 
         return response()->json(new IssuedAgentToken($issued->secret, AgentTokenData::fromToken($issued->token)), 201);
     }
@@ -103,7 +98,7 @@ final class AgentController extends Controller
     public function revoke(Request $request, string $agent, string $token): HttpResponse
     {
         $held = Passport::token()->newQuery()->where('user_id', $this->agent($agent)->id)->whereKey($token)->firstOr(static fn () => abort(404));
-        $this->tokens->revoke($held);
+        $this->tokens->revoke($held, $this->principal($request));
 
         return response()->noContent();
     }

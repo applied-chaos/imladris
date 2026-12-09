@@ -99,3 +99,18 @@ it('gives Agents no profile or avatar', function (): void {
     $api->get('/api/v1/account')->assertForbidden();
     $api->patch('/api/v1/account', ['preferred_name' => 'x'])->assertForbidden();
 });
+
+it('audits Agent creation and every token issue and revoke, never the secret', function (): void {
+    $root = Principal::factory()->admin()->create(['username' => 'root']);
+    $api = Api::as($root);
+    $agentId = Json::string($api->post('/api/v1/agents', ['username' => 'audit-bot', 'display_name' => 'Audit bot'])->assertCreated(), 'id');
+    $issued = $api->post("/api/v1/agents/{$agentId}/tokens", ['name' => 'ci', 'scopes' => ['agent:write']])->assertCreated();
+    $tokenId = Json::string($issued, 'details.id');
+    $api->delete("/api/v1/agents/{$agentId}/tokens/{$tokenId}")->assertNoContent();
+    $api->delete("/api/v1/agents/{$agentId}/tokens/{$tokenId}")->assertNoContent();
+
+    $rows = DB::table('audit_log')->where('entity_type', 'principals')->where('entity_id', $agentId)->orderBy('sequence')->get();
+    expect($rows->pluck('action')->all())->toBe(['created', 'token_issued', 'token_revoked'])
+        ->and($rows->pluck('author_id')->unique()->all())->toBe([$root->id])
+        ->and($rows->toJson())->toContain($tokenId)->not->toContain(Json::string($issued, 'token'));
+});

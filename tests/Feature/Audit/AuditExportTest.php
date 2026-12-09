@@ -172,3 +172,29 @@ it('records an idle close of a Run as the system', function (): void {
 
     expect($closed->author_id)->toBeNull();
 });
+
+it('gives an Administrator without evidence.read_restricted references only for an Incident holding Restricted Evidence', function (): void {
+    $incident = Incidents::create('Leak');
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $item = Tests\Support\Observed::evidence($incident, "secret\n", $investigator, ['sensitivity' => 'restricted']);
+    Tests\Support\Reviewed::propose($incident, Api::as($investigator), [], ['statement' => 'The payroll file names wombat.']);
+    $admin = Principal::factory()->admin()->create();
+
+    $plain = Api::as($admin)->get(exportUri($incident->reference))->assertOk();
+    $withheld = array_filter(Json::rows($plain, 'data'), static fn (array $row): bool => $row['content_withheld'] === true);
+    expect(json_encode($plain->json('data')))->not->toContain('wombat')
+        ->and($withheld)->not->toBeEmpty()
+        ->and(array_column(Json::rows($plain, 'data'), 'entity_id'))->toContain($item->id);
+
+    Incidents::grant($admin, $incident, Role::Investigator);
+    expect(json_encode(Api::as($admin)->get(exportUri($incident->reference))->assertOk()->json('data')))->toContain('wombat');
+});
+
+it('exports content in full for an Incident with no Restricted Evidence', function (): void {
+    $incident = Incidents::create('Open');
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    Tests\Support\Reviewed::propose($incident, Api::as($investigator), [], ['statement' => 'Plain wombat statement.']);
+
+    $rows = Api::as(Principal::factory()->admin()->create())->get(exportUri($incident->reference))->assertOk();
+    expect(json_encode($rows->json('data')))->toContain('wombat')->and(array_unique(array_column(Json::rows($rows, 'data'), 'content_withheld')))->toBe([false]);
+});

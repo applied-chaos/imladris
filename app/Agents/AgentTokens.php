@@ -5,34 +5,59 @@ declare(strict_types=1);
 namespace App\Agents;
 
 use App\Models\Principal;
+use App\Models\PrincipalKind;
+use App\Records\AuditAction;
+use App\Records\AuditEntity;
+use App\Records\AuditTrail;
+use App\Support\Scalar;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
 
-/** Issues and revokes an Agent's personal access tokens. Plain text exists only in the issue response. */
+/** Creates Agents and issues and revokes their personal access tokens, audited. Plain text exists only in the issue response. */
 final readonly class AgentTokens
 {
     public const string CLIENT_NAME = 'Agent tokens';
 
     public function __construct(private ClientRepository $clients) {}
 
+    public function create(string $username, string $displayName, Principal $by): Principal
+    {
+        return DB::transaction(static function () use ($username, $displayName, $by): Principal {
+            $agent = Principal::query()->create(['kind' => PrincipalKind::Agent, 'username' => $username, 'display_name' => $displayName, 'is_admin' => false]);
+            AuditTrail::append(AuditEntity::Principals, $agent->id, AuditAction::Created, $by->id, null, ['kind' => PrincipalKind::Agent->value, 'username' => $username, 'display_name' => $displayName]);
+
+            return $agent;
+        });
+    }
+
     /** @param list<AgentScope> $scopes */
-    public function issue(Principal $agent, string $name, array $scopes): IssuedToken
+    public function issue(Principal $agent, string $name, array $scopes, Principal $by): IssuedToken
     {
         $this->ensureClient();
 
-        $result = $agent->createToken($name, array_map(static fn (AgentScope $scope): string => $scope->value, $scopes));
-        $token = $result->getToken() ?? throw new \LogicException('Passport issued a token it cannot find.');
+        return DB::transaction(static function () use ($agent, $name, $scopes, $by): IssuedToken {
+            $values = array_map(static fn (AgentScope $scope): string => $scope->value, $scopes);
+            $result = $agent->createToken($name, $values);
+            $token = $result->getToken() ?? throw new \LogicException('Passport issued a token it cannot find.');
+            AuditTrail::append(AuditEntity::Principals, $agent->id, AuditAction::TokenIssued, $by->id, null, ['token_id' => $token->id, 'name' => $name, 'scopes' => $values]);
 
-        return new IssuedToken($result->accessToken, $token);
+            return new IssuedToken($result->accessToken, $token);
+        });
     }
 
-    public function revoke(Token $token): void
+    /** Revoking a revoked token changes nothing and writes no audit row. */
+    public function revoke(Token $token, Principal $by): void
     {
-        DB::transaction(static function () use ($token): void {
+        DB::transaction(static function () use ($token, $by): void {
+            $locked = Passport::token()->newQuery()->whereKey($token->id)->lockForUpdate()->firstOrFail();
+            if ($locked->revoked) {
+                return;
+            }
             Passport::refreshToken()->newQuery()->where('access_token_id', $token->id)->update(['revoked' => true]);
-            $token->revoke();
+            $locked->revoke();
+            AuditTrail::append(AuditEntity::Principals, Scalar::string($locked->user_id), AuditAction::TokenRevoked, $by->id, null, ['token_id' => $locked->id]);
         });
     }
 

@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Records\AuditAction;
+use App\Records\AuditContent;
 use App\Records\AuditEntity;
 use App\Records\AuditEntry;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** One audit_log row, with the reference of the Incident it belongs to (null if that cannot be resolved). `author` is null for the system (a queued job); `before` and `after` are the raw columns, null where there was no such state. */
+/** One audit_log row, with the reference of the Incident it belongs to (null if that cannot be resolved). `author` is null for the system (a queued job); `before` and `after` are the raw columns, null where there was no such state; ids, references and times only when `content_withheld` (AuditContent). */
 #[TypeScript]
 final class AuditEntryData extends Data
 {
@@ -32,10 +33,11 @@ final class AuditEntryData extends Data
         public ?array $before,
         #[LiteralTypeScriptType('Record<string, unknown> | null')]
         public ?array $after,
+        public bool $content_withheld,
     ) {}
 
     /** @param string|null $incidentReference the Incident the row belongs to (see AuditEntry::incidentReferences) */
-    public static function fromEntry(AuditEntry $entry, ?string $incidentReference): self
+    public static function fromEntry(AuditEntry $entry, ?string $incidentReference, bool $withhold = false): self
     {
         return new self(
             $entry->sequence,
@@ -46,8 +48,9 @@ final class AuditEntryData extends Data
             $entry->entity_type,
             $entry->entity_id,
             $entry->action,
-            $entry->before,
-            $entry->after,
+            $withhold ? AuditContent::referencesOnly($entry->before) : $entry->before,
+            $withhold ? AuditContent::referencesOnly($entry->after) : $entry->after,
+            $withhold,
         );
     }
 }

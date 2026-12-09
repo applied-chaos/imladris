@@ -33,4 +33,5 @@ enum AuditEntity: string
     case AgentRuns = 'agent_runs';
     case AllowlistEntries = 'allowlist_entries';
     case Purges = 'purges';
+    case Principals = 'principals';
 }
