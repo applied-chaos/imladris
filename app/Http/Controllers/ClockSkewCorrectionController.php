@@ -64,7 +64,7 @@ final class ClockSkewCorrectionController extends Controller
     {
         $on = $this->incident($request);
         $reference = $request->string('source')->toString();
-        $source = EvidenceVisibility::of($this->principal($request), $on)->scope(EvidenceItem::query())->where('incident_id', $on->id)->whereIdOrReference($reference)->first()
+        $source = EvidenceItem::seenInIncident(EvidenceVisibility::of($this->principal($request), $on), $on, $reference)
             ?? Entity::findByIdOrReference($reference)
             ?? throw new ApiException(422, 'validation.failed', 'No such Evidence Item of this Incident or Entity.', ['source' => ['No such Evidence Item of this Incident or Entity.']]);
 

@@ -36,7 +36,7 @@ final class RoleGrantController extends Controller
     {
         $on = $this->incident($request);
         $page = CursorPage::of(
-            RoleGrant::query()->inForceOn($on)->orderBy('id'),
+            RoleGrant::inForce($on),
             $request,
             static fn (RoleGrant $grant): RoleGrantData => RoleGrantData::fromGrant($grant, $on),
         );

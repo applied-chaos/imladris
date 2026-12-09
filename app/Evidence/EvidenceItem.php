@@ -161,7 +161,13 @@ final class EvidenceItem extends Model
     /** The Incident's Evidence Item named by id or `EVD-n` that the viewer may see; 404 otherwise. */
     public static function inIncident(EvidenceVisibility $visibility, Incident $incident, string $reference): self
     {
-        return $visibility->scope(self::query())->where('incident_id', $incident->id)->whereIdOrReference($reference)->first() ?? throw new NotFoundHttpException;
+        return self::seenInIncident($visibility, $incident, $reference) ?? throw new NotFoundHttpException;
+    }
+
+    /** As `inIncident`, or null. */
+    public static function seenInIncident(EvidenceVisibility $visibility, Incident $incident, string $reference): ?self
+    {
+        return $visibility->scope(self::query())->where('incident_id', $incident->id)->whereIdOrReference($reference)->first();
     }
 
     /** The Incident's Evidence Item named by id or `EVD-n`, whoever may see it, or null. */

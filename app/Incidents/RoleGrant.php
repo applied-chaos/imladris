@@ -70,4 +70,14 @@ final class RoleGrant extends Record
     {
         return self::query()->where('incident_id', $incident->id)->whereKey($id)->first() ?? throw new NotFoundHttpException;
     }
+
+    /**
+     * Grants in force on the Incident, oldest first.
+     *
+     * @return Builder<self>
+     */
+    public static function inForce(Incident $incident): Builder
+    {
+        return self::query()->inForceOn($incident)->orderBy('id');
+    }
 }
