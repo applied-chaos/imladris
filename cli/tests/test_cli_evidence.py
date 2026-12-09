@@ -38,6 +38,8 @@ def item(state: str = "uploading", **extra: Any) -> dict[str, Any]:
         "sensitivity": "standard",
         "derived_from": None,
         "content_readable": False,
+        "agent_run_id": None,
+        "metadata_withheld": False,
         **extra,
     }
 
@@ -334,3 +336,23 @@ def test_register_uri_retry_after_a_failed_item_uses_a_new_key() -> None:
     assert (
         first.requests[0].headers["Idempotency-Key"] != retry.requests[0].headers["Idempotency-Key"]
     )
+
+
+def test_show_and_list_say_withheld_for_a_restricted_item_the_caller_may_not_describe() -> None:
+    withheld = item(
+        "stored",
+        sensitivity="restricted",
+        metadata_withheld=True,
+        original_path=None,
+        collector=None,
+        claimed_sha256=None,
+    )
+    shown = EvidenceServer((200, withheld)).ok("show", "INC-1", "EVD-1")
+    assert "Path: (withheld)" in shown
+    assert "Collector: (withheld)" in shown
+    assert "Claimed: (withheld)" in shown
+    assert "withheld without evidence.read_restricted" in shown
+    assert "None" not in shown
+    listed = EvidenceServer((200, {"data": [withheld], "next_cursor": None})).ok("list", "INC-1")
+    assert "(withheld)" in listed
+    assert "None" not in listed

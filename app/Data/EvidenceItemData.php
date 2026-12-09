@@ -16,6 +16,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 /**
  * An Evidence Item: provenance and claim as registered and, once verified, the stored bytes (`stored_*` are null until `state` is `stored`; on `failed` the `found_*` fields hold what the bytes were).
  * `derived_from` is null for an original or an unseen source; `content_readable` says whether the viewer may open ranges now.
+ * `metadata_withheld` is true on a Restricted Item to a viewer without `evidence.read_restricted`: its path, collector, source URI and digests are then null.
  */
 #[TypeScript]
 final class EvidenceItemData extends Data
@@ -27,10 +28,10 @@ final class EvidenceItemData extends Data
         public string $incident_id,
         public string $incident_reference,
         public string $source,
-        public string $original_path,
-        public string $collector,
+        public ?string $original_path,
+        public ?string $collector,
         public string $acquired_at,
-        public string $claimed_sha256,
+        public ?string $claimed_sha256,
         public int $claimed_size,
         public ?string $source_uri,
         public EvidenceState $state,
@@ -48,6 +49,7 @@ final class EvidenceItemData extends Data
         public ?string $derived_from,
         public bool $content_readable,
         public ?string $agent_run_id,
+        public bool $metadata_withheld,
     ) {}
 
     /** The Item with its relations loaded and the other Items on its Incident that share its bytes. */
@@ -72,11 +74,12 @@ final class EvidenceItemData extends Data
             $shared,
             $source !== null && $visibility->canSee($source) ? $source->reference : null,
             $item->state === EvidenceState::Stored && $visibility->canReadBytes($item),
+            $visibility->canReadMetadata($item),
         );
     }
 
     /** @param list<string> $sharedWith */
-    public static function fromItem(EvidenceItem $item, array $sharedWith, ?string $derivedFrom, bool $contentReadable): self
+    public static function fromItem(EvidenceItem $item, array $sharedWith, ?string $derivedFrom, bool $contentReadable, bool $metadataVisible): self
     {
         $stored = $item->object;
 
@@ -86,17 +89,17 @@ final class EvidenceItemData extends Data
             $item->incident_id,
             $item->incident->reference,
             $item->source,
-            $item->original_path,
-            $item->collector,
+            $metadataVisible ? $item->original_path : null,
+            $metadataVisible ? $item->collector : null,
             $item->acquired_at->toIso8601String(),
-            $item->claimed_sha256,
+            $metadataVisible ? $item->claimed_sha256 : null,
             $item->claimed_size,
-            $item->source_uri,
+            $metadataVisible ? $item->source_uri : null,
             $item->state,
             $item->failure,
-            $item->actual_sha256,
+            $metadataVisible ? $item->actual_sha256 : null,
             $item->actual_size,
-            $stored?->sha256,
+            $metadataVisible ? $stored?->sha256 : null,
             $stored?->size,
             $item->verified_at?->toIso8601String(),
             $item->registrar->username,
@@ -106,6 +109,7 @@ final class EvidenceItemData extends Data
             $derivedFrom,
             $contentReadable,
             $item->agent_run_id,
+            ! $metadataVisible,
         );
     }
 }

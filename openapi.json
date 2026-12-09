@@ -8557,16 +8557,25 @@
                         "type": "string"
                     },
                     "original_path": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "collector": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "acquired_at": {
                         "type": "string"
                     },
                     "claimed_sha256": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "claimed_size": {
                         "type": "integer"
@@ -8645,6 +8654,9 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "metadata_withheld": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -8672,7 +8684,8 @@
                     "sensitivity",
                     "derived_from",
                     "content_readable",
-                    "agent_run_id"
+                    "agent_run_id",
+                    "metadata_withheld"
                 ],
                 "title": "EvidenceItemData"
             },

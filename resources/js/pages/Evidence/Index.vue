@@ -46,13 +46,13 @@ onMounted(() => {
                 <tr v-for="item in evidence.items" :key="item.id">
                     <td><Link :href="`/incidents/${incident.reference}/evidence/${item.reference}`" class="mono">{{ item.reference }}</Link></td>
                     <td>{{ item.source }}</td>
-                    <td class="mono">{{ item.original_path }}</td>
+                    <td class="mono">{{ item.original_path ?? 'Withheld' }}</td>
                     <td><Badge :tone="stateTones[item.state]">{{ stateLabels[item.state] }}</Badge></td>
                     <td>
                         <Badge :tone="item.sensitivity === 'restricted' ? 'bad' : 'plain'">{{ sensitivityLabels[item.sensitivity] }}</Badge>
                         <Link v-if="item.derived_from" :href="`/incidents/${incident.reference}/evidence/${item.derived_from}`" class="mono share">from {{ item.derived_from }}</Link>
                     </td>
-                    <td class="mono" :title="item.claimed_sha256">{{ shortDigest(item.claimed_sha256) }}</td>
+                    <td class="mono" :title="item.claimed_sha256 ?? undefined">{{ shortDigest(item.claimed_sha256) }}</td>
                     <td class="mono" :title="item.stored_sha256 ?? undefined">{{ shortDigest(item.stored_sha256) }}</td>
                     <td class="num nowrap">{{ formatBytes(item.claimed_size) }}</td>
                     <td class="nowrap"><Time :at="item.acquired_at" /></td>

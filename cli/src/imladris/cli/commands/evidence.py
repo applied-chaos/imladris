@@ -48,15 +48,21 @@ def short(digest: str | None) -> str:
     return digest[:12] if digest else "-"
 
 
+def _withheld(value: Any) -> Any:
+    return "(withheld)" if value is None else value
+
+
 def _render_item(item: dict[str, Any]) -> str:
     lines = [
         f"{item['reference']}  {item['state']}",
-        f"Source: {item['source']}  Path: {item['original_path']}",
+        f"Source: {item['source']}  Path: {_withheld(item['original_path'])}",
         f"Access: {item['sensitivity']}"
         + (f"  Derived from: {item['derived_from']}" if item["derived_from"] else ""),
-        f"Collector: {item['collector']}  Acquired: {utc(item['acquired_at'])}",
-        f"Claimed: {item['claimed_sha256']} ({item['claimed_size']} bytes)",
+        f"Collector: {_withheld(item['collector'])}  Acquired: {utc(item['acquired_at'])}",
+        f"Claimed: {_withheld(item['claimed_sha256'])} ({item['claimed_size']} bytes)",
     ]
+    if item["metadata_withheld"]:
+        lines.append("Restricted: path, collector, source URI and digests are withheld without evidence.read_restricted")
     if item["stored_sha256"]:
         lines.append(f"Stored:  {item['stored_sha256']} ({item['stored_size']} bytes)")
     if item["found_sha256"]:
@@ -130,7 +136,7 @@ def _wait(st: State, base: str, reference: str, timeout: int, saved: Path) -> No
         found = f"found {item['found_sha256']} ({item['found_size']} bytes)"
         claim = f"claimed {item['claimed_sha256']} ({item['claimed_size']} bytes)"
         fail(f"{reference} failed verification: {item['failure']}\n  {claim}\n  {found}")
-    emit(st, item, lambda i: f"{i['reference']} stored  sha256 {i['stored_sha256']}")
+    emit(st, item, lambda i: f"{i['reference']} stored  sha256 {_withheld(i['stored_sha256'])}")
 
 
 def _put_parts(st: State, base: str, reference: str, file: Path, plan: dict[str, Any]) -> None:
@@ -177,7 +183,7 @@ def list_(ctx: typer.Context, incident: Annotated[str, INCIDENT]) -> None:
                     i["state"],
                     i["sensitivity"],
                     i["source"],
-                    i["original_path"],
+                    _withheld(i["original_path"]),
                     short(i["stored_sha256"] or i["claimed_sha256"]),
                     i["claimed_size"],
                 )

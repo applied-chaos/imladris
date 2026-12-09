@@ -66,6 +66,16 @@ it('withholds Restricted content from text matches, but a reference lookup shows
     }
 });
 
+it('withholds the path of a Restricted Evidence Item from a reference lookup by a caller who may not read it', function (): void {
+    $f = SearchWorld::build();
+    $operator = Incidents::holding(Role::BlueTeamOperator, $f->a);
+
+    $hit = Json::row(Api::as($operator)->get(Searched::path(['q' => $f->restrictedEvidence]))->assertOk(), 'data.0');
+    expect($hit['reference'])->toBe($f->restrictedEvidence)->and($hit['title'])->toBeNull();
+    $hit = Json::row(Api::as($f->owner)->get(Searched::path(['q' => $f->restrictedEvidence]))->assertOk(), 'data.0');
+    expect($hit['title'])->toBe('/restricted-zebra.log');
+});
+
 it('shows Restricted content to a caller who may read it', function (): void {
     $f = SearchWorld::build();
     $api = Api::as($f->owner);

@@ -70,7 +70,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <PageHeader :crumbs="crumbs" :title="`${item.reference} ${item.original_path}`" />
+    <PageHeader :crumbs="crumbs" :title="item.original_path === null ? item.reference : `${item.reference} ${item.original_path}`" />
     <div class="stack">
         <Alert v-if="item.state === 'failed'" tone="bad" role="alert">
             <p>{{ item.failure }}</p>
@@ -85,10 +85,12 @@ onMounted(() => {
                 <dd>
                     <Badge v-if="check === 'verified'" tone="ok" icon="check">Stored bytes match the claim</Badge>
                     <Badge v-else-if="check === 'mismatch'" tone="bad">Bytes do not match the claim</Badge>
+                    <Badge v-else-if="check === 'withheld'" tone="plain">Digests withheld</Badge>
                     <Badge v-else tone="plain">Not yet verified</Badge>
                 </dd>
                 <dt>Claimed SHA-256</dt>
-                <dd><span class="mono">{{ item.claimed_sha256 }}</span> <CopyButton :text="item.claimed_sha256" /></dd>
+                <dd v-if="item.claimed_sha256 !== null"><span class="mono">{{ item.claimed_sha256 }}</span> <CopyButton :text="item.claimed_sha256" /></dd>
+                <dd v-else class="muted">Withheld: this Item is Restricted</dd>
                 <dt>Claimed size</dt>
                 <dd>{{ formatBytes(item.claimed_size) }} ({{ item.claimed_size }} bytes)</dd>
                 <template v-if="item.stored_sha256">
@@ -150,8 +152,8 @@ onMounted(() => {
         <Panel title="Provenance">
             <dl class="facts">
                 <dt>Source</dt><dd>{{ item.source }}</dd>
-                <dt>Original path</dt><dd class="mono">{{ item.original_path }}</dd>
-                <dt>Collector</dt><dd>{{ item.collector }}</dd>
+                <dt>Original path</dt><dd v-if="item.original_path !== null" class="mono">{{ item.original_path }}</dd><dd v-else class="muted">Withheld: this Item is Restricted</dd>
+                <dt>Collector</dt><dd v-if="item.collector !== null">{{ item.collector }}</dd><dd v-else class="muted">Withheld</dd>
                 <dt>Acquired</dt><dd><Time :at="item.acquired_at" suffix /></dd>
                 <dt v-if="item.source_uri">Registered from</dt><dd v-if="item.source_uri" class="mono">{{ item.source_uri }}</dd>
                 <dt>Registered by</dt><dd>{{ item.registered_by }} <span class="muted">at</span> <Time :at="item.registered_at" suffix /></dd>

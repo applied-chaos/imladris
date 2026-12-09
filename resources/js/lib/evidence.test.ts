@@ -7,12 +7,19 @@ const base = {
     claimed_size: 5,
     stored_sha256: 'a'.repeat(64),
     stored_size: 5,
+    metadata_withheld: false,
 } as App.Data.EvidenceItemData;
 
 describe('evidence helpers', () => {
     it('calls stored bytes verified only when digest and size match the claim', () => {
         expect(integrity(base)).toBe('verified');
         expect(integrity({ ...base, stored_size: 6 })).toBe('mismatch');
+    });
+
+    it('does not call stored bytes verified when the digests are withheld', () => {
+        expect(
+            integrity({ ...base, claimed_sha256: null, stored_sha256: null, metadata_withheld: true }),
+        ).toBe('withheld');
     });
 
     it('treats failed as a mismatch and in-flight states as pending', () => {

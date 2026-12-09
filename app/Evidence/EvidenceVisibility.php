@@ -47,6 +47,12 @@ final readonly class EvidenceVisibility
         return $this->originals || $item->isDerived();
     }
 
+    /** Whether the Principal may see the Item's path, collector, source URI and digests: a digest confirms guessed content. */
+    public function canReadMetadata(EvidenceItem $item): bool
+    {
+        return $this->canSee($item) && ($item->sensitivity === Sensitivity::Standard || $this->restricted);
+    }
+
     /** Whether the Principal may read the Item's bytes, once stored. */
     public function canReadBytes(EvidenceItem $item): bool
     {
