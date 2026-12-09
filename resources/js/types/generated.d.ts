@@ -118,6 +118,7 @@ recorded_at: string,
 recorded_by: string,
 reason: string | null,
 created_at: string,
+merged_into: string | null,
 };
 export type EntityIdentifierData = {
 namespace: App.Entities.IdentifierNamespace,
@@ -265,6 +266,10 @@ export type RoleGrantPage = {
 data: App.Data.RoleGrantData[],
 next_cursor: string | null,
 };
+export type SplitEntityResponse = {
+source: App.Data.EntityData,
+created: App.Data.EntityData,
+};
 export type StaleAllowlistEntry = {
 message: string,
 current: App.Data.AllowlistEntryData,
@@ -297,6 +302,7 @@ namespace Entities {
 export type EntityKind = 'server' | 'application' | 'account' | 'ip' | 'domain' | 'process' | 'file' | 'dataset' | 'actor';
 export type IdentifierNamespace = 'hostname' | 'fqdn' | 'ip' | 'mac' | 'aws_instance_id' | 'username' | 'email';
 export type ImportStatus = 'created' | 'existing' | 'clash' | 'invalid';
+export type MergeRefusal = 'entity.merge_itself' | 'entity.already_merged' | 'entity.merge_target_merged' | 'entity.merged';
 }
 namespace Evidence {
 export type EvidenceState = 'registered' | 'uploading' | 'verifying' | 'stored' | 'failed';

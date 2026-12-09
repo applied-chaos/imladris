@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Api;
 
 use App\Data\ErrorData;
+use App\Entities\MergeRefusal;
+use App\Entities\MergeRefused;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +26,8 @@ final class ApiErrors
 
         return match (true) {
             $e instanceof ApiException => self::response($e->status, $e->errorCode, $e->getMessage(), $e->errors),
+            $e instanceof MergeRefused && $e->refusal === MergeRefusal::Itself => self::response(422, 'validation.failed', $e->getMessage(), ['into' => [$e->getMessage()]]),
+            $e instanceof MergeRefused => self::response(409, $e->refusal->value, $e->getMessage()),
             $e instanceof ValidationException => self::response(422, 'validation.failed', $e->getMessage(), self::fields($e)),
             $e instanceof AuthenticationException => self::response(401, 'auth.unauthenticated', 'Not signed in.'),
             $e instanceof AuthorizationException => self::response(403, 'auth.forbidden', $e->getMessage() ?: 'This action is not allowed.'),

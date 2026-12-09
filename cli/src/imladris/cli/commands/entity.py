@@ -76,6 +76,8 @@ def _render_entity(entity: dict[str, Any]) -> str:
         f"Revision {entity['revision_number']} ({entity['revision_id']}), "
         f"recorded {utc(entity['recorded_at'])} by {entity['recorded_by']}",
     ]
+    if entity.get("merged_into"):
+        lines.append(f"Merged into {entity['merged_into']}: references to it mean that Entity")
     if entity["reason"]:
         lines.append(f"Reason: {entity['reason']}")
     if entity["description"]:
@@ -255,6 +257,62 @@ def revise(
         "reason": reason,
     }
     emit(st, st.api.patch(f"/entities/{entity}", body), lambda e: f"Revised {_render_entity(e)}")
+
+
+@app.command()
+def merge(
+    ctx: typer.Context,
+    entity: Annotated[str, REF],
+    into: Annotated[str, typer.Option("--into", help="The Entity to keep (ENT-1 or id)")],
+    reason: Annotated[str, typer.Option("--reason", help="Why they are one Entity")],
+) -> None:
+    """Merge ENTITY into another: references to it then mean that Entity. Undo with a split."""
+    st = state(ctx)
+    current = st.api.get(f"/entities/{entity}")
+    body = {"into": into, "based_on": current["revision_id"], "reason": reason}
+    emit(
+        st,
+        st.api.post(f"/entities/{entity}/merge", body),
+        lambda e: f"Merged {e['reference']} into {e['merged_into']}",
+    )
+
+
+@app.command()
+def split(
+    ctx: typer.Context,
+    entity: Annotated[str, REF],
+    name: Annotated[str, typer.Option("--name", help="Name of the new Entity")],
+    move: Annotated[
+        list[str],
+        typer.Option("--move", help="NAMESPACE=VALUE[,from=TIME][,to=TIME] held now; repeat"),
+    ],
+    reason: Annotated[str, typer.Option("--reason", help="Why they are different Entities")],
+    kind: Annotated[
+        str | None, typer.Option("--kind", help="Kind of the new Entity; default the same")
+    ] = None,
+    description: Annotated[str | None, typer.Option("--description")] = None,
+) -> None:
+    """Split ENTITY: move identifiers it holds to a new Entity, keeping both histories."""
+    st = state(ctx)
+    current = st.api.get(f"/entities/{entity}")
+    moved = []
+    for spec in move:
+        identifier = parse_identifier(spec)
+        identifier.pop("source")
+        moved.append(identifier)
+    body = {
+        "kind": kind or current["kind"],
+        "name": name,
+        "description": description,
+        "identifiers": moved,
+        "based_on": current["revision_id"],
+        "reason": reason,
+    }
+    emit(
+        st,
+        st.api.post(f"/entities/{entity}/split", body),
+        lambda r: f"Split {r['source']['reference']}; created {_render_entity(r['created'])}",
+    )
 
 
 def _read_inventory(path: Path) -> list[dict[str, Any]]:

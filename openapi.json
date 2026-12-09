@@ -1160,6 +1160,142 @@
                 }
             }
         },
+        "/v1/entities/{entity}/merge": {
+            "post": {
+                "operationId": "entities.merge",
+                "summary": "Merge this Entity (B) into `into` (A): references to B mean A from now on, and Entities already merged into B are pointed at A,\nso redirects stay one hop. Needs a reason and the Revision of B you read (`based_on`). Nothing merges automatically; undo a wrong\nmerge with a split, never by deleting history. Merging again into the same Entity is a no-op (200).\n409 `entity.already_merged` (B points elsewhere), `entity.merge_target_merged` (A was itself merged: merge into its target), `version.stale`",
+                "tags": [
+                    "Entity"
+                ],
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "description": "The entity ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MergeEntityRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "B at its merging Revision, `merged_into` naming A",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EntityData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs entity.manage on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Already merged elsewhere, target merged, or stale based_on (StaleEntity)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{entity}/split": {
+            "post": {
+                "operationId": "entities.split",
+                "summary": "Split this Entity: create a new Entity holding the named identifiers (exact namespace, value and window; each must be held here) and\nrecord a Revision here without them, both with the reason. Leaves at least one identifier. 409 `entity.merged` for a merged Entity",
+                "tags": [
+                    "Entity"
+                ],
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "description": "The entity ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SplitEntityRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Entity as revised, and the new Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SplitEntityResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "description": "Needs entity.manage on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Merged Entity (ErrorData) or stale based_on (StaleEntity)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/incidents/{incident}/evidence": {
             "get": {
                 "operationId": "evidence.index",
@@ -2708,6 +2844,12 @@
                     },
                     "created_at": {
                         "type": "string"
+                    },
+                    "merged_into": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -2722,7 +2864,8 @@
                     "recorded_at",
                     "recorded_by",
                     "reason",
-                    "created_at"
+                    "created_at",
+                    "merged_into"
                 ],
                 "title": "EntityData"
             },
@@ -3280,6 +3423,30 @@
                 ],
                 "title": "IssuedAgentToken"
             },
+            "MergeEntityRequest": {
+                "type": "object",
+                "description": "Merge the route's Entity into another: which one (`into`, a reference or id), the Revision read as `based_on`, and why.",
+                "properties": {
+                    "into": {
+                        "type": "string",
+                        "maxLength": 64
+                    },
+                    "based_on": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "into",
+                    "based_on",
+                    "reason"
+                ],
+                "title": "MergeEntityRequest"
+            },
             "OpenRunRequest": {
                 "type": "object",
                 "properties": {
@@ -3710,6 +3877,93 @@
                     "restricted"
                 ],
                 "title": "Sensitivity"
+            },
+            "SplitEntityRequest": {
+                "type": "object",
+                "description": "Split the route's Entity: the new Entity's kind and name, the identifiers to move (named by namespace, value and window), `based_on` and why.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/EntityKind"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "identifiers": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "namespace": {
+                                    "$ref": "#/components/schemas/IdentifierNamespace"
+                                },
+                                "value": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                },
+                                "valid_from": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time"
+                                },
+                                "valid_to": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time"
+                                }
+                            },
+                            "required": [
+                                "namespace",
+                                "value"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                    },
+                    "based_on": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "kind",
+                    "name",
+                    "identifiers",
+                    "based_on",
+                    "reason"
+                ],
+                "title": "SplitEntityRequest"
+            },
+            "SplitEntityResponse": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "$ref": "#/components/schemas/EntityData"
+                    },
+                    "created": {
+                        "$ref": "#/components/schemas/EntityData"
+                    }
+                },
+                "required": [
+                    "source",
+                    "created"
+                ],
+                "title": "SplitEntityResponse"
             },
             "StaleAllowlistEntry": {
                 "type": "object",

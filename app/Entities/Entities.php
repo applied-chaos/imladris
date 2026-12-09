@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Entity registration, revision and resolution (ADR 0047). Stateless. Every read that follows Entities from another record
@@ -34,9 +35,14 @@ final class Entities
      * Throws `StaleRevision` when `$basedOn` is no longer current.
      *
      * @throws IdentifierClash
+     * @throws MergeRefused when the Entity has been merged into another
      */
     public function revise(Entity $entity, EntityPayload $payload, string $basedOn, RevisionContext $context): Entity
     {
+        if ($entity->merged_into !== null) {
+            throw new MergeRefused(MergeRefusal::Merged);
+        }
+
         return $this->guarded($payload, $entity->id, fn (): Entity => $this->revisions->append($entity, $payload, $basedOn, $context));
     }
 
@@ -99,10 +105,110 @@ final class Entities
         return $this->canonical(Entity::query()->findOrFail($id));
     }
 
-    /** The Entity a reference to `$entity` means today. A no-op until merges exist; #133 follows `merged_into` here, one hop. */
+    /** The Entity a reference to `$entity` means today: the one it was merged into, if any. One hop, because merging collapses chains. */
     public function canonical(Entity $entity): Entity
     {
-        return $entity;
+        return $entity->merged_into === null ? $entity : Entity::query()->findOrFail($entity->merged_into);
+    }
+
+    /**
+     * Merge `$source` (B) into `$into` (A): a Revision on B marks it merged, and any Entity already merged into B is pointed at A,
+     * so a redirect is never more than one hop (ADR 0047). Merging B into the Entity it already points at changes nothing.
+     * Throws `StaleRevision` when `$basedOn` is not B's current Revision.
+     *
+     * @throws MergeRefused
+     */
+    public function merge(Entity $source, Entity $into, string $basedOn, RevisionContext $context): Entity
+    {
+        if ($source->is($into)) {
+            throw new MergeRefused(MergeRefusal::Itself);
+        }
+
+        return DB::transaction(function () use ($source, $into, $basedOn, $context): Entity {
+            // Both heads are locked in id order, so two opposite merges queue instead of deadlocking.
+            $locked = Entity::query()->whereIn('id', [$source->id, $into->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $source = $locked->get($source->id) ?? throw new MergeRefused(MergeRefusal::Merged);
+            $into = $locked->get($into->id) ?? throw new MergeRefused(MergeRefusal::Merged);
+
+            if ($source->merged_into === $into->id) {
+                return $source;
+            }
+            if ($source->merged_into !== null) {
+                throw new MergeRefused(MergeRefusal::AlreadyMerged);
+            }
+            if ($into->merged_into !== null) {
+                throw new MergeRefused(MergeRefusal::TargetMerged);
+            }
+
+            $merged = $this->revisions->append($source, $this->payloadOf($source)->withMergedInto($into->id), $basedOn, $context);
+
+            $earlier = Entity::query()->where('merged_into', $source->id)->orderBy('id')->lockForUpdate()->get();
+            $repoint = new RevisionContext($context->author, $context->agentRunId, "Now redirected to {$into->reference}, because {$source->reference} was merged into it: {$context->reason}");
+            foreach ($earlier as $entity) {
+                $this->revisions->append($entity, $this->payloadOf($entity)->withMergedInto($into->id), (string) $entity->current_revision_id, $repoint);
+            }
+
+            return $merged;
+        });
+    }
+
+    /**
+     * Split `$source`: create a new Entity (`$kind`, `$name`, `$description`) holding the `$moved` identifiers, and record a
+     * Revision on `$source` without them. Each moved identifier must match one `$source` holds (same name and window); the
+     * identifier's source text is kept. `$source` must keep at least one identifier. Both writes commit together.
+     *
+     * @param  list<EntityIdentifier>  $moved
+     * @return array{source: Entity, created: Entity}
+     *
+     * @throws MergeRefused
+     * @throws StaleRevision
+     * @throws ValidationException
+     */
+    public function split(Entity $source, EntityKind $kind, string $name, ?string $description, array $moved, string $basedOn, RevisionContext $context): array
+    {
+        return DB::transaction(function () use ($source, $kind, $name, $description, $moved, $basedOn, $context): array {
+            $locked = Entity::query()->whereKey($source->id)->lockForUpdate()->firstOrFail();
+            if ($locked->merged_into !== null) {
+                throw new MergeRefused(MergeRefusal::Merged);
+            }
+            if ($locked->current_revision_id !== $basedOn) {
+                throw new StaleRevision($locked);
+            }
+
+            $current = $this->payloadOf($locked);
+            $remaining = $current->identifiers;
+            $taken = [];
+            $errors = [];
+            foreach ($moved as $i => $wanted) {
+                $index = array_find_key($remaining, static fn (EntityIdentifier $held): bool => $held->sameAs($wanted));
+                if ($index === null) {
+                    $errors["identifiers.{$i}.value"] = ['This Entity does not hold that identifier over that period.'];
+
+                    continue;
+                }
+                $taken[] = $remaining[$index];
+                unset($remaining[$index]);
+            }
+            if ($remaining === []) {
+                $errors['identifiers'] = ['An Entity must keep at least one identifier; to move them all, merge instead.'];
+            }
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+
+            $revised = $this->revise($locked, $current->withIdentifiers(array_values($remaining)), $basedOn, $context);
+            $created = $this->register(new EntityPayload($kind, $name, $description, $taken), $context);
+
+            return ['source' => $revised, 'created' => $created];
+        });
+    }
+
+    private function payloadOf(Entity $entity): EntityPayload
+    {
+        $current = $entity->current_revision_id === null ? null : EntityRevision::query()->find($entity->current_revision_id);
+        assert($current instanceof EntityRevision);
+
+        return $current->typed();
     }
 
     /**

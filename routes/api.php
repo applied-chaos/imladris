@@ -30,6 +30,8 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/entities/{entity}', [EntityController::class, 'show'])->name('api.entities.show');
     Route::get('/entities/{entity}/revisions', [EntityController::class, 'revisions'])->name('api.entities.revisions');
     Route::patch('/entities/{entity}', [EntityController::class, 'update'])->name('api.entities.update');
+    Route::post('/entities/{entity}/merge', [EntityController::class, 'merge'])->name('api.entities.merge');
+    Route::post('/entities/{entity}/split', [EntityController::class, 'split'])->name('api.entities.split');
 });
 
 // Agent Runs are written by Agents only, so the key is always required; opening and closing a Run need no open Run.

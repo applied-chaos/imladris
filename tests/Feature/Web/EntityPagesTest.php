@@ -49,3 +49,12 @@ it('keeps both pages to people holding entity.read on some Incident', function (
     Web::as(Estate::person(Role::ReadOnlyStakeholder))->get("/entities/{$entity->id}")->assertForbidden();
     Web::as(Principal::factory()->admin()->create())->get('/entities')->assertForbidden();
 });
+
+it('shows which Entity a merged one now points at', function (): void {
+    $person = Estate::person();
+    $a = Estate::register('A', Estate::identifier(IdentifierNamespace::Hostname, 'a'), $person);
+    $b = Estate::register('B', Estate::identifier(IdentifierNamespace::Hostname, 'b'), $person);
+    app(Entities::class)->merge($b, $a, (string) $b->current_revision_id, new RevisionContext($person, null, 'Same machine'));
+
+    Web::as($person)->get("/entities/{$b->reference}")->assertInertia(fn (AssertableInertia $page) => $page->component('Entities/Show')->where('entity.merged_into', $a->reference));
+});

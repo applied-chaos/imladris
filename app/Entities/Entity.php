@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  * A server, application, account or other thing the investigation talks about (ADR 0047). Content lives in `EntityRevision`s;
  * `entity_identifiers` is the flattened copy of the current Revision's identifiers that `Entities` queries and constrains.
  *
+ * @property string|null $merged_into the Entity this one was merged into (one hop, derived from the current Revision)
+ *
  * @extends RevisedRecord<EntityRevision>
  */
 final class Entity extends RevisedRecord
@@ -34,6 +36,7 @@ final class Entity extends RevisedRecord
     {
         $payload = $revision->typed();
 
+        $this->forceFill(['merged_into' => $payload->mergedInto])->save();
         DB::table('entity_identifiers')->where('entity_id', $this->id)->delete();
         DB::table('entity_identifiers')->insert(array_map(fn (EntityIdentifier $identifier): array => [
             'entity_id' => $this->id,

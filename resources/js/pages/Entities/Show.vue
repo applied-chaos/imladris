@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -42,6 +43,9 @@ const history = computed(() =>
         </template>
     </PageHeader>
     <div class="stack">
+        <p v-if="entity.merged_into">
+            Merged into <Link :href="`/entities/${entity.merged_into}`">{{ entity.merged_into }}</Link>: references to {{ entity.reference }} mean that Entity.
+        </p>
         <p v-if="entity.description">{{ entity.description }}</p>
 
         <Panel title="Identifiers" :count="identifiers.length">

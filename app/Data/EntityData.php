@@ -13,7 +13,8 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
  * An Entity as of one Revision: the current one, or the one in force at an `as_of` time. `revision_id` is what a change
- * names as `based_on` and what a link to this Entity should store.
+ * names as `based_on` and what a link to this Entity should store. `merged_into` is the reference of the Entity this one
+ * was merged into at that Revision; references to it mean that Entity (ADR 0047).
  */
 #[TypeScript]
 final class EntityData extends Data
@@ -33,6 +34,7 @@ final class EntityData extends Data
         public string $recorded_by,
         public ?string $reason,
         public string $created_at,
+        public ?string $merged_into,
     ) {}
 
     /** The Revision must have its `author` loaded. */
@@ -53,6 +55,7 @@ final class EntityData extends Data
             $revision->author->username,
             $revision->reason,
             $entity->created_at->toIso8601String(),
+            $payload->mergedInto === null ? null : Entity::query()->findOrFail($payload->mergedInto)->reference,
         );
     }
 

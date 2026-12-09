@@ -11,6 +11,7 @@ use App\Data\EntityMatchData;
 use App\Data\EntityPage;
 use App\Data\EntityRevisionData;
 use App\Data\EntityRevisionPage;
+use App\Data\SplitEntityResponse;
 use App\Entities\Entities;
 use App\Entities\Entity;
 use App\Entities\EntityInput;
@@ -21,9 +22,11 @@ use App\Http\Access\RequiresCapabilityAnywhere;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
 use App\Http\Requests\BulkEntitiesRequest;
+use App\Http\Requests\MergeEntityRequest;
 use App\Http\Requests\RegisterEntityRequest;
 use App\Http\Requests\ResolveEntityRequest;
 use App\Http\Requests\ReviseEntityRequest;
+use App\Http\Requests\SplitEntityRequest;
 use App\Incidents\Capability;
 use App\Revisions\RevisionContext;
 use Carbon\CarbonImmutable;
@@ -178,5 +181,40 @@ final class EntityController extends Controller
         $revised = $this->entities->revise($entity, $request->payload(), $request->basedOn(), RevisionContext::forRequest($request, $request->reason()));
 
         return EntityData::fromEntity($revised->load('current.author'));
+    }
+
+    /**
+     * Merge this Entity (B) into `into` (A): references to B mean A from now on, and Entities already merged into B are pointed at A,
+     * so redirects stay one hop. Needs a reason and the Revision of B you read (`based_on`). Nothing merges automatically; undo a wrong
+     * merge with a split, never by deleting history. Merging again into the same Entity is a no-op (200).
+     * 409 `entity.already_merged` (B points elsewhere), `entity.merge_target_merged` (A was itself merged: merge into its target), `version.stale`.
+     */
+    #[Response(200, 'B at its merging Revision, `merged_into` naming A', type: 'EntityData')]
+    #[Response(403, 'Needs entity.manage on some Incident')]
+    #[Response(409, 'Already merged elsewhere, target merged, or stale based_on (StaleEntity)', type: 'StaleEntity')]
+    #[RequiresCapabilityAnywhere(Capability::EntityManage)]
+    public function merge(MergeEntityRequest $request, Entity $entity): JsonResponse
+    {
+        $merged = $this->entities->merge($entity, $request->into(), $request->basedOn(), RevisionContext::forRequest($request, $request->reason()));
+
+        return response()->json(EntityData::fromEntity($merged->load('current.author')));
+    }
+
+    /**
+     * Split this Entity: create a new Entity holding the named identifiers (exact namespace, value and window; each must be held here) and
+     * record a Revision here without them, both with the reason. Leaves at least one identifier. 409 `entity.merged` for a merged Entity.
+     */
+    #[Response(201, 'The Entity as revised, and the new Entity', type: 'SplitEntityResponse')]
+    #[Response(403, 'Needs entity.manage on some Incident')]
+    #[Response(409, 'Merged Entity (ErrorData) or stale based_on (StaleEntity)', type: 'StaleEntity')]
+    #[RequiresCapabilityAnywhere(Capability::EntityManage)]
+    public function split(SplitEntityRequest $request, Entity $entity): JsonResponse
+    {
+        $result = $this->entities->split($entity, $request->kind(), $request->name(), $request->description(), $request->moved(), $request->basedOn(), RevisionContext::forRequest($request, $request->reason()));
+
+        return response()->json(new SplitEntityResponse(
+            EntityData::fromEntity($result['source']->load('current.author')),
+            EntityData::fromEntity($result['created']->load('current.author')),
+        ), 201);
     }
 }

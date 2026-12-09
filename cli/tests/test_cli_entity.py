@@ -30,6 +30,7 @@ ENTITY: dict[str, Any] = {
     "recorded_by": "priya",
     "reason": "CMDB import",
     "created_at": "2026-12-10T09:00:00+00:00",
+    "merged_into": None,
 }
 
 
@@ -285,3 +286,36 @@ def test_batch_key_depends_only_on_the_batch() -> None:
     one = [{"name": "A", "identifiers": []}]
     assert batch_key(one) == batch_key([{"identifiers": [], "name": "A"}])
     assert batch_key(one) != batch_key([{"name": "B", "identifiers": []}])
+
+
+def test_merge_sends_the_target_and_the_revision_it_read() -> None:
+    server = EntityServer(
+        (200, ENTITY), (200, {**ENTITY, "reference": "ENT-91", "merged_into": "ENT-88"})
+    )
+    out = server.ok("merge", "ENT-91", "--into", "ENT-88", "--reason", "Same machine")
+    assert server.requests[1].method == "POST"
+    assert server.requests[1].url.path.endswith("/entities/ENT-91/merge")
+    assert server.sent(1) == {"into": "ENT-88", "based_on": "7e57", "reason": "Same machine"}
+    assert "Merged ENT-91 into ENT-88" in out
+
+
+def test_split_moves_named_identifiers_without_a_source_and_defaults_the_kind() -> None:
+    created = {**ENTITY, "reference": "ENT-2", "name": "DB-02"}
+    server = EntityServer((200, ENTITY), (201, {"source": ENTITY, "created": created}))
+    out = server.ok(
+        "split",
+        "ENT-1",
+        "--name",
+        "DB-02",
+        "--move",
+        "ip=10.0.0.5,to=2026-09-30",
+        "--reason",
+        "Moved",
+    )
+    sent = server.sent(1)
+    assert sent["kind"] == "server"
+    assert sent["based_on"] == "7e57"
+    assert sent["identifiers"] == [
+        {"namespace": "ip", "value": "10.0.0.5", "valid_from": None, "valid_to": "2026-09-30"}
+    ]
+    assert "created ENT-2" in out
