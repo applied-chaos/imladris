@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Incidents\Role;
 use App\Models\Principal;
 use Tests\Support\Api;
+use Tests\Support\FakeObjectStore;
 use Tests\Support\Incidents;
 
 it('answers a non-Admin 403 before validating Admin-only bodies, and still 422s an Admin', function (): void {
@@ -16,11 +17,12 @@ it('answers a non-Admin 403 before validating Admin-only bodies, and still 422s 
 });
 
 it('answers 403 before validating incident-bound bodies and 422s a holder of the capability', function (): void {
+    FakeObjectStore::install();
     $incident = Incidents::create();
     $investigator = Api::as(Incidents::holding(Role::Investigator, $incident));
     $reader = Api::as(Incidents::holding(Role::ReadOnlyStakeholder, $incident));
 
-    foreach (['sub-incidents', 'grants'] as $path) {
+    foreach (['sub-incidents', 'grants', 'evidence', 'evidence/by-uri'] as $path) {
         $reader->post("/api/v1/incidents/{$incident->reference}/{$path}", [])->assertForbidden();
         $investigator->post("/api/v1/incidents/{$incident->reference}/{$path}", [])->assertUnprocessable();
     }

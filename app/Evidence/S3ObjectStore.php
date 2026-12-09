@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Evidence;
+
+use App\Support\Scalar;
+use Aws\Exception\AwsException;
+use Aws\S3\ObjectCopier;
+use Aws\S3\S3Client;
+use DateTimeInterface;
+use Psr\Http\Message\StreamInterface;
+
+final readonly class S3ObjectStore implements ObjectStore
+{
+    /** @param S3Client $signer built with the address clients reach, which may differ from `$client`'s */
+    public function __construct(private S3Client $client, private S3Client $signer, private string $bucket) {}
+
+    /** The `s3` filesystem disk's settings; presigned URLs use `evidence.public_endpoint` when clients reach S3 by another address. */
+    public static function fromConfig(): self
+    {
+        $disk = config()->array('filesystems.disks.s3');
+        $client = static function (mixed $endpoint) use ($disk): S3Client {
+            $token = $disk['token'] ?? null;
+
+            return new S3Client(array_filter([
+                'version' => 'latest',
+                'region' => $disk['region'] ?? 'us-east-1',
+                'endpoint' => is_string($endpoint) && $endpoint !== '' ? $endpoint : null,
+                'use_path_style_endpoint' => (bool) ($disk['use_path_style_endpoint'] ?? false),
+                'credentials' => ['key' => $disk['key'] ?? '', 'secret' => $disk['secret'] ?? '', 'token' => is_string($token) && $token !== '' ? $token : null],
+            ], static fn (mixed $value): bool => $value !== null));
+        };
+        $internal = $disk['endpoint'] ?? null;
+        $public = config('evidence.public_endpoint');
+
+        return new self($client($internal), $client($public ?: $internal), config()->string('filesystems.disks.s3.bucket'));
+    }
+
+    public function bucket(): string
+    {
+        return $this->bucket;
+    }
+
+    public function initiateMultipart(string $key): string
+    {
+        $uploadId = $this->client->createMultipartUpload(['Bucket' => $this->bucket, 'Key' => $key])['UploadId'];
+        assert(is_string($uploadId));
+
+        return $uploadId;
+    }
+
+    public function presignPart(string $key, string $uploadId, int $number, DateTimeInterface $expires): string
+    {
+        $command = $this->signer->getCommand('UploadPart', ['Bucket' => $this->bucket, 'Key' => $key, 'UploadId' => $uploadId, 'PartNumber' => $number]);
+
+        return (string) $this->signer->createPresignedRequest($command, $expires)->getUri();
+    }
+
+    public function listParts(string $key, string $uploadId): ?array
+    {
+        $parts = [];
+        $marker = 0;
+        do {
+            try {
+                $page = $this->client->listParts(['Bucket' => $this->bucket, 'Key' => $key, 'UploadId' => $uploadId, 'PartNumberMarker' => $marker]);
+            } catch (AwsException $e) {
+                if ($e->getAwsErrorCode() === 'NoSuchUpload') {
+                    return null;
+                }
+                throw $e;
+            }
+            /** @var list<array<string, mixed>> $listed */
+            $listed = $page['Parts'] ?? [];
+            foreach ($listed as $part) {
+                $parts[] = new UploadedPart(Scalar::int($part['PartNumber']), Scalar::int($part['Size']), Scalar::string($part['ETag']));
+            }
+            $marker = Scalar::int($page['NextPartNumberMarker'] ?? 0);
+        } while ($page['IsTruncated'] ?? false);
+
+        return $parts;
+    }
+
+    public function completeMultipart(string $key, string $uploadId, array $parts): void
+    {
+        $this->client->completeMultipartUpload([
+            'Bucket' => $this->bucket,
+            'Key' => $key,
+            'UploadId' => $uploadId,
+            'MultipartUpload' => ['Parts' => array_map(static fn (UploadedPart $part): array => ['PartNumber' => $part->number, 'ETag' => $part->etag], $parts)],
+        ]);
+    }
+
+    public function size(string $key, ?string $bucket = null): ?int
+    {
+        try {
+            return Scalar::int($this->client->headObject(['Bucket' => $bucket ?? $this->bucket, 'Key' => $key])['ContentLength']);
+        } catch (AwsException $e) {
+            if ($e->getStatusCode() === 404) {
+                return null;
+            }
+            throw $e;
+        }
+    }
+
+    public function read(string $key): StreamInterface
+    {
+        $body = $this->client->getObject(['Bucket' => $this->bucket, 'Key' => $key])['Body'];
+        assert($body instanceof StreamInterface);
+
+        return $body;
+    }
+
+    public function copyFrom(string $bucket, string $sourceKey, string $key): void
+    {
+        new ObjectCopier($this->client, ['Bucket' => $bucket, 'Key' => $sourceKey], ['Bucket' => $this->bucket, 'Key' => $key])->copy();
+    }
+
+    public function delete(string $key): void
+    {
+        $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $key]);
+    }
+}

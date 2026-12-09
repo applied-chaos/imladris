@@ -46,6 +46,37 @@ message: string,
 code: string,
 errors: Record<string, string[]> | null,
 };
+export type EvidenceItemData = {
+id: string,
+reference: string,
+incident_id: string,
+incident_reference: string,
+source: string,
+original_path: string,
+collector: string,
+acquired_at: string,
+claimed_sha256: string,
+claimed_size: number,
+source_uri: string | null,
+state: App.Evidence.EvidenceState,
+failure: string | null,
+found_sha256: string | null,
+found_size: number | null,
+stored_sha256: string | null,
+stored_size: number | null,
+verified_at: string | null,
+registered_by: string,
+registered_at: string,
+shared_with: string[],
+};
+export type EvidencePage = {
+data: App.Data.EvidenceItemData[],
+next_cursor: string | null,
+};
+export type EvidenceUploadData = {
+item: App.Data.EvidenceItemData,
+upload: App.Data.UploadPlanData,
+};
 export type HealthChecks = {
 database: App.Health.CheckStatus,
 valkey: App.Health.CheckStatus,
@@ -117,6 +148,21 @@ message: string,
 current: App.Data.RoleGrantData,
 code: string,
 };
+export type UploadPartData = {
+number: number,
+size: number,
+url: string,
+};
+export type UploadPlanData = {
+part_size: number,
+part_count: number,
+expires_at: string,
+uploaded_count: number,
+parts: App.Data.UploadPartData[],
+};
+}
+namespace Evidence {
+export type EvidenceState = 'registered' | 'uploading' | 'verifying' | 'stored' | 'failed';
 }
 namespace Health {
 export type CheckStatus = 'ok' | 'failing';

@@ -377,6 +377,357 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/evidence": {
+            "get": {
+                "operationId": "evidence.index",
+                "summary": "The Incident's Evidence Items, ordered by reference",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Evidence Items",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidencePage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs evidence.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "evidence.store",
+                "summary": "Register an Evidence Item for bytes you will upload: its provenance and the SHA-256 and size you claim. The reply\nholds presigned multipart URLs to staging; PUT each part there, then call `complete`. The server proves the claim",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegisterEvidenceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Evidence Item and its upload plan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenceUploadData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs evidence.register on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/evidence/by-uri": {
+            "post": {
+                "operationId": "evidence.store-by-uri",
+                "summary": "Register an object already in S3 (`s3://bucket/key`, a bucket the deployment allows). It is copied, verified against\nyour claim and stored like an upload; poll the Item until `stored` or `failed`",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegisterEvidenceUriRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Evidence Item, verifying",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenceItemData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The URI is malformed, not in an allowed bucket, or names no object",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs evidence.register on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/evidence/{evidence}": {
+            "get": {
+                "operationId": "evidence.show",
+                "summary": "One Evidence Item by UUID or reference (`EVD-1`): provenance, claim, integrity and the Items sharing its bytes",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Evidence Item",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenceItemData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs evidence.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Evidence Item on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/evidence/{evidence}/upload": {
+            "get": {
+                "operationId": "evidence.upload",
+                "summary": "The parts still to upload, with fresh presigned URLs: how an interrupted upload resumes",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The remaining parts",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UploadPlanData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs evidence.register on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The Item is not waiting for parts",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/evidence/{evidence}/complete": {
+            "post": {
+                "operationId": "evidence.complete",
+                "summary": "Close the upload once every part is stored, and queue verification. Repeating it is safe",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Evidence Item, verifying",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenceItemData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs evidence.register on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parts are missing or the wrong size",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/healthz": {
             "get": {
                 "operationId": "health",
@@ -1050,6 +1401,172 @@
                 ],
                 "title": "CreateIncidentRequest"
             },
+            "EvidenceItemData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "incident_id": {
+                        "type": "string"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "original_path": {
+                        "type": "string"
+                    },
+                    "collector": {
+                        "type": "string"
+                    },
+                    "acquired_at": {
+                        "type": "string"
+                    },
+                    "claimed_sha256": {
+                        "type": "string"
+                    },
+                    "claimed_size": {
+                        "type": "integer"
+                    },
+                    "source_uri": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/EvidenceState"
+                    },
+                    "failure": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "found_sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "found_size": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "stored_sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stored_size": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "verified_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "registered_by": {
+                        "type": "string"
+                    },
+                    "registered_at": {
+                        "type": "string"
+                    },
+                    "shared_with": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "incident_id",
+                    "incident_reference",
+                    "source",
+                    "original_path",
+                    "collector",
+                    "acquired_at",
+                    "claimed_sha256",
+                    "claimed_size",
+                    "source_uri",
+                    "state",
+                    "failure",
+                    "found_sha256",
+                    "found_size",
+                    "stored_sha256",
+                    "stored_size",
+                    "verified_at",
+                    "registered_by",
+                    "registered_at",
+                    "shared_with"
+                ],
+                "title": "EvidenceItemData"
+            },
+            "EvidencePage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EvidenceItemData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "EvidencePage"
+            },
+            "EvidenceState": {
+                "type": "string",
+                "description": "Where an Evidence Item is between registration and verified bytes; `stored` and `failed` are final.\n",
+                "enum": [
+                    "registered",
+                    "uploading",
+                    "verifying",
+                    "stored",
+                    "failed"
+                ],
+                "title": "EvidenceState"
+            },
+            "EvidenceUploadData": {
+                "type": "object",
+                "properties": {
+                    "item": {
+                        "$ref": "#/components/schemas/EvidenceItemData"
+                    },
+                    "upload": {
+                        "$ref": "#/components/schemas/UploadPlanData"
+                    }
+                },
+                "required": [
+                    "item",
+                    "upload"
+                ],
+                "title": "EvidenceUploadData"
+            },
             "GrantRoleRequest": {
                 "type": "object",
                 "properties": {
@@ -1217,6 +1734,87 @@
                     "avatar_url"
                 ],
                 "title": "PrincipalData"
+            },
+            "RegisterEvidenceRequest": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "original_path": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "collector": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "acquired_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "sha256": {
+                        "type": "string",
+                        "pattern": "^[A-Fa-f0-9]{64}$"
+                    },
+                    "size": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "source",
+                    "original_path",
+                    "collector",
+                    "acquired_at",
+                    "sha256",
+                    "size"
+                ],
+                "title": "RegisterEvidenceRequest"
+            },
+            "RegisterEvidenceUriRequest": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "original_path": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "collector": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "acquired_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "sha256": {
+                        "type": "string",
+                        "pattern": "^[A-Fa-f0-9]{64}$"
+                    },
+                    "size": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "uri": {
+                        "type": "string",
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "source",
+                    "original_path",
+                    "collector",
+                    "acquired_at",
+                    "sha256",
+                    "size",
+                    "uri"
+                ],
+                "title": "RegisterEvidenceUriRequest"
             },
             "Role": {
                 "type": "string",
@@ -1393,6 +1991,57 @@
                     "image"
                 ],
                 "title": "UploadAvatarRequest"
+            },
+            "UploadPartData": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer"
+                    },
+                    "size": {
+                        "type": "integer"
+                    },
+                    "url": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "number",
+                    "size",
+                    "url"
+                ],
+                "title": "UploadPartData"
+            },
+            "UploadPlanData": {
+                "type": "object",
+                "properties": {
+                    "part_size": {
+                        "type": "integer"
+                    },
+                    "part_count": {
+                        "type": "integer"
+                    },
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "uploaded_count": {
+                        "type": "integer"
+                    },
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/UploadPartData"
+                        }
+                    }
+                },
+                "required": [
+                    "part_size",
+                    "part_count",
+                    "expires_at",
+                    "uploaded_count",
+                    "parts"
+                ],
+                "title": "UploadPlanData"
             }
         },
         "responses": {

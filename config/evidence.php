@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    // Browsers and the CLI upload to this address; it differs from AWS_ENDPOINT when the app reaches S3 over an internal name.
+    'public_endpoint' => env('EVIDENCE_S3_PUBLIC_ENDPOINT') ?: env('AWS_ENDPOINT'),
+
+    // Buckets whose objects may be registered by URI; none by default, so the app's own credentials read nothing else.
+    'import_buckets' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('EVIDENCE_IMPORT_BUCKETS', ''))))),
+
+    // S3 needs parts of at least 5 MiB (the last may be smaller) and at most 10,000 of them; Intake grows this for huge files.
+    'part_size' => (int) env('EVIDENCE_PART_SIZE', 64 * 1024 * 1024),
+    'upload_url_minutes' => 60,
+];

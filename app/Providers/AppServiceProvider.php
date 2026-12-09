@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Evidence\ObjectStore;
+use App\Evidence\S3ObjectStore;
 use App\OpenApi\DataToSchema;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
@@ -14,6 +16,11 @@ use Laravel\Passport\Passport;
 
 final class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->singleton(ObjectStore::class, static fn (): ObjectStore => S3ObjectStore::fromConfig());
+    }
+
     public function boot(): void
     {
         Passport::viewPrefix('passport');

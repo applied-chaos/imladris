@@ -75,6 +75,16 @@ return [
             'after_commit' => false,
         ],
 
+        // Hashing a large Evidence Item runs for hours; retry_after must outlast VerifyEvidence::$timeout.
+        'evidence' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'evidence',
+            'retry_after' => 14_460,
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],
