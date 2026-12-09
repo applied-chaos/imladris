@@ -164,7 +164,7 @@ function markTitle(item: App.Data.TimelineItemData): string {
                             :title="markTitle(mark.item)"
                             :aria-label="markTitle(mark.item)"
                             :style="{ left: `${mark.left}%`, top: `${mark.row * 26 + 6}px`, ...(mark.width > 0 ? { width: `${mark.width}%` } : {}) }"
-                        >{{ mark.item.reference }}</a>
+                        ><span v-if="mark.width === 0" class="glyph" />{{ mark.width > 0 ? mark.item.reference : '' }}<span v-if="mark.width === 0" class="sr">{{ mark.item.reference }}</span></a>
                     </div>
                 </div>
                 <div class="axis" aria-hidden="true">
@@ -203,19 +203,23 @@ function markTitle(item: App.Data.TimelineItemData): string {
 .lane-label { display: flex; flex-direction: column; font-size: var(--t-sm); }
 .lane-plot { position: relative; background: var(--panel-2); border-radius: 6px; }
 .note { margin: 0 0 8px; }
-.mark { position: absolute; font-size: 0; white-space: nowrap; display: block; height: 14px; min-width: 14px; transform: translateX(-7px); border: 1px solid var(--text-2); background: var(--text-2); }
+.mark { position: absolute; display: block; height: 14px; width: 14px; transform: translateX(-7px); font-size: 0; white-space: nowrap; }
 .mark:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.mark--observation { border-radius: 50%; }
-.mark--assertion { border-radius: 2px; transform: translateX(-7px) rotate(45deg) scale(.85); }
-.mark--action { border-radius: 2px; }
-.mark--bar { overflow: hidden; font-size: 11px; line-height: 10px; color: var(--text-2); padding: 0 4px; min-width: 0; transform: none; background: var(--panel); border-width: 2px; }
-.mark--bar.mark--assertion { transform: none; border-radius: 3px; border-bottom-width: 4px; }
+.glyph { display: block; width: 14px; height: 14px; background: var(--text-2); border: 1px solid var(--text-2); }
+.mark--observation .glyph { border-radius: 50%; }
+.mark--assertion .glyph { border-radius: 2px; transform: rotate(45deg) scale(.8); }
+.mark--action .glyph { border-radius: 2px; }
+.mark--skew .glyph { outline: 2px dotted var(--text); outline-offset: 2px; }
+.mark--retracted .glyph { opacity: .45; background: transparent; }
+.mark--bar { width: auto; transform: none; overflow: hidden; font-size: 10px; line-height: 10px; color: var(--text-2); padding: 0 4px; background: var(--panel); border: 2px solid var(--text-2); border-radius: 2px; }
+.mark--bar.mark--assertion { border-radius: 3px; border-bottom-width: 4px; }
 .mark--bar.mark--observation { border-radius: 7px; }
-.mark--skew { outline: 2px dotted var(--text); outline-offset: 2px; }
-.mark--retracted { opacity: .45; background: transparent; }
-.mark--open-start::before, .mark--open-end::after { content: ''; position: absolute; top: 5px; width: 14px; border-top: 2px dashed var(--text-2); }
+.mark--bar.mark--skew { outline: 2px dotted var(--text); outline-offset: 2px; }
+.mark--bar.mark--retracted { opacity: .45; }
+.mark--open-start::before, .mark--open-end::after { content: ''; position: absolute; top: 6px; width: 14px; border-top: 2px dashed var(--text-2); }
 .mark--open-start::before { right: 100%; }
 .mark--open-end::after { left: 100%; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .axis { position: relative; height: 22px; margin-left: calc(11rem + 12px); font-size: var(--t-xs); color: var(--text-3); }
 .tick { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .tick:first-child { transform: none; }

@@ -22,9 +22,11 @@ const kindIcons = { observation: 'observations', assertion: 'findings', action: 
         </template>
         <tr v-for="item in items" :id="itemAnchor(item.reference)" :key="item.id" :class="{ 'is-retracted': item.retracted }">
             <td class="nowrap">
-                <Link v-if="itemHref(incident, item)" :href="itemHref(incident, item) ?? ''" class="mono">{{ item.reference }}</Link>
-                <span v-else class="mono">{{ item.reference }}</span>
-                <Badge :tone="kindTones[item.kind]" :icon="kindIcons[item.kind]">{{ kindLabels[item.kind] }}</Badge>
+                <div class="inline">
+                    <Link v-if="itemHref(incident, item)" :href="itemHref(incident, item) ?? ''" class="mono">{{ item.reference }}</Link>
+                    <span v-else class="mono">{{ item.reference }}</span>
+                    <Badge :tone="kindTones[item.kind]" :icon="kindIcons[item.kind]">{{ kindLabels[item.kind] }}</Badge>
+                </div>
             </td>
             <td class="nowrap">{{ trackLabels[item.track] }}</td>
             <td>
@@ -33,7 +35,9 @@ const kindIcons = { observation: 'observations', assertion: 'findings', action: 
                 <span class="muted"> ({{ item.type_label }})</span>
             </td>
             <td>
-                <Link v-for="entity in item.entities" :key="`${entity.id}-${entity.role}`" :href="`/entities/${entity.reference}`" class="cite">{{ entity.name }}</Link>
+                <div class="inline">
+                    <Link v-for="entity in item.entities" :key="`${entity.id}-${entity.role}`" :href="`/entities/${entity.reference}`" class="cite">{{ entity.name }}</Link>
+                </div>
             </td>
             <td class="nowrap mono">
                 {{ timeText(item.time) }}
@@ -49,14 +53,17 @@ const kindIcons = { observation: 'observations', assertion: 'findings', action: 
                 <Badge v-if="item.retracted" tone="bad" icon="undo">Retracted</Badge>
             </td>
             <td>
+                <div class="inline">
                 <a v-for="(evidence, index) in item.evidence" :key="index" :href="evidenceHref(incident, evidence)" class="mono cite" :title="`Cited by ${evidence.observation}`">{{ evidence.evidence_reference }} {{ evidence.reference }}</a>
                 <span v-if="item.evidence.length === 0" class="muted">None</span>
+                </div>
             </td>
         </tr>
     </DataTable>
 </template>
 
 <style scoped>
+.inline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .is-retracted td { color: var(--text-3); }
 tr:target td { background: var(--accent-soft); }
 .is-retracted td:nth-child(3) { text-decoration: line-through; }
