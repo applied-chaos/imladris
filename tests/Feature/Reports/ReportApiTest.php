@@ -52,7 +52,7 @@ it('reports accepted Assertions with confidence, Independent Support and the Obs
         ->and($report->json('markdown'))->toContain('## Conclusions', "### {$reference} (execution)", 'A payload ran on the host.', $observation, $item->reference);
 });
 
-it('lists unreviewed, disputed and stale Assertions as limitations, keeping only accepted ones (marked stale) as conclusions', function (): void {
+it('lists unreviewed, disputed and stale Assertions as limitations, and keeps a revised Assertion nobody re-reviewed out of the conclusions', function (): void {
     Reviewed::at('09:00:00');
     $incident = Incidents::create();
     $api = Api::as(Incidents::holding(Role::Investigator, $incident));
@@ -69,8 +69,7 @@ it('lists unreviewed, disputed and stale Assertions as limitations, keeping only
     $limits = array_map(static fn (string $kind, string $assertion): string => "{$kind}:{$assertion}", Json::column($report, 'kind', 'report.limitations'), Json::column($report, 'assertion', 'report.limitations'));
 
     expect($limits)->toBe(["unreviewed:{$unreviewed}", "disputed:{$disputed}", "stale:{$stale}"])
-        ->and(Json::column($report, 'reference', 'report.conclusions'))->toBe([$stale])
-        ->and($report->json('report.conclusions.0.review_status'))->toBe('stale')
+        ->and(Json::column($report, 'reference', 'report.conclusions'))->toBe([])
         ->and($report->json('report.counts'))->toMatchArray(['accepted' => 1, 'proposed' => 1, 'disputed' => 1, 'stale' => 1])
         ->and($report->json('report.limitations.1.detail'))->toContain('Logs say otherwise.')
         ->and($report->json('markdown'))->toContain('## Limitations', 'Contested claim.');

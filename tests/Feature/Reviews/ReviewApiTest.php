@@ -39,8 +39,10 @@ it('records each decision as its Disposition and ties a supersede to the Asserti
     $api = Api::as(Incidents::holding(Role::Investigator, $incident));
     [$reviewer] = Reviewed::reviewer($incident);
     [$reference, $revision] = Reviewed::propose($incident, $api, []);
+    [$replacement] = Reviewed::propose($incident, $api, []);
+    $body = ['based_on' => $revision, 'decision' => $decision, 'rationale' => 'Checked.', ...($decision === 'supersede' ? ['superseded_by' => $replacement] : [])];
 
-    $made = Reviewed::review($reviewer, $incident, $reference, $revision, $decision)->assertCreated();
+    $made = $reviewer->post(Reviewed::path($incident, $reference), $body)->assertCreated();
 
     expect($made->json('assertion.disposition'))->toBe($disposition);
 })->with([['accept', 'accepted'], ['dispute', 'disputed'], ['refute', 'refuted'], ['supersede', 'superseded']]);
@@ -144,4 +146,33 @@ it('shows a Disposition as of an earlier time', function (): void {
 
     expect($api->get(Asserted::path($incident, "/{$reference}?as_of=2026-12-10T10:00:00Z"))->json('disposition'))->toBe('proposed')
         ->and($api->get(Asserted::path($incident, "/{$reference}?as_of=2026-12-10T12:00:00Z"))->json('disposition'))->toBe('accepted');
+});
+
+it('does not count a revised Assertion as accepted in lists or search until a Reviewer judges its current Revision', function (): void {
+    Reviewed::at('09:00:00');
+    $incident = Incidents::create();
+    $api = Api::as(Incidents::holding(Role::Investigator, $incident));
+    [$reviewer] = Reviewed::reviewer($incident);
+    [$reference, $revision] = Reviewed::propose($incident, $api, [], ['statement' => 'Accepted then reworded.']);
+    Reviewed::review($reviewer, $incident, $reference, $revision)->assertCreated();
+    Reviewed::at('10:00:00');
+    $api->patch(Asserted::path($incident, "/{$reference}"), Tests\Support\Reported::revision($revision, 'Reworded after review.'))->assertOk();
+
+    $listed = static fn (array $query): array => Json::column($api->get(Asserted::path($incident).'?'.http_build_query($query))->assertOk(), 'reference', 'data');
+    $searched = static fn (array $query): array => Tests\Support\Searched::references($api->get(Tests\Support\Searched::path(['kind' => 'assertion', 'incident' => $incident->reference, ...$query]))->assertOk());
+
+    expect($listed(['disposition' => 'accepted']))->toBe([])
+        ->and($listed(['review_status' => 'stale']))->toBe([$reference])
+        ->and($searched(['disposition' => 'accepted']))->toBe([])
+        ->and($searched(['review_status' => 'stale']))->toBe([$reference]);
+});
+
+it('refuses a supersede that names no replacing Assertion', function (): void {
+    $incident = Incidents::create();
+    $api = Api::as(Incidents::holding(Role::Investigator, $incident));
+    [$reviewer] = Reviewed::reviewer($incident);
+    [$reference, $revision] = Reviewed::propose($incident, $api, []);
+
+    $reviewer->post(Reviewed::path($incident, $reference), ['based_on' => $revision, 'decision' => 'supersede', 'rationale' => 'Replaced.'])->assertUnprocessable();
+    expect(Review::query()->count())->toBe(0);
 });

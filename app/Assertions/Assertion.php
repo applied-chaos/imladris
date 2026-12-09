@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * A claim about what happened or what is true of an Entity (`AST-n`, ADR 0041, 0045). Content lives in `AssertionRevision`s;
@@ -42,6 +43,12 @@ final class Assertion extends RevisedRecord
     public static function revisionClass(): string
     {
         return AssertionRevision::class;
+    }
+
+    /** The Incident's Assertion named by id or `AST-n`, with its Incident loaded; 404 otherwise. */
+    public static function inIncident(Incident $incident, string $reference): self
+    {
+        return self::query()->with('incident')->where('incident_id', $incident->id)->whereIdOrReference($reference)->first() ?? throw new NotFoundHttpException;
     }
 
     protected function casts(): array

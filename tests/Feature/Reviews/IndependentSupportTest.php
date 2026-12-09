@@ -55,3 +55,17 @@ it('counts the Evidence Objects behind supporting Assertions too, and ignores co
     $shown = $api->get(Asserted::path($incident, '/'.Json::string($response, 'reference')))->assertOk();
     expect($shown->json('independent_support'))->toBe(['evidence_objects' => 2, 'supporting_observations' => 2, 'single_source' => false]);
 });
+
+it('counts a Derived Item as the original it came from, so derivatives of one source are not independent', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $original = Observed::evidence($incident, by: $investigator);
+    $derived = Observed::evidence($incident, "parsed copy\n", $investigator, ['derived_from' => $original->reference]);
+    $again = Observed::evidence($incident, "another parse\n", $investigator, ['derived_from' => $derived->reference]);
+    $assessment = ['confidence' => 'high', 'rationale' => 'Three views agree.', 'method' => 'analyst'];
+
+    $made = $api->post(Asserted::path($incident), Asserted::body(Asserted::host(), ['links' => [supportFrom($api, $incident, $original, 'a'), supportFrom($api, $incident, $derived, 'b'), supportFrom($api, $incident, $again, 'c')], 'assessment' => $assessment]))->assertCreated();
+
+    expect($made->json('independent_support'))->toBe(['evidence_objects' => 1, 'supporting_observations' => 3, 'single_source' => true]);
+});

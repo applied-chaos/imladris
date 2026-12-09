@@ -143,12 +143,18 @@ final class ReviewStates
     {
         $ids = [];
         foreach ($this->forIncident($incident, $asOf) as $id => $state) {
-            if (($disposition === null || $state->disposition === $disposition) && ($status === null || $state->status === $status)) {
+            if (($disposition === null || $state->holds($disposition)) && ($status === null || $state->status === $status)) {
                 $ids[] = $id;
             }
         }
 
         return $ids;
+    }
+
+    /** @return list<string> ids of the Incident's Assertions a Reviewer should look at (ReviewState::needsReview) */
+    public function needingReview(Incident $incident): array
+    {
+        return array_keys(array_filter($this->forIncident($incident), static fn (ReviewState $state): bool => $state->needsReview()));
     }
 
     /**
@@ -175,7 +181,7 @@ final class ReviewStates
             }
         }
 
-        return new ReviewState($disposition, $status, $latest, $changes, new IndependentSupport(count($distinct), count($supporting), $confidence === Confidence::High && count($distinct) <= 1));
+        return new ReviewState($disposition, $status, $latest, $latest?->assertion_revision_id === $revision->id, $changes, new IndependentSupport(count($distinct), count($supporting), $confidence === Confidence::High && count($distinct) <= 1));
     }
 
     /**
@@ -196,21 +202,30 @@ final class ReviewStates
 
     /**
      * @param  list<string>  $observationIds
-     * @return array<string, list<string>> Evidence Object ids each Observation's citations rest on (an Item not yet finalised has none)
+     * @return array<string, list<string>> the Evidence Object each citation rests on, counting a Derived Item as its root original
      */
     private function objectsBehind(array $observationIds): array
     {
         if ($observationIds === []) {
             return [];
         }
-        $rows = DB::table('observation_evidence as oe')->join('evidence_items as i', 'i.id', '=', 'oe.evidence_item_id')
-            ->whereIn('oe.observation_id', $observationIds)->whereNotNull('i.evidence_object_id')
-            ->select('oe.observation_id', 'i.evidence_object_id')->distinct()->get();
+        $placeholders = implode(',', array_fill(0, count($observationIds), '?'));
+        $rows = DB::select(<<<SQL
+            with recursive roots(observation_id, item_id, object_id, source_id) as (
+                select oe.observation_id, i.id, i.evidence_object_id, i.derived_from_evidence_item_id
+                from observation_evidence oe join evidence_items i on i.id = oe.evidence_item_id
+                where oe.observation_id in ({$placeholders})
+              union all
+                select r.observation_id, s.id, s.evidence_object_id, s.derived_from_evidence_item_id
+                from roots r join evidence_items s on s.id = r.source_id
+            )
+            select distinct observation_id, object_id from roots where source_id is null and object_id is not null
+            SQL, $observationIds);
 
         $by = [];
         foreach ($rows as $row) {
-            assert(is_string($row->observation_id) && is_string($row->evidence_object_id));
-            $by[$row->observation_id][] = $row->evidence_object_id;
+            assert(is_object($row) && is_string($row->observation_id) && is_string($row->object_id));
+            $by[$row->observation_id][] = $row->object_id;
         }
 
         return $by;

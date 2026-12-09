@@ -31,6 +31,9 @@ final class Reviews
      */
     public function record(Assertion $assertion, string $basedOn, ReviewDecision $decision, string $rationale, ?Assertion $supersededBy, RevisionContext $context): Review
     {
+        if (($decision === ReviewDecision::Supersede) !== ($supersededBy !== null)) {
+            throw new \LogicException('A supersede names its replacement, and only a supersede does.');
+        }
         if ($context->author->isAgent()) {
             throw new AssertionRefused(AssertionRefusal::AgentCannotReview);
         }

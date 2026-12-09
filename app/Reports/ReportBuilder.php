@@ -50,7 +50,7 @@ final readonly class ReportBuilder
         $heads = Assertion::query()->with('incident')->where('incident_id', $incident->id)->orderBy('reference_number')->get();
         $all = $this->assertions->assertions($heads, $asOf);
 
-        $accepted = array_values(array_filter($all, static fn (AssertionData $a): bool => $a->disposition === Disposition::Accepted));
+        $accepted = array_values(array_filter($all, self::concluded(...)));
         $evidence = $this->evidence($accepted, $asOf);
 
         $conclusions = array_map(fn (AssertionData $a): ReportConclusionData => $this->conclusion($a, $evidence[$a->id] ?? ['observations' => [], 'items' => [], 'restricted' => 0]), $accepted);
@@ -116,6 +116,12 @@ final readonly class ReportBuilder
         $stale = count(array_filter($all, static fn (AssertionData $a): bool => self::staleAndMaterial($a)));
 
         return new ReportCountsData($by(Disposition::Accepted), $by(Disposition::Disputed), $by(Disposition::Proposed), $by(Disposition::Refuted), $by(Disposition::Superseded), $by(Disposition::Withdrawn), $stale);
+    }
+
+    /** Accepted on the Revision it shows: a Review of an earlier Revision does not vouch for the current text (ReviewState::holds). */
+    private static function concluded(AssertionData $a): bool
+    {
+        return $a->disposition === Disposition::Accepted && $a->review !== null && $a->review->revision_id === $a->revision->id;
     }
 
     /** Stale only matters for an Assertion a reader might still rely on or weigh: accepted or disputed. */

@@ -76,7 +76,7 @@ final class AssertionController extends Controller
     {
         $request->validate(['as_of' => ['sometimes', 'date']]);
         $asOf = RequestInput::asOf($request);
-        $found = $this->find($request, $assertion);
+        $found = Assertion::inIncident($this->incident($request), $assertion);
 
         $data = AssertionPresenter::for($this->principal($request))->assertions([$found], $asOf)[0] ?? null;
         if ($data === null) {
@@ -94,7 +94,7 @@ final class AssertionController extends Controller
     #[RequiresCapability(Capability::AssertionRead)]
     public function revisions(Request $request, string $incident, string $assertion): AssertionRevisionPage
     {
-        $found = $this->find($request, $assertion);
+        $found = Assertion::inIncident($this->incident($request), $assertion);
         $page = CursorPage::of(AssertionRevision::query()->where('record_id', $found->id)->with('author')->orderByDesc('number'), $request, static fn (AssertionRevision $r): AssertionRevision => $r);
 
         return new AssertionRevisionPage(AssertionPresenter::for($this->principal($request))->revisions($page['data']), $page['next_cursor']);
@@ -135,7 +135,7 @@ final class AssertionController extends Controller
     #[RequiresCapability(Capability::AssertionPropose)]
     public function update(Request $request, string $incident, string $assertion): AssertionData
     {
-        $found = $this->find($request, $assertion);
+        $found = Assertion::inIncident($this->incident($request), $assertion);
         $parsed = $this->parser->parse(RequestInput::jsonBody($request), $this->incident($request), $this->principal($request), true);
         if ($parsed->payload === null || $parsed->basedOn === null) {
             throw new ApiException(422, 'validation.failed', 'The Assertion is invalid: see errors.', $parsed->errors);
@@ -156,7 +156,7 @@ final class AssertionController extends Controller
     #[RequiresCapability(Capability::AssertionPropose)]
     public function withdraw(Request $request, string $incident, string $assertion): JsonResponse
     {
-        $found = $this->find($request, $assertion);
+        $found = Assertion::inIncident($this->incident($request), $assertion);
         [$basedOn, $reason, $errors] = $this->parser->parseWithdrawal(RequestInput::jsonBody($request));
         if ($basedOn === null) {
             throw new ApiException(422, 'validation.failed', 'The withdrawal is invalid: see errors.', $errors);
@@ -177,7 +177,7 @@ final class AssertionController extends Controller
     #[RequiresCapability(Capability::AssertionPropose)]
     public function assess(Request $request, string $incident, string $assertion): JsonResponse
     {
-        $found = $this->find($request, $assertion);
+        $found = Assertion::inIncident($this->incident($request), $assertion);
         [$assessment, $basedOn, $errors] = $this->parser->parseAssessment(RequestInput::jsonBody($request));
         if ($assessment === null || $basedOn === null) {
             throw new ApiException(422, 'validation.failed', 'The Assessment is invalid: see errors.', $errors);
@@ -191,12 +191,6 @@ final class AssertionController extends Controller
         return response()->json(new AssessmentResult($made, $data), 201);
     }
 
-    private function find(Request $request, string $reference): Assertion
-    {
-        $incident = $this->incident($request);
-
-        return Assertion::query()->with('incident')->where('incident_id', $incident->id)->whereIdOrReference($reference)->first() ?? throw new NotFoundHttpException;
-    }
 
     private function present(Request $request, Assertion $assertion): AssertionData
     {
