@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Records;
 
 use App\Models\Principal;
+use App\Support\Scalar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -102,9 +103,6 @@ abstract class Record extends Model
             throw new LogicException(static::class.' was saved without an Author.');
         }
 
-        $id = $this->getKey();
-        assert(is_string($id));
-
-        Audit::append($this->author_id, $this->getTable(), $id, $action, $before, $after);
+        AuditTrail::append($this->getTable(), Scalar::string($this->getKey()), $action, $this->author_id, $before, $after);
     }
 }

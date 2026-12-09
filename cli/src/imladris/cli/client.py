@@ -140,20 +140,12 @@ class Api:
     run: str | None = None
     """The Agent Run named in `Agent-Run` on every request, when there is one."""
 
-    def request(
-        self,
-        method: str,
-        path: str,
-        *,
-        raw: bool = False,
-        idempotency_key: str | None = None,
-        **kwargs: Any,
-    ) -> Any:
+    def request(self, method: str, path: str, *, raw: bool = False, **kwargs: Any) -> Any:
         headers: dict[str, str] = dict(kwargs.pop("headers", None) or {})
         if self.run:
             headers["Agent-Run"] = self.run
         if method != "GET":
-            headers["Idempotency-Key"] = idempotency_key or str(uuid.uuid4())
+            headers.setdefault("Idempotency-Key", str(uuid.uuid4()))
             body = kwargs.get("json")
             if isinstance(body, dict):
                 kwargs["json"] = {"schema_version": SCHEMA_VERSION, **body}
@@ -171,9 +163,8 @@ class Api:
     def get(self, path: str, **kwargs: Any) -> Any:
         return self.request("GET", path, **kwargs)
 
-    def post(self, path: str, body: object, *, idempotency_key: str | None = None) -> Any:
-        """`idempotency_key` makes a retry of the same logical write replay instead of repeating."""
-        return self.request("POST", path, json=body, idempotency_key=idempotency_key)
+    def post(self, path: str, body: object) -> Any:
+        return self.request("POST", path, json=body)
 
     def put(self, path: str, body: object) -> Any:
         return self.request("PUT", path, json=body)

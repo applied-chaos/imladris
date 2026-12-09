@@ -7,14 +7,14 @@ namespace App\Records;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
-/** The only writer of `audit_log` rows: `Record` and `Revisions` call it, nothing else does. */
-final class Audit
+/** The only writer of `audit_log` rows; a null author means the system (a queued job), never an unknown person. */
+final class AuditTrail
 {
     /**
      * @param  array<string, mixed>|null  $before
      * @param  array<string, mixed>|null  $after
      */
-    public static function append(string $authorId, string $entityType, string $entityId, string $action, ?array $before, ?array $after): void
+    public static function append(string $entityType, string $entityId, string $action, ?string $authorId, ?array $before, ?array $after): void
     {
         DB::table('audit_log')->insert([
             'occurred_at' => Date::now(),

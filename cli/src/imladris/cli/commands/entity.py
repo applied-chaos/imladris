@@ -320,10 +320,11 @@ def import_(
     problems: list[str] = []
     for start in range(0, len(items), BATCH_SIZE):
         batch = items[start : start + BATCH_SIZE]
-        response = st.api.post(
+        response = st.api.request(
+            "POST",
             "/entities/bulk",
-            {"items": batch, "reason": reason},
-            idempotency_key=batch_key(batch),
+            json={"items": batch, "reason": reason},
+            headers={"Idempotency-Key": batch_key(batch)},
         )
         for result in response["results"]:
             totals[result["status"]] += 1

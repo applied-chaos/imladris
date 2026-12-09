@@ -1,6 +1,7 @@
 """A scripted API for CLI contract tests: replies are served in order, requests are recorded."""
 
 import json
+from collections.abc import Callable
 from typing import Any, ClassVar
 
 import httpx
@@ -16,9 +17,13 @@ Reply = tuple[int, Any]
 class Server:
     prefix: ClassVar[tuple[str, ...]] = ()
 
-    def __init__(self, *replies: Reply) -> None:
+    def __init__(
+        self, *replies: Reply, parts: Callable[[httpx.Request], httpx.Response] | None = None
+    ) -> None:
         self.replies = list(replies)
         self.requests: list[httpx.Request] = []
+        self.parts = parts
+        self.part_requests: list[httpx.Request] = []
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -30,6 +35,14 @@ class Server:
     def run(self, *args: str) -> tuple[int, str]:
         client = httpx.Client(transport=httpx.MockTransport(self.handle), base_url="http://t")
         state = State(api_factory=lambda *_: CliApi(client))
+        if self.parts is not None:
+            handler = self.parts
+
+            def record(request: httpx.Request) -> httpx.Response:
+                self.part_requests.append(request)
+                return handler(request)
+
+            state.parts_factory = lambda: httpx.Client(transport=httpx.MockTransport(record))
         result = CliRunner().invoke(app, [*self.prefix, *args], obj=state)
         return result.exit_code, result.output + (
             repr(result.exception) if result.exception else ""

@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Agents\AgentScope;
 use App\Agents\CurrentRun;
+use App\Evidence\ObjectStore;
+use App\Evidence\S3ObjectStore;
 use App\OpenApi\DataToSchema;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
@@ -19,6 +21,7 @@ final class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(CurrentRun::class);
+        $this->app->singleton(ObjectStore::class, static fn (): ObjectStore => S3ObjectStore::fromConfig());
     }
 
     public function boot(): void

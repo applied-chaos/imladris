@@ -7,6 +7,7 @@ use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AgentRunController;
 use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\EntityController;
+use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\RoleGrantController;
@@ -65,4 +66,11 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/incidents/{incident}/grants', [RoleGrantController::class, 'index'])->name('api.incidents.grants.index');
     Route::post('/incidents/{incident}/grants', [RoleGrantController::class, 'store'])->name('api.incidents.grants.store');
     Route::delete('/incidents/{incident}/grants/{grant}', [RoleGrantController::class, 'destroy'])->whereUuid('grant')->name('api.incidents.grants.destroy');
+
+    Route::get('/incidents/{incident}/evidence', [EvidenceController::class, 'index'])->name('api.evidence.index');
+    Route::post('/incidents/{incident}/evidence', [EvidenceController::class, 'store'])->name('api.evidence.store');
+    Route::post('/incidents/{incident}/evidence/by-uri', [EvidenceController::class, 'storeByUri'])->name('api.evidence.store-by-uri');
+    Route::get('/incidents/{incident}/evidence/{evidence}', [EvidenceController::class, 'show'])->name('api.evidence.show');
+    Route::get('/incidents/{incident}/evidence/{evidence}/upload', [EvidenceController::class, 'upload'])->name('api.evidence.upload');
+    Route::post('/incidents/{incident}/evidence/{evidence}/complete', [EvidenceController::class, 'complete'])->name('api.evidence.complete');
 });

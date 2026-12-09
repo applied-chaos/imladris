@@ -1,11 +1,11 @@
 ---
 name: imladris
-description: Sign in to Imladris, manage its sign-in allowlist, Agents and their tokens, and work with Incidents, Roles and Agent Runs through the `imladris` CLI. Use when logging the CLI in or out, checking who you are signed in as, managing the allowlist, creating Agents or issuing their tokens, opening and closing Agent Runs, listing, creating or granting access to Incidents, or finding, registering, revising or bulk-importing Entities (servers, applications, accounts) and their identifiers.
+description: Sign in to Imladris, manage its sign-in allowlist, Agents and their tokens, and work with Incidents, Roles, Agent Runs, Evidence and Entities through the `imladris` CLI. Use when logging the CLI in or out, checking who you are signed in as, managing the allowlist, creating Agents or issuing their tokens, opening and closing Agent Runs, listing, creating or granting access to Incidents, uploading and checking Evidence, or finding, registering, revising or bulk-importing Entities (servers, applications, accounts) and their identifiers.
 ---
 
 # Imladris
 
-Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the allowlist, Agents and Agent Runs, Incidents with their Role Grants, and the Entity registry. For flags and arguments, `imladris <group> <command> --help` is the source of truth.
+Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the allowlist, Agents and Agent Runs, Incidents with their Role Grants, Evidence, and the Entity registry. For flags and arguments, `imladris <group> <command> --help` is the source of truth.
 
 ## Connect
 
@@ -34,6 +34,15 @@ Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the al
 - Every write carries an `Idempotency-Key` automatically, so a retried write by the same call is safe. Reads need neither a Run nor a key.
 - Close the Run when done: `run close` (uses `IMLADRIS_RUN`). A Run no request has named for 24 hours closes itself; then open a new one. `run list` and `run show ID` read your Runs (Administrators see all).
 - Refusals by code: `run.required` (no Run named), `run.unknown` (not yours or not found), `run.closed` (closed or idle: open a new one), `idempotency.required`, `token.scope` (a `read` token tried to write). After fixing a missing Run, retry.
+
+## Evidence
+
+- An Evidence Item (`EVD-1`) is one acquisition of bytes on an Incident: source, original path, collector, acquired time and the SHA-256 and size you claim. The server proves the claim; identical bytes registered twice are two Items sharing one stored object. Registering needs `evidence.register` (Investigators); reading needs `evidence.read`.
+- `evidence upload INCIDENT FILE --source S --collector C --acquired-at ISO8601 [--original-path P] [--sha256 D] [--no-wait] [--timeout N]` hashes the file, registers it, PUTs each part straight to the object store, completes, then waits until `stored` or `failed`. `--sha256` is checked against the file, not trusted.
+- Resume: if an upload is interrupted, run the same command again. The CLI keeps a small state file (beside the credentials, keyed by Incident, digest, source and path), asks the server for fresh URLs for only the missing parts, and finishes. Registration carries a deterministic `Idempotency-Key`, so a rerun never creates a second Item.
+- `evidence register-uri INCIDENT s3://bucket/key --source S --collector C --acquired-at ISO8601 --sha256 D --size N` registers an object already in S3. Only buckets the deployment allows (`EVIDENCE_IMPORT_BUCKETS`) are accepted, never the app's own `staging/`, `originals/` or `derived/` keys; otherwise 422.
+- States: `registered`, `uploading`, `verifying`, `stored`, `failed`. On `failed` the command exits 1 and prints the claimed and the found digest and size; the staged bytes are kept for inspection. Failed is final: register again with the right claim.
+- `evidence list INCIDENT`, `evidence show INCIDENT EVD-1` (integrity, provenance, Items sharing the bytes).
 
 ## Entities
 
