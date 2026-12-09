@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web\Entities;
 
+use App\Actions\Action;
+use App\Actions\ActionListing;
+use App\Actions\ActionPresenter;
+use App\Actions\ActionVisibility;
+use App\Data\ActionPage;
 use App\Data\EntityData;
 use App\Data\EntityRevisionData;
 use App\Data\ObservationData;
@@ -39,7 +44,10 @@ final class EntityPageController extends Controller
             fn (Observation $o): ObservationData => ObservationData::forViewing($o, $viewing, false, $skew),
         );
 
+        $actions = CursorPage::of(ActionListing::query(ActionVisibility::of($this->principal($request)), entity: $entity), $request, static fn (Action $action): Action => $action);
+
         return Inertia::render('Entities/Show', [
+            'actions' => new ActionPage(ActionPresenter::for($this->principal($request))->current($actions['data']), $actions['next_cursor']),
             'observations' => new ObservationPage($page['data'], $page['next_cursor']),
             'entity' => EntityData::fromEntity($entity->load('current.author')),
             'revisions' => $revisions->map(EntityRevisionData::fromRevision(...))->all(),

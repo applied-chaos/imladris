@@ -26,6 +26,7 @@ final class CapabilityMatrix
                 Capability::IncidentCreate, Capability::RoleGrant, Capability::EvidenceRegister, Capability::EvidenceReadRestricted,
                 Capability::ObservationSubmit, Capability::ObservationRetract, Capability::ClockSkewManage,
                 Capability::AssertionPropose, Capability::EntityRegister, Capability::EntityManage, Capability::VulnerabilityManage,
+                Capability::ActionRecord,
             ],
             Role::Reviewer => [...$read, Capability::EvidenceReadRestricted, Capability::AssertionReview, Capability::ReportPublish],
             Role::BlueTeamOperator => [...$read, Capability::ActionRecord],

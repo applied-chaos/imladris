@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
+import ActionList from '@/components/actions/ActionList.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -23,7 +24,7 @@ defineOptions({ layout: GlobalLayout });
 type Grant = App.Data.RoleGrantData;
 type Role = App.Incidents.Role;
 
-const props = defineProps<{ workspace: App.Data.IncidentWorkspaceData }>();
+const props = defineProps<{ workspace: App.Data.IncidentWorkspaceData; actions: App.Data.ActionPage | null }>();
 
 const crumbs = computed(() => (selected.value ? [{ label: 'Incidents', href: '/incidents' }, { label: selected.value.reference }] : []));
 const rows = computed(() => flattenTree(props.workspace.incidents));
@@ -170,6 +171,8 @@ function revoke(): Promise<void> {
                         <Link v-if="canReadFindings" :href="`/incidents/${selected.reference}/findings`">Findings</Link>
                     </div>
                 </Panel>
+
+                <ActionList v-if="actions" :page="actions" />
 
                 <Panel title="Role Grants" :count="workspace.grants.length" bare>
                     <DataTable v-if="workspace.grants.length > 0" caption="Role Grants in force on this Incident">

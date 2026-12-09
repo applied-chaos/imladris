@@ -12,4 +12,5 @@ enum ReferenceType: string
     case Observation = 'OBS';
     case Assertion = 'AST';
     case Entity = 'ENT';
+    case Action = 'ACT';
 }

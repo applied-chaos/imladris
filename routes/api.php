@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\ActionController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AgentRunController;
 use App\Http\Controllers\AllowlistController;
@@ -34,6 +35,7 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::post('/entities/bulk', [EntityController::class, 'bulk'])->name('api.entities.bulk');
     Route::get('/entities/{entity}', [EntityController::class, 'show'])->name('api.entities.show');
     Route::get('/entities/{entity}/observations', [ObservationController::class, 'forEntity'])->name('api.entities.observations');
+    Route::get('/entities/{entity}/actions', [ActionController::class, 'forEntity'])->name('api.entities.actions');
     Route::get('/entities/{entity}/revisions', [EntityController::class, 'revisions'])->name('api.entities.revisions');
     Route::patch('/entities/{entity}', [EntityController::class, 'update'])->name('api.entities.update');
     Route::post('/entities/{entity}/merge', [EntityController::class, 'merge'])->name('api.entities.merge');
@@ -91,6 +93,11 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::post('/incidents/{incident}/clock-skew-corrections', [ClockSkewCorrectionController::class, 'store'])->name('api.clock-skew.store');
     Route::patch('/incidents/{incident}/clock-skew-corrections/{correction}', [ClockSkewCorrectionController::class, 'update'])->whereUuid('correction')->name('api.clock-skew.update');
     Route::delete('/incidents/{incident}/clock-skew-corrections/{correction}', [ClockSkewCorrectionController::class, 'destroy'])->whereUuid('correction')->name('api.clock-skew.destroy');
+    Route::get('/incidents/{incident}/actions', [ActionController::class, 'index'])->name('api.actions.index');
+    Route::post('/incidents/{incident}/actions', [ActionController::class, 'store'])->name('api.actions.store');
+    Route::get('/incidents/{incident}/actions/{action}', [ActionController::class, 'show'])->name('api.actions.show');
+    Route::get('/incidents/{incident}/actions/{action}/revisions', [ActionController::class, 'revisions'])->name('api.actions.revisions');
+    Route::patch('/incidents/{incident}/actions/{action}', [ActionController::class, 'update'])->name('api.actions.update');
     Route::post('/incidents/{incident}/evidence/{evidence}/complete', [EvidenceController::class, 'complete'])->name('api.evidence.complete');
 
     Route::get('/incidents/{incident}/assertions', [AssertionController::class, 'index'])->name('api.assertions.index');

@@ -21,6 +21,7 @@ final class IncidentOwnership
         $evidenceItems = OwnedTable::direct('evidence_items');
         $observations = OwnedTable::direct('observations');
         $assertions = OwnedTable::direct('assertions');
+        $actions = OwnedTable::direct('actions');
 
         return [
             OwnedTable::direct('incidents', 'id'),
@@ -36,6 +37,10 @@ final class IncidentOwnership
             OwnedTable::through('assessments', 'assertion_id', $assertions),
             OwnedTable::direct('observation_retractions'),
             OwnedTable::direct('clock_skew_corrections'),
+            $actions,
+            OwnedTable::through('action_revisions', 'record_id', $actions),
+            OwnedTable::through('action_targets', 'action_id', $actions),
+            OwnedTable::through('action_observations', 'action_id', $actions),
         ];
     }
 

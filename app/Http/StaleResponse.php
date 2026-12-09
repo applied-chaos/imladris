@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Actions\Action;
+use App\Actions\ActionPresenter;
 use App\Assertions\Assertion;
 use App\Assertions\AssertionPresenter;
 use App\Auth\Allowlist\AllowlistEntry;
 use App\Data\ClockSkewCorrectionData;
 use App\Data\EntityData;
 use App\Data\RoleGrantData;
+use App\Data\StaleAction;
 use App\Data\StaleAllowlistEntry;
 use App\Data\StaleAssertion;
 use App\Data\StaleClockSkewCorrection;
@@ -47,6 +50,7 @@ final class StaleResponse
         return match (true) {
             $current instanceof Entity => response()->json(new StaleEntity($stale->getMessage(), EntityData::fromEntity($current->load('current.author'))), 409),
             $current instanceof Assertion => response()->json(new StaleAssertion($stale->getMessage(), AssertionPresenter::for(self::viewer())->assertions([$current->load('incident')])[0]), 409),
+            $current instanceof Action => response()->json(new StaleAction($stale->getMessage(), ActionPresenter::for(self::viewer())->current([$current])[0]), 409),
             default => null,
         };
     }
