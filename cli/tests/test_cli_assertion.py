@@ -194,3 +194,18 @@ def test_revisions_lists_newest_first() -> None:
     assert server.requests[0].url.path.endswith("/AST-1/revisions")
     assert "r2" in out
     assert "Movement between the servers" in out
+
+
+def test_show_flags_retracted_and_skew_corrected_support() -> None:
+    affected = [
+        {
+            "cause": "retracted",
+            "observation_reference": "OBS-1",
+            "via": "AST-9",
+            "detail": "Timezone misread",
+        }
+    ]
+    out = AssertionServer((200, {**ASSERTION, "affected_by": affected})).ok(
+        "show", "INC-1", "AST-1"
+    )
+    assert "AFFECTED: OBS-1 retracted (beneath AST-9): Timezone misread" in out

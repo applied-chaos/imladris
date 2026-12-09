@@ -64,6 +64,9 @@ function showAsOf(): void {
                 <Link :href="findingHref(reference, assertion.reference)">Back to now</Link>
             </Alert>
             <p v-else-if="!assertion.is_current" class="muted">This is not the current Revision.</p>
+            <Alert v-for="affect in assertion.affected_by" :key="`${affect.cause}|${affect.observation_reference}`" tone="warn">
+                {{ affect.observation_reference }} was {{ affect.cause === 'retracted' ? 'retracted' : 'clock-skew corrected' }}<template v-if="affect.via"> (beneath {{ affect.via }})</template>: {{ affect.detail }}. Reassess this Assertion.
+            </Alert>
             <p v-if="assertion.hypothesis && !revision.withdrawn">No Observation or Assertion supports this claim yet, so it is a Hypothesis.</p>
 
             <Panel title="Claim">

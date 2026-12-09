@@ -4219,6 +4219,15 @@
                 ],
                 "title": "AddAllowlistEntryRequest"
             },
+            "AffectCause": {
+                "type": "string",
+                "description": "Why support under an Assertion may no longer hold (ADR 0041, 0045, 0046).\n",
+                "enum": [
+                    "retracted",
+                    "skew_corrected"
+                ],
+                "title": "AffectCause"
+            },
             "AgentData": {
                 "type": "object",
                 "properties": {
@@ -4538,6 +4547,33 @@
                 ],
                 "title": "AllowlistSource"
             },
+            "AssertionAffectData": {
+                "type": "object",
+                "properties": {
+                    "cause": {
+                        "$ref": "#/components/schemas/AffectCause"
+                    },
+                    "observation_reference": {
+                        "type": "string"
+                    },
+                    "via": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "detail": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "cause",
+                    "observation_reference",
+                    "via",
+                    "detail"
+                ],
+                "title": "AssertionAffectData"
+            },
             "AssertionData": {
                 "type": "object",
                 "properties": {
@@ -4583,6 +4619,12 @@
                     },
                     "created_at": {
                         "type": "string"
+                    },
+                    "affected_by": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AssertionAffectData"
+                        }
                     }
                 },
                 "required": [
@@ -4596,7 +4638,8 @@
                     "revision",
                     "assessment",
                     "assessments",
-                    "created_at"
+                    "created_at",
+                    "affected_by"
                 ],
                 "title": "AssertionData"
             },

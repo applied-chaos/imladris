@@ -286,3 +286,20 @@ it('refuses a link to a retracted Observation', function (): void {
     $refused = $api->post(Asserted::path($incident), Asserted::body(Asserted::host($investigator), ['links' => [Asserted::supports($observation)]]))->assertUnprocessable();
     expect($refused->json('errors./links/0/observation.0'))->toContain('retracted');
 });
+
+it('says what beneath an Assertion was retracted or skew corrected, by following links and storing nothing', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $observation = Asserted::observation($incident, $investigator);
+    $base = $api->post(Asserted::path($incident), Asserted::body(Asserted::host($investigator), ['links' => [Asserted::supports($observation)]]))->assertCreated();
+    $derived = $api->post(Asserted::path($incident), Asserted::body(Asserted::host($investigator), ['links' => [['relation' => 'supports', 'assertion' => Json::string($base, 'reference'), 'revision' => 1]]]))->assertCreated();
+    expect($base->json('affected_by'))->toBe([]);
+
+    $api->post("/api/v1/incidents/{$incident->reference}/observations/{$observation->reference}/retraction", ['reason' => 'Timezone misread'])->assertSuccessful();
+
+    $direct = $api->get(Asserted::path($incident, '/'.Json::string($base, 'reference')))->assertOk();
+    $through = $api->get(Asserted::path($incident, '/'.Json::string($derived, 'reference')))->assertOk();
+    expect($direct->json('affected_by.0'))->toBe(['cause' => 'retracted', 'observation_reference' => $observation->reference, 'via' => null, 'detail' => 'Timezone misread'])
+        ->and($through->json('affected_by.0.via'))->toBe($base->json('reference'));
+});
