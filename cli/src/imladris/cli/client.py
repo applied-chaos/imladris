@@ -145,7 +145,7 @@ class Api:
         if self.run:
             headers["Agent-Run"] = self.run
         if method != "GET":
-            headers["Idempotency-Key"] = str(uuid.uuid4())
+            headers.setdefault("Idempotency-Key", str(uuid.uuid4()))
             body = kwargs.get("json")
             if isinstance(body, dict):
                 kwargs["json"] = {"schema_version": SCHEMA_VERSION, **body}
