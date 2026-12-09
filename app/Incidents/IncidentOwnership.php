@@ -7,11 +7,15 @@ namespace App\Incidents;
 /**
  * Every table whose rows an Incident owns. The audit export reads it, and so does Purge's cascade: a table that holds
  * Incident data and is missing here is left out of both, so add new Incident-owned tables as they are created
- * (a test fails for any table with an `incident_id` column that is neither listed here nor exempt in that test).
+ * (a test fails for any table with an `incident_id` column that is in neither list).
  */
 final class IncidentOwnership
 {
-    /** @return list<OwnedTable> */
+    /**
+     * The tables that hold Incident data, which Purge's cascade must visit.
+     *
+     * @return list<OwnedTable>
+     */
     public static function tables(): array
     {
         $evidenceItems = OwnedTable::direct('evidence_items');
@@ -22,5 +26,16 @@ final class IncidentOwnership
             $evidenceItems,
             OwnedTable::through('evidence_access_log', 'evidence_item_id', $evidenceItems),
         ];
+    }
+
+    /**
+     * Everything the audit export covers: the owned tables plus Agent Runs opened in the Incident, which hold no
+     * Incident data (so Purge leaves them) but record which Agent acted.
+     *
+     * @return list<OwnedTable>
+     */
+    public static function audited(): array
+    {
+        return [...self::tables(), OwnedTable::direct('agent_runs')];
     }
 }

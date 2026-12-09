@@ -18,8 +18,9 @@ final class AuditExportController extends Controller
 {
     /**
      * Export the audit history of an Incident as JSON (Administrator only): every create, update, tombstone and read
-     * recorded for it and for what it owns (its Role Grants, Evidence Items and Evidence reads), oldest first, who did
-     * it and the raw columns before and after. Page with `?cursor=`. The first page records the export itself.
+     * recorded for it, its sub-incidents and what they own (Role Grants, Evidence Items and reads, Agent Runs), oldest
+     * first, each naming its Incident, who did it and the raw columns before and after. `?descendants=false` limits it
+     * to this Incident. Page with `?cursor=`. The first page records the export itself.
      */
     #[Response(200, 'A page of audit entries', type: 'AuditExportPage')]
     #[Response(403, 'Requires an Administrator')]
@@ -27,17 +28,20 @@ final class AuditExportController extends Controller
     #[RequiresAdmin]
     public function __invoke(Request $request, string $incident): AuditExportPage
     {
+        $request->validate(['descendants' => ['sometimes', 'in:true,false']]);
         $found = Incident::findByIdOrReference($incident) ?? abort(404);
         $page = CursorPage::of(
-            AuditEntry::query()->forIncident($found)->with('author')->orderBy('sequence'),
+            AuditEntry::query()->forIncident($found, $request->query('descendants') !== 'false')->with('author')->orderBy('sequence'),
             $request,
-            AuditEntryData::fromEntry(...),
+            static fn (AuditEntry $entry): AuditEntry => $entry,
         );
+        $references = AuditEntry::incidentReferences($page['data']);
+        $entries = array_map(static fn (AuditEntry $entry): AuditEntryData => AuditEntryData::fromEntry($entry, $references[$entry->sequence] ?? null), $page['data']);
 
         if ($request->query('cursor') === null) {
             AuditTrail::append('incidents', $found->id, 'exported', $this->principal($request)->id, null, null);
         }
 
-        return new AuditExportPage($page['data'], $page['next_cursor']);
+        return new AuditExportPage($entries, $page['next_cursor']);
     }
 }

@@ -20,13 +20,24 @@ def export(
     incident: Annotated[
         str, typer.Argument(metavar="INCIDENT", help="Incident reference (INC-1) or id")
     ],
+    descendants: Annotated[
+        bool,
+        typer.Option(
+            "--descendants/--no-descendants",
+            help="Include sub-incidents (default) or only this Incident",
+        ),
+    ] = True,
     out: Annotated[
         Path | None,
         typer.Option("--out", help="Write the JSON here instead of printing it"),
     ] = None,
 ) -> None:
-    """Export an Incident's audit history (its rows and what it owns) as JSON, oldest first."""
-    entries = all_rows(state(ctx).api, f"/incidents/{incident}/audit-export")
+    """Export an Incident's audit history, with its sub-incidents', as JSON."""
+    entries = all_rows(
+        state(ctx).api,
+        f"/incidents/{incident}/audit-export",
+        params={} if descendants else {"descendants": "false"},
+    )
     text = json.dumps(entries, indent=2)
     if out is None:
         typer.echo(text)

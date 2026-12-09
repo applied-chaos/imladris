@@ -89,6 +89,7 @@ added_at: string | null,
 };
 export type AuditEntryData = {
 sequence: number,
+incident_reference: string | null,
 occurred_at: string,
 author_id: string | null,
 author: string | null,

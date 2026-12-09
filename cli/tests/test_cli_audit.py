@@ -8,6 +8,7 @@ from cli_server import Server
 
 ENTRY: dict[str, Any] = {
     "sequence": 1,
+    "incident_reference": "INC-1",
     "occurred_at": "2026-12-09T10:00:00+00:00",
     "author_id": "77aa",
     "author": "root",
@@ -55,3 +56,14 @@ def test_export_by_a_non_administrator_prints_the_refusal() -> None:
     code, out = server.run("export", "INC-1")
     assert code == 1
     assert "Requires an Admin" in out
+
+
+def test_export_can_be_limited_to_the_one_incident() -> None:
+    server = AuditServer(
+        (200, {"data": [ENTRY], "next_cursor": None}),
+        (200, {"data": [ENTRY], "next_cursor": None}),
+    )
+    server.ok("export", "INC-1")
+    server.ok("export", "INC-1", "--no-descendants")
+    assert server.params(0) == {}
+    assert server.params(1) == {"descendants": "false"}

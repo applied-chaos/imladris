@@ -40,19 +40,51 @@ final class AuditEntry extends Model
     }
 
     /**
-     * Rows about the Incident itself and every row it owns (IncidentOwnership), including tombstoned ones.
+     * Rows about the Incident (and, with `$descendants`, its sub-incidents) and every row they own
+     * (IncidentOwnership::audited()), including tombstoned ones.
      *
      * @param  Builder<AuditEntry>  $query
      */
-    public function scopeForIncident(Builder $query, Incident $incident): void
+    public function scopeForIncident(Builder $query, Incident $incident, bool $descendants = true): void
     {
-        $query->where(static function (Builder $any) use ($incident): void {
-            foreach (IncidentOwnership::tables() as $owned) {
+        $incidentIds = $descendants ? $incident->treeIds() : [$incident->id];
+        $query->where(static function (Builder $any) use ($incidentIds): void {
+            foreach (IncidentOwnership::audited() as $owned) {
                 $any->orWhere(static fn (Builder $one) => $one
                     ->where('entity_type', $owned->table)
-                    ->whereIn('entity_id', $owned->idsFor($incident->id)));
+                    ->whereIn('entity_id', $owned->idsFor($incidentIds)));
             }
         });
+    }
+
+    /**
+     * The reference of the Incident each entry belongs to, by sequence.
+     *
+     * @param  iterable<AuditEntry>  $entries
+     * @return array<int, string>
+     */
+    public static function incidentReferences(iterable $entries): array
+    {
+        $byType = [];
+        foreach ($entries as $entry) {
+            $byType[$entry->entity_type][] = $entry->entity_id;
+        }
+
+        $incidentOf = [];
+        foreach (IncidentOwnership::audited() as $owned) {
+            $incidentOf[$owned->table] = $owned->incidentsOf(array_values(array_unique($byType[$owned->table] ?? [])));
+        }
+        $references = Incident::query()->whereIn('id', array_values(array_unique(array_merge(...array_values($incidentOf)))))->get()->keyBy('id');
+
+        $found = [];
+        foreach ($entries as $entry) {
+            $incidentId = $incidentOf[$entry->entity_type][$entry->entity_id] ?? null;
+            if ($incidentId !== null && isset($references[$incidentId])) {
+                $found[$entry->sequence] = $references[$incidentId]->reference;
+            }
+        }
+
+        return $found;
     }
 
     protected function casts(): array

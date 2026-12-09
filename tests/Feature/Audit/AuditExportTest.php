@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Agents\AgentRun;
+use App\Agents\RunClosure;
 use App\Evidence\EvidenceAccessEntry;
 use App\Incidents\IncidentOwnership;
 use App\Incidents\Role;
@@ -9,6 +11,7 @@ use App\Models\Principal;
 use App\Support\Scalar;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Tests\Support\Agents;
 use Tests\Support\Api;
 use Tests\Support\Evidence;
 use Tests\Support\FakeObjectStore;
@@ -102,11 +105,70 @@ it('answers 404 to an Administrator for an Incident that does not exist', functi
 });
 
 it('knows every table that holds an incident_id, so an owned table is never left out of the export', function (): void {
-    $exempt = ['agent_runs'];
     $holders = DB::table('information_schema.columns')->whereRaw('table_schema = current_schema()')->where('column_name', 'incident_id')->pluck('table_name')
         ->map(static fn (mixed $name): string => Scalar::string($name))->all();
 
-    $registered = array_map(static fn ($owned): string => $owned->table, IncidentOwnership::tables());
+    $registered = array_map(static fn ($owned): string => $owned->table, IncidentOwnership::audited());
 
-    expect(array_diff($holders, $registered, $exempt))->toBe([]);
+    expect(array_diff($holders, $registered))->toBe([]);
+});
+
+it('includes sub-incidents at any depth by default, each row naming its Incident, and only the one with descendants=false', function (): void {
+    $admin = Principal::factory()->admin()->create();
+    $top = Incidents::create('Top', author: $admin);
+    $child = Incidents::create('Child', $top, $admin);
+    $grandchild = Incidents::create('Grandchild', $child, $admin);
+    $unrelated = Incidents::create('Unrelated', author: $admin);
+    Incidents::grant(Principal::factory()->create(), $grandchild, Role::Investigator, $admin);
+
+    $allResponse = Api::as($admin)->get(exportUri($top->reference))->assertOk();
+    $oneResponse = Api::as($admin)->get(exportUri($top->reference).'?descendants=false')->assertOk();
+    $all = Json::rows($allResponse, 'data');
+
+    expect(array_unique(Json::column($allResponse, 'incident_reference', 'data')))->toEqualCanonicalizing([$top->reference, $child->reference, $grandchild->reference])
+        ->and(array_column($all, 'entity_id'))->not->toContain($unrelated->id)
+        ->and(array_unique(Json::column($oneResponse, 'incident_reference', 'data')))->toBe([$top->reference]);
+    $grantRow = array_values(array_filter($all, static fn (array $row): bool => $row['entity_type'] === 'role_grants'));
+    expect($grantRow)->toHaveCount(1)->and($grantRow[0]['incident_reference'])->toBe($grandchild->reference);
+});
+
+it('rejects a descendants value that is not a boolean', function (): void {
+    $admin = Principal::factory()->admin()->create();
+    $incident = Incidents::create(author: $admin);
+
+    Api::as($admin)->get(exportUri($incident->reference).'?descendants=maybe')->assertUnprocessable();
+});
+
+it('includes the Agent Runs opened in the Incident and its sub-incidents, as the Agent', function (): void {
+    $admin = Principal::factory()->admin()->create();
+    $top = Incidents::create('Top', author: $admin);
+    $child = Incidents::create('Child', $top, $admin);
+    $other = Incidents::create('Other', author: $admin);
+    $agent = Agents::create();
+    $mine = AgentRun::query()->create(['agent_id' => $agent->id, 'incident_id' => $child->id, 'model' => 'claude-x', 'tools' => [], 'purpose' => 'Triage', 'opened_at' => now(), 'last_activity_at' => now()]);
+    $elsewhere = AgentRun::query()->create(['agent_id' => $agent->id, 'incident_id' => $other->id, 'model' => 'claude-x', 'tools' => [], 'purpose' => 'Elsewhere', 'opened_at' => now(), 'last_activity_at' => now()]);
+    AgentRun::query()->create(['agent_id' => $agent->id, 'incident_id' => null, 'model' => 'claude-x', 'tools' => [], 'purpose' => 'Estate-wide', 'opened_at' => now(), 'last_activity_at' => now()]);
+    $mine->close(RunClosure::Explicit);
+    $mine->close(RunClosure::Idle);
+    $elsewhere->close(RunClosure::Idle);
+
+    $rows = Json::rows(Api::as($admin)->get(exportUri($top->reference))->assertOk(), 'data');
+    $runRows = array_values(array_filter($rows, static fn (array $row): bool => $row['entity_type'] === 'agent_runs'));
+
+    expect(array_column($runRows, 'action'))->toBe(['created', 'closed'])
+        ->and(array_column($runRows, 'entity_id'))->toBe([$mine->id, $mine->id])
+        ->and(array_column($runRows, 'author'))->toBe([$agent->username, $agent->username])
+        ->and(array_column($runRows, 'incident_reference'))->toBe([$child->reference, $child->reference])
+        ->and($runRows[1]['after'])->toMatchArray(['close_reason' => 'explicit']);
+});
+
+it('records an idle close of a Run as the system', function (): void {
+    $admin = Principal::factory()->admin()->create();
+    $incident = Incidents::create(author: $admin);
+    $run = AgentRun::query()->create(['agent_id' => Agents::create()->id, 'incident_id' => $incident->id, 'model' => 'm', 'tools' => [], 'purpose' => 'p', 'opened_at' => now(), 'last_activity_at' => now()]);
+    $run->close(RunClosure::Idle);
+
+    $closed = DB::table('audit_log')->where('entity_id', $run->id)->where('action', 'closed')->sole();
+
+    expect($closed->author_id)->toBeNull();
 });

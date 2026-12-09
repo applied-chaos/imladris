@@ -759,7 +759,7 @@
         "/v1/incidents/{incident}/audit-export": {
             "get": {
                 "operationId": "incidents.audit-export",
-                "summary": "Export the audit history of an Incident as JSON (Administrator only): every create, update, tombstone and read\nrecorded for it and for what it owns (its Role Grants, Evidence Items and Evidence reads), oldest first, who did\nit and the raw columns before and after. Page with `?cursor=`. The first page records the export itself",
+                "summary": "Export the audit history of an Incident as JSON (Administrator only): every create, update, tombstone and read\nrecorded for it, its sub-incidents and what they own (Role Grants, Evidence Items and reads, Agent Runs), oldest\nfirst, each naming its Incident, who did it and the raw columns before and after. `?descendants=false` limits it\nto this Incident. Page with `?cursor=`. The first page records the export itself",
                 "tags": [
                     "AuditExport"
                 ],
@@ -770,6 +770,17 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "descendants",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "true",
+                                "false"
+                            ]
                         }
                     }
                 ],
@@ -783,6 +794,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "description": "No such Incident",
@@ -2685,6 +2699,12 @@
                     "sequence": {
                         "type": "integer"
                     },
+                    "incident_reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "occurred_at": {
                         "type": "string"
                     },
@@ -2724,6 +2744,7 @@
                 },
                 "required": [
                     "sequence",
+                    "incident_reference",
                     "occurred_at",
                     "author_id",
                     "author",
