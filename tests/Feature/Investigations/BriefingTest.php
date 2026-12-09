@@ -43,6 +43,7 @@ it('lets a fresh Agent resume an Investigation from its Briefing alone', functio
     $coverage = $firstApi('a7b')->post(Asserted::path($incident), Stated::body($file, 'coverage', 'investigated_no_evidence', ['statement' => 'Searched FILE-01 logs for the stolen account: nothing else.']))->assertCreated();
     $firstApi('a7c')->post("{$base}/links", ['kind' => 'coverage_state_assertion', 'assertion' => $coverage->json('reference')])->assertCreated();
     $firstApi('a8')->patch($base, Investigated::revision($created, ['status' => 'paused', 'reason' => 'Out of budget; resume with the share logs']))->assertOk();
+    Api::as($investigator)->post(Acted::path($incident), Acted::body($file, ['summary' => 'Disable the stolen VPN account']))->assertCreated();
     $firstRun->refresh()->close(RunClosure::Explicit);
 
     // A second Agent knows only the Investigation reference. One read gives it everything.
@@ -71,6 +72,10 @@ it('lets a fresh Agent resume an Investigation from its Briefing alone', functio
         ->and($briefing->json('coverage.0'))->toMatchArray(['reference' => $coverage->json('reference'), 'disposition' => 'proposed'])
         ->and($briefing->json('coverage.0.revision.details'))->toEqual(['dimension' => 'coverage', 'value' => 'investigated_no_evidence'])
         ->and($briefing->json('coverage.0.revision.subject.reference'))->toBe($file->reference)
+        ->and($briefing->json('support.0'))->toMatchArray(['assertion' => $assertion->json('reference'), 'observations' => [$observation->reference], 'withheld_evidence' => 0])
+        ->and(Json::column($briefing, 'assertion', 'pending_review'))->toBe([$assertion->json('reference'), $coverage->json('reference')])
+        ->and(Json::column($briefing, 'summary', 'actions'))->toBe(['Disable the stolen VPN account'])
+        ->and(Json::column($briefing, 'reference', 'timeline.items'))->toContain($observation->reference)
         ->and(array_column(Json::rows($briefing, 'history'), 'status'))->toBe(['paused', 'open'])
         ->and(Json::rows($briefing, 'history')[0])->toMatchArray(['reason' => 'Out of budget; resume with the share logs', 'recorded_by' => 'first-bot']);
 

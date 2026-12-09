@@ -271,6 +271,7 @@ next_cursor: string | null,
 };
 export type BriefingData = {
 generated_at: string,
+as_of: string | null,
 incident: App.Data.BriefingIncidentData,
 investigation: App.Data.InvestigationData,
 entities: App.Data.EntityData[],
@@ -278,7 +279,10 @@ open_questions: App.Data.OpenQuestionData[],
 runs: App.Data.AgentRunData[],
 assertions: App.Data.AssertionData[],
 coverage: App.Data.AssertionData[],
+support: App.Data.BriefingSupportData[],
+pending_review: App.Data.BriefingPendingReviewData[],
 actions: App.Data.ActionData[],
+timeline: App.Data.BriefingTimelineData,
 history: App.Data.InvestigationRevisionData[],
 };
 export type BriefingIncidentData = {
@@ -286,6 +290,23 @@ id: string,
 reference: string,
 title: string,
 summary: string | null,
+};
+export type BriefingPendingReviewData = {
+assertion: string,
+disposition: App.Reviews.Disposition,
+review_status: App.Reviews.ReviewStatus,
+};
+export type BriefingSupportData = {
+assertion: string,
+observations: string[],
+evidence: string[],
+withheld_evidence: number,
+};
+export type BriefingTimelineData = {
+items: App.Data.TimelineItemData[],
+older_available: boolean,
+older_than: string | null,
+truncated: boolean,
 };
 export type BulkEntityResponse = {
 results: App.Data.BulkEntityResult[],

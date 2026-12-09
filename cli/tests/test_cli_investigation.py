@@ -84,6 +84,30 @@ BRIEFING: dict[str, Any] = {
             },
         }
     ],
+    "as_of": None,
+    "support": [
+        {
+            "assertion": "AST-1",
+            "observations": ["OBS-3"],
+            "evidence": ["EVD-2"],
+            "withheld_evidence": 1,
+        }
+    ],
+    "pending_review": [{"assertion": "AST-1", "disposition": "proposed", "review_status": "stale"}],
+    "timeline": {
+        "items": [
+            {
+                "reference": "OBS-3",
+                "title": "Login from 203.0.113.7",
+                "type_label": "Authentication",
+                "content_withheld": False,
+                "time": {"earliest": "2026-10-14T02:14:07+00:00", "latest": None},
+            }
+        ],
+        "older_available": True,
+        "older_than": "2026-10-14T02:14:07+00:00",
+        "truncated": False,
+    },
     "actions": [
         {"reference": "ACT-4", "status": "planned", "actor": "SOC", "summary": "Isolate FILE-01"}
     ],
@@ -136,6 +160,10 @@ def test_briefing_prints_everything_needed_to_resume() -> None:
         "AST-1  r2 [medium] A payload ran.",
         "AST-7  ENT-1 coverage investigated_no_evidence [accepted, reviewed]",
         "ACT-4  [planned] SOC: Isolate FILE-01",
+        "AST-1  observations OBS-3; evidence EVD-2, 1 Evidence withheld",
+        "AST-1  [proposed, stale]",
+        "OBS-3  Login from 203.0.113.7",
+        "older items exist: imladris timeline show INC-1 --to 2026-10-14T02:14:07+00:00",
         "Out of budget",
         "based on revision r1",
     ):
@@ -194,6 +222,18 @@ def test_a_stale_revision_is_reported() -> None:
     )
     code, _ = server.run("revise", "INC-1", "INV-1", "--status", "paused", "--reason", "x")
     assert code == 1
+
+
+def test_briefing_and_show_take_an_as_of_time() -> None:
+    server = InvestigationServer(
+        (200, {**BRIEFING, "as_of": "2026-12-10T10:30:00+00:00"}), (200, INVESTIGATION)
+    )
+    assert "as of 2026-12-10 10:30" in server.ok(
+        "briefing", "INC-1", "INV-1", "--as-of", "2026-12-10T10:30:00Z"
+    )
+    assert server.requests[0].url.params["as_of"] == "2026-12-10T10:30:00Z"
+    server.ok("show", "INC-1", "INV-1", "--as-of", "2026-12-10T10:30:00Z")
+    assert server.requests[1].url.params["as_of"] == "2026-12-10T10:30:00Z"
 
 
 def test_link_a_coverage_state_assertion() -> None:

@@ -14,6 +14,7 @@ app = typer.Typer(
 INCIDENT = typer.Argument(metavar="INCIDENT", help="Incident reference (INC-1) or id")
 INVESTIGATION = typer.Argument(metavar="INVESTIGATION", help="Investigation reference (INV-1)")
 STATUSES = "open, paused or concluded"
+AS_OF = Annotated[str | None, typer.Option("--as-of", help="As it stood then (an ISO time)")]
 
 
 def _window(i: dict[str, Any]) -> str:
@@ -61,9 +62,10 @@ def _rows(items: list[dict[str, Any]]) -> str:
 
 def _briefing(b: dict[str, Any]) -> str:
     incident = b["incident"]
+    read = f"as of {utc(b['as_of'])}" if b["as_of"] else f"read {utc(b['generated_at'])}"
     out = [
         f"Briefing for {b['investigation']['reference']} in {incident['reference']} "
-        f"({incident['title']}), read {utc(b['generated_at'])}",
+        f"({incident['title']}), {read}",
         "",
         _render(b["investigation"]),
         "",
@@ -106,11 +108,38 @@ def _briefing(b: dict[str, Any]) -> str:
         )
     if not b["coverage"]:
         out.append("  none recorded")
+    out += ["", "What supports the linked Assertions (references only):"]
+    for sup in b["support"]:
+        withheld = (
+            f", {sup['withheld_evidence']} Evidence withheld" if sup["withheld_evidence"] else ""
+        )
+        out.append(
+            f"  {sup['assertion']}  observations {', '.join(sup['observations']) or 'none'}; "
+            f"evidence {', '.join(sup['evidence']) or 'none'}{withheld}"
+        )
+    if not b["support"]:
+        out.append("  none")
+    out += ["", "Waiting for a Reviewer:"]
+    for w in b["pending_review"]:
+        out.append(f"  {w['assertion']}  [{w['disposition']}, {w['review_status']}]")
+    if not b["pending_review"]:
+        out.append("  none")
     out += ["", "Actions on the scope Entities (newest first):"]
     for act in b["actions"]:
         out.append(f"  {act['reference']}  [{act['status']}] {act['actor']}: {act['summary']}")
     if not b["actions"]:
         out.append("  none")
+    timeline = b["timeline"]
+    out += ["", "Timeline inside the window (newest first):"]
+    for item in timeline["items"]:
+        at = item["time"]["earliest"] or item["time"]["latest"]
+        title = "withheld" if item["content_withheld"] else (item["title"] or item["type_label"])
+        out.append(f"  {utc(at) if at else 'unknown time'}  {item['reference']}  {title}")
+    if not timeline["items"]:
+        out.append("  nothing in the window")
+    if timeline["older_available"]:
+        ref, to = incident["reference"], timeline["older_than"]
+        out.append(f"  older items exist: imladris timeline show {ref} --to {to}")
     out += ["", "History (newest first):"]
     for h in b["history"]:
         out.append(
@@ -144,10 +173,16 @@ def show(
     ctx: typer.Context,
     incident: Annotated[str, INCIDENT],
     investigation: Annotated[str, INVESTIGATION],
+    as_of: AS_OF = None,
 ) -> None:
     """Show one Investigation (use `briefing` to resume work on it)."""
     st = state(ctx)
-    emit(st, st.api.get(f"/incidents/{incident}/investigations/{investigation}"), _render)
+    params = {"as_of": as_of} if as_of else None
+    emit(
+        st,
+        st.api.get(f"/incidents/{incident}/investigations/{investigation}", params=params),
+        _render,
+    )
 
 
 @app.command()
@@ -155,14 +190,18 @@ def briefing(
     ctx: typer.Context,
     incident: Annotated[str, INCIDENT],
     investigation: Annotated[str, INVESTIGATION],
+    as_of: AS_OF = None,
 ) -> None:
     """Everything needed to resume an Investigation: start here, not from the Incident's lists.
 
     Scope, Open Questions, the Agent Runs and Assertions so far, and the history with reasons.
     """
     st = state(ctx)
+    params = {"as_of": as_of} if as_of else None
     emit(
-        st, st.api.get(f"/incidents/{incident}/investigations/{investigation}/briefing"), _briefing
+        st,
+        st.api.get(f"/incidents/{incident}/investigations/{investigation}/briefing", params=params),
+        _briefing,
     )
 
 
