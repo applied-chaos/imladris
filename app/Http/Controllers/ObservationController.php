@@ -90,11 +90,12 @@ final class ObservationController extends Controller
     }
 
     /**
-     * One Observation by UUID or reference (`OBS-1`), with its event, source fields, time, citations, provenance and Entity links.
+     * One Observation by UUID or reference (`OBS-1`), with its event, source fields, time, citations, provenance and Entity links;
+     * `content_withheld` with no content when it cites Evidence whose bytes the caller may not read.
      */
     #[Response(200, 'The Observation', type: 'ObservationData')]
     #[Response(403, 'Needs observation.read on the Incident')]
-    #[Response(404, 'No such Observation on the Incident, or one citing Evidence the caller may not see')]
+    #[Response(404, 'No such Observation on the Incident')]
     #[RequiresCapability(Capability::ObservationRead)]
     public function show(Request $request, string $incident, string $observation): ObservationData
     {

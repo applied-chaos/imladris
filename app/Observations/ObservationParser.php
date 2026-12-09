@@ -8,6 +8,7 @@ use App\Purges\Frozen;
 use App\Entities\Entities;
 use App\Entities\Entity;
 use App\Evidence\EvidenceItem;
+use App\Evidence\EvidenceState;
 use App\Evidence\EvidenceVisibility;
 use App\Evidence\Reference;
 use App\Evidence\ReferenceKind;
@@ -269,6 +270,11 @@ final class ObservationParser
             $item = $items[$ref] ??= EvidenceItem::query()->where('incident_id', $incident->id)->whereIdOrReference($ref)->first();
             if (! $item instanceof EvidenceItem || ! $visibility->canSee($item)) {
                 $this->fail("{$at}/item", "No Evidence Item {$ref} on this Incident.");
+
+                continue;
+            }
+            if ($item->state === EvidenceState::Failed) {
+                $this->fail("{$at}/item", "{$item->reference} failed verification: its bytes are not what was claimed, so it cannot be cited.");
 
                 continue;
             }

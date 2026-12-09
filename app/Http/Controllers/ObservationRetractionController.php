@@ -32,7 +32,7 @@ final class ObservationRetractionController extends Controller
     #[Response(201, 'Retracted', type: 'RetractionData')]
     #[Response(200, 'Already retracted the same way', type: 'RetractionData')]
     #[Response(403, 'Needs observation.retract on the Incident')]
-    #[Response(404, 'No such Observation on the Incident, or one citing Evidence the caller may not see')]
+    #[Response(404, 'No such Observation on the Incident')]
     #[Response(409, 'Already retracted with another reason or replacement')]
     #[Response(410, 'The Observation is purged or being purged')]
     #[Response(422, 'No reason, or the replacement is not a live Observation of the Incident')]

@@ -211,3 +211,13 @@ it('keeps a literal empty object in the event an object', function (): void {
     $stored = Observation::query()->findOrFail(Json::string($response, 'observation.id'));
     expect($stored->event)->toContain('"unmapped": {}')->and($stored->eventTree()['unmapped'] ?? null)->toBe([]);
 });
+
+it('refuses to cite Evidence whose bytes failed verification', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $item = Observed::evidence($incident, by: $investigator);
+    DB::table('evidence_items')->where('id', $item->id)->update(['state' => 'failed', 'failure' => 'digest mismatch']);
+
+    Api::as($investigator)->post(Observed::path($incident), Observed::body($item))->assertUnprocessable()
+        ->assertJsonPath('errors./evidence/0/item.0', fn (string $m): bool => str_contains($m, 'failed verification'));
+});
