@@ -1,6 +1,8 @@
 # Product Requirements Document — Agent-Native Security Incident Investigation Platform
 
-**Version:** 0.1 | **Status:** Draft for review | **Deployment:** Self-hosted on AWS
+**Version:** 0.1 | **Status:** Adopted as the product spec; annotated with the decisions that settled or changed it | **Deployment:** Self-hosted on AWS
+
+Blockquotes marked **Decision** link the accepted ADRs ([0041](decisions/0041-immutable-revisions-for-investigation-knowledge.md) to [0049](decisions/0049-observations-as-pinned-ocsf-events.md)) that settled or changed a requirement. Where a note and the original text differ, the ADR wins. Vocabulary is in [`GLOSSARY.md`](../GLOSSARY.md). Section 13 stays open.
 
 ## 1. Executive summary
 
@@ -39,7 +41,7 @@ These figures are planning context, not independently verified findings. The sys
 - Live SIEM ingestion, endpoint agents or continuous network monitoring.
 - Automated production remediation or offensive execution.
 - Autonomous acceptance of AI-generated conclusions.
-- Mandatory full OCSF compliance for every record.
+- Mandatory full OCSF compliance for every record. (Observations are nevertheless OCSF events from day one; see the note under FR-20 and [ADR 0049](decisions/0049-observations-as-pinned-ocsf-events.md).)
 - Dedicated graph databases, search clusters or microservices without demonstrated need.
 - Integrating DFIR-IRIS or Timesketch as core dependencies.
 
@@ -55,6 +57,8 @@ These figures are planning context, not independently verified findings. The sys
 | Read-only stakeholder | View authorised timelines, findings and reports |
 
 Permissions must be scoped by incident and capability. Agent identities must be distinct from human identities. Investigation permissions must not confer production execution permissions.
+
+> **Decision:** Roles are granted per Incident, apply to its sub-incidents and map to capabilities through a fixed matrix in code. Agents are their own Principal kind with scoped, revocable tokens and never hold Reviewer; MFA for people is the identity provider's job. See [ADR 0043](decisions/0043-incident-roles-and-agent-principals.md).
 
 ## 5. Canonical domain model
 
@@ -80,19 +84,27 @@ Permissions must be scoped by incident and capability. Agent identities must be 
 
 Use stable UUIDs or ULIDs. Keep frequently queried fields relational and use JSONB for versioned, type-specific payloads. All references must be validated. Evidence links must support many-to-many relationships.
 
+> **Decision:** Knowledge records are stored as immutable Revisions behind a head row, and links name the exact Revision they were made against ([ADR 0041](decisions/0041-immutable-revisions-for-investigation-knowledge.md)). Evidence tables are insert-only. Observations are immutable and corrected by Retraction; estate status is a State Assertion ([ADR 0045](decisions/0045-immutable-observations-and-state-assertions.md)). Entities are resolved before they are registered, merged by redirect and split by moving identifiers ([ADR 0047](decisions/0047-entity-resolution-and-merge-by-redirect.md)). Observations are our envelope plus a pinned OCSF 1.10.0 event ([ADR 0049](decisions/0049-observations-as-pinned-ocsf-events.md)). IDs are UUIDv7 with a per-type display reference such as `AST-7` ([ADR 0044](decisions/0044-one-versioned-api-and-cli-as-agent-client.md)).
+
 ### Knowledge and evidence semantics
 
 Evidence is immutable; knowledge is revisable. Observations describe source content, while assertions interpret it. A hypothesis is a proposed assertion with unresolved support. Evidence and observations may support, contradict or contextualise assertions. A claim must not become confirmed merely because multiple agents repeat the same source.
 
 Maintain revision-specific links and prevent circular reasoning dependencies. Changes to source trust or timestamp interpretation must flag dependent conclusions for reassessment rather than silently rewriting history.
 
+> **Decision:** The one exception to immutability is an Administrator Purge, which removes content and leaves a tombstone ([ADR 0048](decisions/0048-administrator-purge-with-tombstones.md)).
+
 ### Temporal model
 
 Store occurrence time or uncertainty interval, original timestamp and timezone, recorded time, discovery time and import time where available. Preserve clock-skew corrections and their rationale. Distinguish event occurrence from state validity and database transaction time. Support as-of queries for what was believed at a previous date. Unknown times must remain unknown rather than being replaced by ingestion time.
 
+> **Decision:** Time is an interval with the original text kept; clock-skew corrections are separate records applied in views ([ADR 0046](decisions/0046-time-as-interval-with-original-text.md)). As-of means the Revision with the highest `recorded_at` at or before T ([ADR 0041](decisions/0041-immutable-revisions-for-investigation-knowledge.md)).
+
 ### Confidence and review
 
 Confidence levels: unknown, low, medium, high. High requires strong, relevant support and consideration of material contradictions; medium indicates credible but incomplete support; low indicates weak or indirect support. Store rationale and evidence dependencies. Track assertion disposition separately (proposed, accepted, disputed, refuted, superseded, withdrawn) and review status separately. Do not generate uncalibrated numerical probabilities. Human approval is not proof of correctness.
+
+> **Decision:** Only a Reviewer on the Incident may accept, dispute, refute or supersede an Assertion; people may review their own, Agents never ([ADR 0043](decisions/0043-incident-roles-and-agent-principals.md)).
 
 ## 6. Functional requirements
 
@@ -120,11 +132,17 @@ Confidence levels: unknown, low, medium, high. High requires strong, relevant su
 | FR-18 | P1 | Attack/evidence graph: show typed, time-bounded relationships, confidence and evidence; traverse upstream/downstream dependencies. |
 | FR-19 | P1 | Investigation coordination: task claiming, leases, coverage records and outstanding questions. |
 | FR-20 | P1 | Progressive OCSF normalisation with pinned schema versions, validation and preservation of unmapped source fields. |
+
+> **Decision:** **FR-01, FR-02:** intake goes through presigned staging and content-addressed originals ([ADR 0042](decisions/0042-evidence-intake-through-staging.md)); Purge is the only way bytes are deleted ([ADR 0048](decisions/0048-administrator-purge-with-tombstones.md)). **FR-03:** [ADR 0047](decisions/0047-entity-resolution-and-merge-by-redirect.md). **FR-05:** Observations are pinned OCSF 1.10.0 events inside our envelope from the MVP, not a P1 mapping; verbatim `source_fields` are always kept ([ADR 0049](decisions/0049-observations-as-pinned-ocsf-events.md)). **FR-06, FR-07:** Revisions ([ADR 0041](decisions/0041-immutable-revisions-for-investigation-knowledge.md)), Retraction ([ADR 0045](decisions/0045-immutable-observations-and-state-assertions.md)), review rights ([ADR 0043](decisions/0043-incident-roles-and-agent-principals.md)). **FR-09:** one versioned API at `/api/v1` for UI, CLI and Agents ([ADR 0044](decisions/0044-one-versioned-api-and-cli-as-agent-client.md)). **FR-12:** State Assertions ([ADR 0045](decisions/0045-immutable-observations-and-state-assertions.md)). **FR-14:** audit is append-only with one audited Purge exception ([ADR 0048](decisions/0048-administrator-purge-with-tombstones.md)). **FR-20:** the original P1 scope is brought forward for Observations by [ADR 0049](decisions/0049-observations-as-pinned-ocsf-events.md); offline validation, no runtime call to the OCSF schema server.
+
 | FR-21 | P2 | Automated correlation suggestions, contradiction detection and semantic retrieval, subject to review. |
 
 ## 7. Agent integration contract
 
 Agents are first-class authenticated clients. REST is the MVP interface; MCP is a proposed convenience layer. Neither may bypass domain validation or authorisation.
+
+> **Decision:** One API serves every client; the Python CLI is the reference agent client and `skills/imladris` teaches Agents to use it. `Idempotency-Key` is required for Agent Principals, and bulk endpoints return per-item results ([ADR 0044](decisions/0044-one-versioned-api-and-cli-as-agent-client.md)). Agents get access only through Role Grants ([ADR 0043](decisions/0043-incident-roles-and-agent-principals.md)).
+
 
 Suggested operations: `register_evidence`, `register_entity`, `resolve_entity`, `add_observation`, `bulk_import_observations`, `submit_assertion`, `link_evidence`, `challenge_assertion`, `record_assessment`, `record_action`, `record_vulnerability`, `search_evidence`, `get_timeline`, `get_entity_history`, `claim_investigation`, `record_coverage`.
 
@@ -180,7 +198,7 @@ All views must enforce the same permissions and clearly distinguish observed fac
 | Compute | AWS EC2 |
 | Packaging | Docker; Docker Compose proposed |
 
-EC2 runs application containers only. PostgreSQL and Valkey are AWS-managed services, not local containers. Use one application image with separate process containers for FrankenPHP, Horizon, Reverb and scheduler. Proposed frontend: Inertia with Vue or React; final selection pending.
+EC2 runs application containers only. PostgreSQL and Valkey are AWS-managed services, not local containers. Use one application image with separate process containers for FrankenPHP, Horizon, Reverb and scheduler. Frontend: Inertia with Vue ([ADR 0013](decisions/0013-inertia-vue-and-separate-json-api.md)); PHP and PostgreSQL per [ADR 0012](decisions/0012-php-laravel-and-postgresql.md).
 
 ```mermaid
 flowchart TD
@@ -203,6 +221,8 @@ flowchart TD
 
 PostgreSQL is authoritative for investigation knowledge; S3 is authoritative for stored evidence bytes; Valkey is operational state, not the sole durable record of work. Use transactional outbox and idempotent consumers for durable processing and notifications. Publish Reverb notifications only after commit. Use PostgreSQL full-text search, JSONB, indexes and recursive CTEs initially; partition high-volume observations only when measurements justify it.
 
+> **Decision:** Evidence bytes go to a staging prefix by presigned multipart upload, are verified by a Horizon job and copied to `originals/sha256/<digest>`; derived artefacts have their own prefix. Dev uses SeaweedFS, production uses S3 ([ADR 0042](decisions/0042-evidence-intake-through-staging.md)).
+
 ### Evidence processing
 
 Register acquisition → upload to restricted staging → verify digest and size → preserve original → extract using isolated workers → validate observations → commit records → update projections. Record parser version, input/output digests and errors. Failed processing must be recoverable without modifying original evidence. Do not execute uploaded files; defend against archive traversal, decompression bombs and malicious content.
@@ -210,6 +230,8 @@ Register acquisition → upload to restricted staging → verify digest and size
 ### Standards
 
 OCSF for suitable technical observations; MITRE ATT&CK for attacker behaviour classification; CVE/CWE/CVSS for vulnerability metadata; W3C PROV concepts for derivation; STIX 2.1 optionally for threat intelligence exchange; JSON Schema/OpenAPI for submission contracts. Preserve standard versions. Do not force assertions, custody records or staff decisions into OCSF.
+
+> **Decision:** OCSF is pinned to 1.10.0 and vendored for offline validation ([ADR 0049](decisions/0049-observations-as-pinned-ocsf-events.md)).
 
 ## 10. Security and non-functional requirements
 
@@ -259,14 +281,14 @@ Track evidence-linked finding coverage, unresolved contradictions, asset investi
 |---|---|
 | Incomplete or tampered logs | Preserve source provenance, record gaps and reassess dependent claims |
 | Agent hallucination or repeated source evidence | Structured submissions, independent corroboration and human review |
-| Clock skew and ambiguous identities | Temporal identifiers, uncertainty intervals and audited resolution |
+| Clock skew and ambiguous identities | Temporal identifiers, uncertainty intervals and audited resolution ([ADR 0046](decisions/0046-time-as-interval-with-original-text.md), [ADR 0047](decisions/0047-entity-resolution-and-merge-by-redirect.md)) |
 | Evidence volumes unknown | Inventory and benchmark representative data before sizing |
 | Single EC2 failure | Off-instance durable state, restore tests; decide availability requirements |
 | Queue loss or eviction | Durable manifests/outbox, reconciliation and appropriate Valkey configuration |
-| Legal retention and sensitive data | Confirm retention, Object Lock mode, access and disclosure policy |
-| Frontend and authentication | Select UI framework, identity provider and agent authentication scheme |
+| Legal retention and sensitive data | Confirm retention, Object Lock mode, access and disclosure policy. Object Lock waits for legal review and would constrain Purge ([ADR 0042](decisions/0042-evidence-intake-through-staging.md), [ADR 0048](decisions/0048-administrator-purge-with-tombstones.md)) |
+| Frontend and authentication | Open: identity provider choice. Settled: Vue ([ADR 0013](decisions/0013-inertia-vue-and-separate-json-api.md)), agent tokens ([ADR 0043](decisions/0043-incident-roles-and-agent-principals.md)) |
 | AWS sizing and topology | Decide region, RDS Multi-AZ, Valkey topology, RPO/RTO and network access |
-| Standards and schemas | Pin OCSF version, finalise claim taxonomy and API versioning |
+| Standards and schemas | Open: claim taxonomy. Settled: OCSF 1.10.0 pinned ([ADR 0049](decisions/0049-observations-as-pinned-ocsf-events.md)), API versioning ([ADR 0044](decisions/0044-one-versioned-api-and-cli-as-agent-client.md)) |
 | Existing evidence formats | Inventory formats, volumes, paths and acquisition history |
 
 ## 14. Architectural principles
