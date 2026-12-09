@@ -126,13 +126,36 @@ final class Investigations
     }
 
     /**
+     * Removes a link from the Investigation's Briefing. Unlinking what is not linked changes nothing, so a retry is safe; the
+     * link row and its audit trail stay, and the same target can be linked again.
+     */
+    public function unlink(Investigation $investigation, InvestigationLinkKind $kind, ?string $reference, RevisionContext $context): void
+    {
+        $attributes = match ($kind) {
+            InvestigationLinkKind::AgentRun => ['agent_run_id' => $this->knownRun($reference)->id],
+            InvestigationLinkKind::Assertion, InvestigationLinkKind::CoverageStateAssertion => ['assertion_id' => $this->assertion($investigation, $reference)->id],
+        };
+
+        DB::transaction(function () use ($investigation, $kind, $attributes, $context): void {
+            $link = InvestigationLink::query()->where('investigation_id', $investigation->id)->where('kind', $kind->value)->where($attributes)->whereNull('unlinked_at')->lockForUpdate()->first();
+            if ($link === null) {
+                return;
+            }
+            $before = $link->getAttributes();
+            $changes = ['unlinked_at' => Date::now(), 'unlinked_by_id' => $context->author->id, 'unlinked_in_run_id' => $context->agentRunId];
+            InvestigationLink::query()->whereKey($link->id)->update($changes);
+            AuditTrail::append(AuditEntity::InvestigationLinks, $link->id, AuditAction::Updated, $context->author->id, $before, [...$before, ...$changes]);
+        });
+    }
+
+    /**
      * @param  array<string, string>  $attributes  the column that names the target, and its value
      *
      * @phpstan-impure
      */
     private function existingLink(Investigation $investigation, InvestigationLinkKind $kind, array $attributes): ?InvestigationLink
     {
-        return InvestigationLink::query()->where('investigation_id', $investigation->id)->where('kind', $kind->value)->where($attributes)->first();
+        return InvestigationLink::query()->where('investigation_id', $investigation->id)->where('kind', $kind->value)->where($attributes)->whereNull('unlinked_at')->first();
     }
 
     private function payload(InvestigationContent $content): InvestigationPayload
@@ -180,10 +203,21 @@ final class Investigations
     private function run(Investigation $investigation, ?string $reference, RevisionContext $context): AgentRun
     {
         $id = $reference ?? $context->agentRunId;
-        $run = $id === null ? null : AgentRun::query()->find($id);
+        $run = $id === null ? null : AgentRun::query()->whereIdOrReference($id)->first();
         $linkable = $run !== null && ($run->incident_id === $investigation->incident_id || ($run->incident_id === null && Standing::of($run->agent)->can(Capability::RunRecord, $investigation->incident)));
         if (! $linkable) {
             $message = $id === null ? 'Name the Agent Run to link; only an Agent writing in a Run may leave it out.' : 'No such Agent Run for this Incident.';
+            throw new ApiException(422, 'validation.failed', $message, ['agent_run' => [$message]]);
+        }
+
+        return $run;
+    }
+
+    private function knownRun(?string $reference): AgentRun
+    {
+        $run = $reference === null ? null : AgentRun::query()->whereIdOrReference($reference)->first();
+        if ($run === null) {
+            $message = 'No such Agent Run.';
             throw new ApiException(422, 'validation.failed', $message, ['agent_run' => [$message]]);
         }
 

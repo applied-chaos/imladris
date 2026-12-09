@@ -7,6 +7,7 @@ namespace App\Investigations;
 use App\Incidents\Incident;
 use App\References\ReferenceType;
 use App\Revisions\RevisedRecord;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -50,10 +51,18 @@ final class Investigation extends RevisedRecord
         return $this->hasMany(OpenQuestion::class)->orderBy('created_at')->orderBy('id');
     }
 
-    /** @return HasMany<InvestigationLink, $this> */
-    public function links(): HasMany
+    /**
+     * The links in force now, or at `$at`; unlinked ones stay in the table and the audit log.
+     *
+     * @return HasMany<InvestigationLink, $this>
+     */
+    public function links(?CarbonImmutable $at = null): HasMany
     {
-        return $this->hasMany(InvestigationLink::class)->orderBy('created_at')->orderBy('id');
+        $links = $this->hasMany(InvestigationLink::class)->orderBy('created_at')->orderBy('id');
+
+        return $at === null
+            ? $links->whereNull('unlinked_at')
+            : $links->where('created_at', '<=', $at)->where(static fn ($q) => $q->whereNull('unlinked_at')->orWhere('unlinked_at', '>', $at));
     }
 
     /** The Incident's Investigation named by id or `INV-n`, with its Incident loaded; 404 otherwise. */

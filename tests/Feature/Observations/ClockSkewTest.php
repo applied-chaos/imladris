@@ -8,6 +8,7 @@ use App\Incidents\Role;
 use App\Observations\ClockSkew\ClockSkewCorrection;
 use App\Observations\Observation;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Agents;
 use Tests\Support\Api;
 use Tests\Support\Estate;
 use Tests\Support\Incidents;
@@ -159,4 +160,17 @@ it('corrects each end of an interval by its own window and marks the Observation
     expect($whole->json('observation.time.skew.partial'))->toBeFalse();
     $timeline = $api->get('/api/v1/incidents/'.$incident->reference.'/timeline')->assertOk();
     expect(collect(Json::rows($timeline, 'data'))->firstWhere('reference', Json::string($edge, 'observation.reference')))->toHaveKey('time.skew.partial');
+});
+
+it('records the Agent Run that wrote a correction', function (): void {
+    $incident = Incidents::create();
+    $item = Observed::evidence($incident);
+    $agent = Agents::create();
+    Incidents::grant($agent, $incident, Role::Investigator);
+    $run = Agents::openRun($agent);
+
+    $human = Api::as(Incidents::holding(Role::Investigator, $incident))->post(skewPath($incident), fastClock($item->reference, ['valid_from' => '2026-11-02T00:00:00Z', 'valid_until' => '2026-11-03T00:00:00Z']))->assertCreated();
+    $made = Agents::api($agent)->inRun($run->id)->idempotent('skew')->post(skewPath($incident), fastClock($item->reference))->assertCreated();
+
+    expect($made->json('agent_run_id'))->toBe($run->id)->and($human->json('agent_run_id'))->toBeNull();
 });

@@ -16,6 +16,7 @@ final class RoleGrantData extends Data
 {
     public function __construct(
         public string $id,
+        public string $reference,
         public int $version,
         public string $incident_id,
         public string $incident_reference,
@@ -33,6 +34,7 @@ final class RoleGrantData extends Data
     {
         return new self(
             $grant->id,
+            $grant->reference,
             $grant->version,
             $grant->incident_id,
             $grant->incident->reference,

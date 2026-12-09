@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Panel from '@/components/ui/Panel.vue';
 import RecordView from '@/components/ui/RecordView.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
+import { statusLabels as actionLabels, statusTones as actionTones } from '@/lib/actions';
 import { assertionHref, confidenceLabels, confidenceTones } from '@/lib/assertions';
 import { stateBadge } from '@/lib/estate';
 import { questionLabels, questionTones, statusLabels, statusTones, windowText } from '@/lib/investigations';
@@ -29,6 +31,9 @@ const investigation = computed(() => briefing.value.investigation);
         </template>
 
         <div class="stack">
+            <Alert v-if="briefing.as_of" tone="info">
+                This is the Investigation as it stood <Time :at="briefing.as_of" suffix />. <Link :href="`/incidents/${incident}/investigations/${investigation.reference}`">Show it now</Link>
+            </Alert>
             <p v-if="investigation.conclusion"><strong>Conclusion:</strong> {{ investigation.conclusion }}</p>
 
             <Panel title="Scope">
@@ -93,6 +98,58 @@ const investigation = computed(() => briefing.value.investigation);
                         <td><Badge :tone="reviewTones[assertion.review_status]">{{ reviewLabels[assertion.review_status] }}</Badge></td>
                     </tr>
                 </DataTable>
+            </Panel>
+
+            <Panel title="What supports them" :count="briefing.support.length" bare>
+                <p v-if="briefing.support.length === 0" class="panel-body muted">Nothing to support: no Assertion is linked.</p>
+                <DataTable v-else caption="Observations and Evidence Items behind each linked Assertion" bare>
+                    <template #head><tr><th scope="col">Assertion</th><th scope="col">Observations</th><th scope="col">Evidence</th><th scope="col" class="num">Withheld</th></tr></template>
+                    <tr v-for="support in briefing.support" :key="support.assertion">
+                        <td class="mono nowrap"><Link :href="assertionHref(incident, support.assertion)">{{ support.assertion }}</Link></td>
+                        <td class="mono">{{ support.observations.join(', ') || 'none' }}</td>
+                        <td class="mono">{{ support.evidence.join(', ') || 'none' }}</td>
+                        <td class="num">{{ support.withheld_evidence }}</td>
+                    </tr>
+                </DataTable>
+            </Panel>
+
+            <Panel title="Waiting for a Reviewer" :count="briefing.pending_review.length" bare>
+                <p v-if="briefing.pending_review.length === 0" class="panel-body muted">Every linked Assertion has a current Review.</p>
+                <DataTable v-else caption="Linked Assertions that need a Reviewer" bare>
+                    <template #head><tr><th scope="col">Assertion</th><th scope="col">Disposition</th><th scope="col">Review</th></tr></template>
+                    <tr v-for="waiting in briefing.pending_review" :key="waiting.assertion">
+                        <td class="mono nowrap"><Link :href="assertionHref(incident, waiting.assertion)">{{ waiting.assertion }}</Link></td>
+                        <td><Badge :tone="dispositionTones[waiting.disposition]">{{ dispositionLabels[waiting.disposition] }}</Badge></td>
+                        <td><Badge :tone="reviewTones[waiting.review_status]">{{ reviewLabels[waiting.review_status] }}</Badge></td>
+                    </tr>
+                </DataTable>
+            </Panel>
+
+            <Panel title="Actions on the scope" :count="briefing.actions.length" bare>
+                <p v-if="briefing.actions.length === 0" class="panel-body muted">No Action has been taken on the scope Entities.</p>
+                <DataTable v-else caption="Actions taken on the scope Entities, newest first" bare>
+                    <template #head><tr><th scope="col">Reference</th><th scope="col">Status</th><th scope="col">Who</th><th scope="col">What</th></tr></template>
+                    <tr v-for="action in briefing.actions" :key="action.id">
+                        <td class="mono nowrap">{{ action.reference }}</td>
+                        <td><Badge :tone="actionTones[action.status]">{{ actionLabels[action.status] }}</Badge></td>
+                        <td>{{ action.actor }}</td>
+                        <td>{{ action.summary }}</td>
+                    </tr>
+                </DataTable>
+            </Panel>
+
+            <Panel title="Timeline in the window" :count="briefing.timeline.items.length" bare>
+                <p v-if="briefing.timeline.items.length === 0" class="panel-body muted">Nothing in the Incident timeline falls inside this window.</p>
+                <DataTable v-else caption="The Incident timeline inside the Investigation window, oldest first" bare>
+                    <template #head><tr><th scope="col">Reference</th><th scope="col">Type</th><th scope="col">What</th><th scope="col">At (UTC)</th></tr></template>
+                    <tr v-for="item in briefing.timeline.items" :key="item.id">
+                        <td class="mono nowrap">{{ item.reference }}</td>
+                        <td>{{ item.type_label }}</td>
+                        <td>{{ item.content_withheld ? 'Withheld' : (item.title === item.type_label ? '' : (item.title ?? '')) }}</td>
+                        <td class="nowrap"><Time v-if="item.time.earliest ?? item.time.latest" :at="item.time.earliest ?? item.time.latest ?? ''" /></td>
+                    </tr>
+                </DataTable>
+                <p v-if="briefing.timeline.next_cursor" class="panel-body muted">More items follow: the timeline page lists the rest.</p>
             </Panel>
 
             <Panel title="Agent Runs" :count="briefing.runs.length" bare>

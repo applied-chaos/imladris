@@ -313,3 +313,32 @@ it('reports Vulnerability Instances as their accepted, reviewed State Assertions
     $before = $api->get(Reported::path($incident, '2026-12-10T09:15:00Z'))->assertOk();
     expect($before->json('report.vulnerabilities.0.readings.1'))->toBe(['dimension' => 'remediation', 'value' => 'in_progress', 'assertion' => $remediation]);
 });
+
+it('re-renders the same as_of to the same report after a Clock-skew Correction is revised or removed', function (string $later): void {
+    Reviewed::at('09:00:00');
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    [$reviewer] = Reviewed::reviewer($incident);
+    $item = Observed::evidence($incident, by: $investigator);
+    $observation = Json::string($api->post(Observed::path($incident), Observed::body($item))->assertCreated(), 'observation.reference');
+    [$reference, $revision] = Reviewed::propose($incident, $api, [['relation' => 'supports', 'observation' => $observation]]);
+    Reviewed::at('10:00:00');
+    Reviewed::review($reviewer, $incident, $reference, $revision)->assertCreated();
+    Reviewed::at('11:00:00');
+    $base = "/api/v1/incidents/{$incident->reference}/clock-skew-corrections";
+    $correction = $api->post($base, ['source' => $item->reference, 'offset_seconds' => -240, 'valid_from' => '2026-10-01T00:00:00Z', 'valid_until' => '2026-11-01T00:00:00Z', 'rationale' => 'ran 4 minutes fast'])->assertCreated();
+    Reviewed::at('12:00:00');
+    $first = $api->get(Reported::path($incident, '2026-12-10T11:30:00Z'))->assertOk();
+
+    Reviewed::at('13:00:00');
+    $path = $base.'/'.Json::string($correction, 'id');
+    $later === 'revised'
+        ? $api->patch($path, ['offset_seconds' => -300, 'version' => 1])->assertOk()
+        : $api->delete("{$path}?version=1")->assertNoContent();
+    Reviewed::at('14:00:00');
+    $again = $api->get(Reported::path($incident, '2026-12-10T11:30:00Z'))->assertOk();
+
+    expect(Json::column($first, 'kind', 'report.limitations'))->toContain('stale')
+        ->and($again->json('report'))->toBe($first->json('report'));
+})->with(['revised', 'removed']);

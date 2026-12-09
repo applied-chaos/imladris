@@ -6,6 +6,8 @@ namespace App\Auth\Allowlist;
 
 use App\Models\Principal;
 use App\Records\Record;
+use App\References\HasDisplayReference;
+use App\References\ReferenceType;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -18,7 +20,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class AllowlistEntry extends Record
 {
+    use HasDisplayReference;
+
     protected $table = 'allowlist_entries';
+
+    public static function referenceType(): ReferenceType
+    {
+        return ReferenceType::AllowlistEntry;
+    }
 
     public function rule(): AllowlistRule
     {
@@ -45,6 +54,6 @@ final class AllowlistEntry extends Record
     /** The live entry by id; 404 otherwise. */
     public static function named(string $id): self
     {
-        return self::query()->whereKey($id)->first() ?? throw new NotFoundHttpException;
+        return self::query()->whereIdOrReference($id)->first() ?? throw new NotFoundHttpException;
     }
 }

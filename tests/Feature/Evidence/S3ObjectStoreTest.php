@@ -15,16 +15,10 @@ use Tests\Support\Evidence;
 use Tests\Support\Incidents;
 use Tests\Support\Json;
 
-function scratchEndpoint(): string
+/** Two scratch buckets on the S3 named by EVIDENCE_TEST_S3_ENDPOINT (a test service like PostgreSQL), emptied and removed afterwards. */
+function withScratchS3(Closure $test): void
 {
-    $endpoint = getenv('EVIDENCE_TEST_S3_ENDPOINT');
-
-    return is_string($endpoint) ? $endpoint : '';
-}
-
-/** Two scratch buckets on the S3 named by EVIDENCE_TEST_S3_ENDPOINT, emptied and removed afterwards. */
-function withScratchS3(string $endpoint, Closure $test): void
-{
+    $endpoint = (string) getenv('EVIDENCE_TEST_S3_ENDPOINT');
     $client = new S3Client([
         'version' => 'latest',
         'region' => 'us-east-1',
@@ -40,19 +34,19 @@ function withScratchS3(string $endpoint, Closure $test): void
         $test($client, $bucket, $dropbox);
     } finally {
         foreach ([$bucket, $dropbox] as $name) {
+            $store = new S3ObjectStore($client, $client, $name);
             /** @var list<array{Key: string}> $objects */
             $objects = $client->listObjectsV2(['Bucket' => $name])['Contents'] ?? [];
             foreach ($objects as $object) {
-                $client->deleteObject(['Bucket' => $name, 'Key' => $object['Key']]);
+                $store->deleteAllVersions($object['Key']);
             }
             $client->deleteBucket(['Bucket' => $name]);
         }
     }
 }
 
-// Runs only when a scratch S3 (SeaweedFS or MinIO) is named; the gate stays free of an S3 service.
 it('uploads in parts to presigned URLs, verifies, stores by digest and shares bytes, against a real S3', function (): void {
-    withScratchS3(scratchEndpoint(), function (S3Client $client, string $bucket, string $dropbox): void {
+    withScratchS3(function (S3Client $client, string $bucket, string $dropbox): void {
         $store = new S3ObjectStore($client, $client, $bucket);
         app()->instance(ObjectStore::class, $store);
         config(['evidence.import_buckets' => [$dropbox], 'evidence.part_size' => 5 * 1024 * 1024]);
@@ -92,4 +86,30 @@ it('uploads in parts to presigned URLs, verifies, stores by digest and shares by
         expect($copied->state)->toBe(EvidenceState::Stored)->and($copied->evidence_object_id)->toBe($item->evidence_object_id)
             ->and(EvidenceItem::query()->count())->toBe(2);
     });
-})->skip(scratchEndpoint() === '', 'EVIDENCE_TEST_S3_ENDPOINT is not set.');
+});
+
+it('removes every version and delete marker of a key and leaves its neighbours, against a real S3', function (): void {
+    withScratchS3(function (S3Client $client, string $bucket): void {
+        $client->putBucketVersioning(['Bucket' => $bucket, 'VersioningConfiguration' => ['Status' => 'Enabled']]);
+        $store = new S3ObjectStore($client, $client, $bucket);
+        foreach (['one', 'two'] as $body) {
+            $client->putObject(['Bucket' => $bucket, 'Key' => 'originals/sha256/abc', 'Body' => $body]);
+        }
+        $client->deleteObject(['Bucket' => $bucket, 'Key' => 'originals/sha256/abc']);
+        $client->putObject(['Bucket' => $bucket, 'Key' => 'originals/sha256/abc', 'Body' => 'three']);
+        $client->putObject(['Bucket' => $bucket, 'Key' => 'originals/sha256/abcdef', 'Body' => 'neighbour']);
+        $keys = static function () use ($client, $bucket): array {
+            $listed = $client->listObjectVersions(['Bucket' => $bucket]);
+            /** @var list<array{Key: string}> $entries */
+            $entries = [...(array) ($listed['Versions'] ?? []), ...(array) ($listed['DeleteMarkers'] ?? [])];
+
+            return array_values(array_unique(array_column($entries, 'Key')));
+        };
+        expect($keys())->toEqualCanonicalizing(['originals/sha256/abc', 'originals/sha256/abcdef']);
+
+        $store->deleteAllVersions('originals/sha256/abc');
+        $store->deleteAllVersions('originals/sha256/abc');
+
+        expect($keys())->toBe(['originals/sha256/abcdef']);
+    });
+});

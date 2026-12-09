@@ -42,6 +42,20 @@ it('shows an Investigation as its Briefing', function (): void {
     );
 });
 
+it('shows the Briefing as of a time, and 404s before the Investigation existed', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $created = Api::as($investigator)->post(Investigated::path($incident), Investigated::body(Acted::server('FILE-01', $investigator)))->assertCreated();
+    Api::as($investigator)->post(Investigated::of($incident, $created, '/questions'), ['question' => 'Which share first?'])->assertCreated();
+    $path = "/incidents/{$incident->reference}/investigations/".Json::string($created, 'reference');
+
+    Web::as($investigator)->get("{$path}?as_of=2001-01-01T00:00:00Z")->assertNotFound();
+    Web::as($investigator)->get($path.'?as_of='.rawurlencode(now()->subYears(1)->toIso8601String()))->assertNotFound();
+    Web::as($investigator)->get($path.'?as_of='.rawurlencode(now()->addMinute()->toIso8601String()))->assertOk()->assertInertia(
+        fn (AssertableInertia $page) => $page->has('page.briefing.as_of')->has('page.briefing.open_questions', 1),
+    );
+});
+
 it('keeps both pages to people who may read Investigations on the Incident, and to its own Incident', function (): void {
     $incident = Incidents::create();
     $investigator = Incidents::holding(Role::Investigator, $incident);

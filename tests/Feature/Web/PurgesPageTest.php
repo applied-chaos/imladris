@@ -15,7 +15,7 @@ it('lists Purges for an Administrator', function (): void {
 
     Web::as($admin)->get('/settings/purges')->assertOk()->assertInertia(
         fn (AssertableInertia $page) => $page->component('Settings/Purges')->has('purges', 1)
-            ->where('purges.0.reference', $world->observation->reference)->where('purges.0.complete', true)->where('purges.0.reason', 'Wrong laptop'),
+            ->where('purges.0.subject_reference', $world->observation->reference)->where('purges.0.complete', true)->where('purges.0.reason', 'Wrong laptop'),
     );
 });
 

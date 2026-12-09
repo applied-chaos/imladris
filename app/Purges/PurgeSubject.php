@@ -22,7 +22,8 @@ enum PurgeSubject: string
             ReferenceType::Evidence => self::EvidenceItem,
             ReferenceType::Observation => self::Observation,
             ReferenceType::Assertion, ReferenceType::Entity, ReferenceType::Action, ReferenceType::Investigation, ReferenceType::Report,
-            ReferenceType::Vulnerability, ReferenceType::VulnerabilityInstance => null,
+            ReferenceType::Vulnerability, ReferenceType::VulnerabilityInstance, ReferenceType::AgentRun, ReferenceType::RoleGrant,
+            ReferenceType::Purge, ReferenceType::ClockSkewCorrection, ReferenceType::OpenQuestion, ReferenceType::AllowlistEntry => null,
         };
     }
 }

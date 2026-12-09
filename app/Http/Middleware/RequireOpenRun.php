@@ -14,7 +14,6 @@ use App\Models\Principal;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -40,7 +39,7 @@ final class RequireOpenRun
             throw new ApiException(422, 'run.required', 'Name an open Agent Run in the Agent-Run header: open one with POST /api/v1/agent-runs.', [self::HEADER => ['The Agent-Run header is required.']]);
         }
 
-        $run = Str::isUuid($id) ? AgentRun::query()->where('agent_id', $principal->id)->find($id) : null;
+        $run = AgentRun::query()->where('agent_id', $principal->id)->whereIdOrReference($id)->first();
         if ($run === null) {
             throw new ApiException(422, 'run.unknown', 'That Agent Run does not exist for this Agent.', [self::HEADER => ['No such Agent Run.']]);
         }
