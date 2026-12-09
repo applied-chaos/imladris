@@ -8,6 +8,7 @@ use Inertia\Testing\AssertableInertia;
 use Tests\Support\Api;
 use Tests\Support\Asserted;
 use Tests\Support\Incidents;
+use Tests\Support\Investigated;
 use Tests\Support\Json;
 use Tests\Support\Reviewed;
 use Tests\Support\Web;
@@ -77,4 +78,24 @@ it('renders the review queue page with stale Assertions first and the Reviewer c
             ->where('queue.items.0.reference', $stale)->where('queue.items.1.reference', $fresh)->where('queue.truncated', false)
             ->where('queue.incident.capabilities', fn (mixed $caps): bool => is_iterable($caps) && in_array('assertion.review', [...$caps], true)),
     );
+});
+
+it('shows Disposition, review status and Independent Support on Assertions in a Briefing', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    [$reviewer] = Reviewed::reviewer($incident);
+    $host = Asserted::host($investigator);
+    $created = $api->post(Investigated::path($incident), Investigated::body($host))->assertCreated();
+    $base = Investigated::of($incident, $created);
+    [$reference, $revision] = Reviewed::propose($incident, $api, [Asserted::supports(Asserted::observation($incident, $investigator))]);
+    $api->post("{$base}/links", ['kind' => 'assertion', 'assertion' => $reference])->assertCreated();
+    Reviewed::review($reviewer, $incident, $reference, $revision, 'dispute')->assertCreated();
+
+    $briefing = $api->get("{$base}/briefing")->assertOk();
+
+    expect($briefing->json('assertions.0.disposition'))->toBe('disputed')
+        ->and($briefing->json('assertions.0.review_status'))->toBe('reviewed')
+        ->and($briefing->json('assertions.0.review.decision'))->toBe('dispute')
+        ->and($briefing->json('assertions.0.independent_support.evidence_objects'))->toBe(1);
 });
