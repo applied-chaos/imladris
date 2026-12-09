@@ -100,6 +100,10 @@ final class ReviewStates
                 if ($observation !== null && $correction !== null && ($asOf === null || $correction->updated_at <= $asOf)) {
                     $changes[] = new SupportChange(SupportChangeKind::ClockSkew, CarbonImmutable::instance($correction->updated_at), $correction->sourceReference(), $via, "Clock-skew correction of {$correction->offset_seconds} seconds applies to {$observation->reference}: {$correction->rationale}");
                 }
+                $removed = $observation === null ? null : $this->skew->removedFor($observation);
+                if ($observation !== null && $removed?->deleted_at !== null && ($asOf === null || $removed->deleted_at <= $asOf)) {
+                    $changes[] = new SupportChange(SupportChangeKind::ClockSkew, CarbonImmutable::instance($removed->deleted_at), $removed->sourceReference(), $via, "Clock-skew correction of {$removed->offset_seconds} seconds no longer applies to {$observation->reference}: it was removed.");
+                }
             }
             foreach ($chain->revisions as $reached) {
                 $review = $latest[$reached['assertion_id']] ?? null;

@@ -26,6 +26,9 @@ final class SkewLookup
     /** @var array<string, Collection<int, ClockSkewCorrection>> */
     private array $byIncident = [];
 
+    /** @var array<string, Collection<int, ClockSkewCorrection>> */
+    private array $removedByIncident = [];
+
     public function for(Observation $observation): EffectiveTime
     {
         $earliest = $observation->occurred_earliest;
@@ -42,10 +45,26 @@ final class SkewLookup
         return new EffectiveTime($earliest?->addSeconds($correction->offset_seconds), $latest?->addSeconds($correction->offset_seconds), $correction);
     }
 
+    /** The latest tombstoned Correction that would cover the Observation now: its removal changed the Observation's time. */
+    public function removedFor(Observation $observation): ?ClockSkewCorrection
+    {
+        $removed = $this->removedByIncident[$observation->incident_id] ??= ClockSkewCorrection::onlyTrashed()
+            ->where('incident_id', $observation->incident_id)->with(ClockSkewCorrection::RELATIONS)->orderByDesc('deleted_at')->get();
+
+        return $this->matching($removed, $observation);
+    }
+
     private function correctionFor(Observation $observation): ?ClockSkewCorrection
     {
         $corrections = $this->byIncident[$observation->incident_id] ??= ClockSkewCorrection::query()
             ->where('incident_id', $observation->incident_id)->with(ClockSkewCorrection::RELATIONS)->orderBy('id')->get();
+
+        return $this->matching($corrections, $observation);
+    }
+
+    /** @param Collection<int, ClockSkewCorrection> $corrections */
+    private function matching(Collection $corrections, Observation $observation): ?ClockSkewCorrection
+    {
         if ($corrections->isEmpty()) {
             return null;
         }

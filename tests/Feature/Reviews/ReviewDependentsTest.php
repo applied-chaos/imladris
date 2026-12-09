@@ -112,3 +112,23 @@ it('flags an Assertion stale when a Clock-skew Correction now applies to an Obse
     expect($shown->json('review_status'))->toBe('stale')
         ->and($shown->json('support_changes.0'))->toMatchArray(['kind' => 'clock_skew', 'reference' => $item->reference, 'after_review' => true]);
 });
+
+it('flags an Assertion stale when a Clock-skew Correction behind it is removed after its Review', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    [$reviewer] = Reviewed::reviewer($incident);
+    $item = Observed::evidence($incident, by: $investigator);
+    $observation = Json::string($api->post(Observed::path($incident), Observed::body($item))->assertCreated(), 'observation.reference');
+    $correction = $api->post("/api/v1/incidents/{$incident->reference}/clock-skew-corrections", ['source' => $item->reference, 'offset_seconds' => -240, 'valid_from' => '2026-10-01T00:00:00Z', 'valid_until' => '2026-11-01T00:00:00Z', 'rationale' => 'ran 4 minutes fast'])->assertCreated();
+    [$reference, $revision] = Reviewed::propose($incident, $api, [['relation' => 'supports', 'observation' => $observation]]);
+    Reviewed::at('10:00:00');
+    Reviewed::review($reviewer, $incident, $reference, $revision)->assertCreated();
+
+    Reviewed::at('11:00:00');
+    $api->delete("/api/v1/incidents/{$incident->reference}/clock-skew-corrections/{$correction->json('id')}?version={$correction->json('version')}")->assertSuccessful();
+
+    $shown = dependentsShow($api, $incident, $reference);
+    expect($shown->json('review_status'))->toBe('stale')
+        ->and(array_column($shown->json('support_changes'), 'kind'))->toContain('clock_skew');
+});
