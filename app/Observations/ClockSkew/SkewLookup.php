@@ -6,10 +6,9 @@ namespace App\Observations\ClockSkew;
 
 use App\Observations\Observation;
 use App\Records\AuditEntity;
-use App\Support\Scalar;
+use App\Records\AuditHistory;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Applies Clock-skew Corrections to Observations for display. Make one per request (it caches per Incident) and never
@@ -63,36 +62,13 @@ final class SkewLookup
         return $this->matching($corrections, $observation);
     }
 
-    /**
-     * Each Correction of the Incident as its last audit row at or before `$asOf` left it: `live` ones in id order, `removed` ones
-     * (tombstoned by then) newest removal first.
-     *
-     * @return array{live: Collection<int, ClockSkewCorrection>, removed: Collection<int, ClockSkewCorrection>}
-     */
+    /** @return array{live: Collection<int, ClockSkewCorrection>, removed: Collection<int, ClockSkewCorrection>} the Incident's Corrections as they stood at `$asOf` */
     private function historic(string $incidentId): array
     {
-        $rows = DB::table('audit_log')->where('entity_type', AuditEntity::ClockSkewCorrections->value)->where('occurred_at', '<=', $this->asOf)
-            ->whereRaw("coalesce(after->>'incident_id', before->>'incident_id') = ?", [$incidentId])->orderBy('sequence')->get();
-        $last = [];
-        foreach ($rows as $row) {
-            $last[Scalar::string($row->entity_id)] = $row->after;
-        }
-        $live = [];
-        $removed = [];
-        foreach ($last as $id => $after) {
-            $attributes = is_string($after) ? json_decode($after, true, flags: JSON_THROW_ON_ERROR) : null;
-            if (! is_array($attributes)) {
-                continue;
-            }
-            $correction = new ClockSkewCorrection;
-            $correction->setRawAttributes($attributes, true);
-            $correction->exists = true;
-            ($attributes['deleted_at'] ?? null) === null ? $live[$id] = $correction : $removed[] = $correction;
-        }
-        ksort($live);
-        usort($removed, static fn (ClockSkewCorrection $a, ClockSkewCorrection $b): int => $b->deleted_at <=> $a->deleted_at);
+        assert($this->asOf !== null);
+        $history = AuditHistory::rebuild(ClockSkewCorrection::class, AuditEntity::ClockSkewCorrections, 'incident_id', $incidentId, $this->asOf);
 
-        return ['live' => new Collection(array_values($live))->load(ClockSkewCorrection::RELATIONS), 'removed' => new Collection($removed)->load(ClockSkewCorrection::RELATIONS)];
+        return ['live' => new Collection($history['live'])->load(ClockSkewCorrection::RELATIONS), 'removed' => new Collection($history['removed'])->load(ClockSkewCorrection::RELATIONS)];
     }
 
     /** @param Collection<int, ClockSkewCorrection> $corrections */
