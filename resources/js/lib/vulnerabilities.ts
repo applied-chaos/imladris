@@ -63,6 +63,7 @@ export interface StateChip {
     label: string;
     tone: Tone;
     pending: number;
+    conflicts: number;
 }
 
 /** One chip per dimension: its current value (unknown when nothing is accepted) and how many proposals wait for review. */
@@ -72,6 +73,7 @@ export function stateChips(states: App.Data.VulnerabilityStateData[]): StateChip
         label: valueLabels[state.value],
         tone: valueTones[state.value],
         pending: state.pending.length,
+        conflicts: state.conflicts.length,
     }));
 }
 

@@ -6,14 +6,21 @@ namespace App\Estate;
 
 use BackedEnum;
 
-/** What the State Assertions of one type visible to one caller say, per canonical subject and dimension: the `current` reading (none means `unknown`) and `pending` proposals (ADR 0045). */
+/** What the State Assertions of one type visible to one caller say, per canonical subject and dimension: the `current` reading (none means `unknown`), `pending` proposals and `conflicts`, the readings of other Incidents that disagree with the current one (ADR 0045). */
 final readonly class EstateReadings
 {
     /**
      * @param  array<string, array<string, StateReading>>  $current  by subject id, then dimension
      * @param  array<string, array<string, list<StateReading>>>  $pending  by subject id, then dimension, newest first
+     * @param  array<string, array<string, list<StateReading>>>  $conflicts  by subject id, then dimension: the latest accepted reading of each other Incident that says something else than `current`, newest first
      */
-    public function __construct(private array $current, private array $pending) {}
+    public function __construct(private array $current, private array $pending, private array $conflicts = []) {}
+
+    /** @return list<StateReading> */
+    public function conflicts(string $subjectId, BackedEnum $dimension): array
+    {
+        return $this->conflicts[$subjectId][$dimension->value] ?? [];
+    }
 
     public function current(string $subjectId, BackedEnum $dimension): ?StateReading
     {

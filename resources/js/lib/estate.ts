@@ -80,6 +80,11 @@ export function pendingLines(state: State): string[] {
     });
 }
 
+/** One line per other Incident whose accepted reading disagrees with the current one; any line means the Incidents conflict. */
+export function conflictLines(state: State): string[] {
+    return state.conflicts.map((c) => `${valueLabels[c.value]} (${c.reference}, ${c.incident})`);
+}
+
 export interface EstateFilters {
     kind: string;
     q: string;

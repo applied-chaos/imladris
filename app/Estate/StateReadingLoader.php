@@ -43,6 +43,8 @@ final class StateReadingLoader
         $current = [];
         /** @var array<string, array<string, list<StateReading>>> $pending */
         $pending = [];
+        /** @var array<string, array<string, array<string, StateReading>>> $latestByIncident */
+        $latestByIncident = [];
         foreach ($revisions as $revision) {
             $state = $states[$revision->record_id] ?? null;
             $head = $heads->get($revision->record_id);
@@ -64,6 +66,10 @@ final class StateReadingLoader
                 if ($best === null || [$reading->reviewedAt, $reading->reference] > [$best->reviewedAt, $best->reference]) {
                     $current[$subjectId][$dimension] = $reading;
                 }
+                $mine = $latestByIncident[$subjectId][$dimension][$reading->incidentReference] ?? null;
+                if ($mine === null || [$reading->reviewedAt, $reading->reference] > [$mine->reviewedAt, $mine->reference]) {
+                    $latestByIncident[$subjectId][$dimension][$reading->incidentReference] = $reading;
+                }
             }
             if ($state->needsReview() && in_array($state->disposition, [Disposition::Proposed, Disposition::Accepted], true)) {
                 $pending[$subjectId][$dimension][] = $reading;
@@ -76,6 +82,18 @@ final class StateReadingLoader
             }
         }
 
-        return new EstateReadings($current, $pending);
+        // Incidents that disagree: the latest Review still decides `current`, but nobody is told the others are wrong by silence.
+        /** @var array<string, array<string, list<StateReading>>> $conflicts */
+        $conflicts = [];
+        foreach ($latestByIncident as $subjectId => $byDimension) {
+            foreach ($byDimension as $dimension => $byIncident) {
+                $winner = $current[$subjectId][$dimension];
+                $others = array_values(array_filter($byIncident, static fn (StateReading $r): bool => $r->incidentReference !== $winner->incidentReference && $r->value !== $winner->value));
+                usort($others, static fn (StateReading $a, StateReading $b): int => [$b->reviewedAt, $b->reference] <=> [$a->reviewedAt, $a->reference]);
+                $others === [] || $conflicts[$subjectId][$dimension] = $others;
+            }
+        }
+
+        return new EstateReadings($current, $pending, $conflicts);
     }
 }

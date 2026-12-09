@@ -10,7 +10,7 @@ import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { kindLabels, kinds } from '@/lib/entities';
-import { dimensionLabels, dimensions, dimensionValues, estateQuery, pendingLines, valueLabels, valueTones } from '@/lib/estate';
+import { conflictLines, dimensionLabels, dimensions, dimensionValues, estateQuery, pendingLines, valueLabels, valueTones } from '@/lib/estate';
 import { estateSummary } from '@/lib/vulnerabilities';
 
 defineOptions({ layout: GlobalLayout });
@@ -73,6 +73,8 @@ function nextHref(cursor: string): string {
                 <td><Badge tone="plain">{{ kindLabels[row.entity.kind] }}</Badge></td>
                 <td v-for="state in row.states" :key="state.dimension">
                     <Badge :tone="valueTones[state.value]">{{ valueLabels[state.value] }}</Badge>
+                    <Badge v-if="state.conflicts.length > 0" tone="bad" title="Other Incidents accepted a different reading">Conflict</Badge>
+                    <div v-for="line in conflictLines(state)" :key="line" class="muted">Also read: {{ line }}</div>
                     <div v-if="state.current" class="muted">{{ state.current.reference }}, {{ state.current.incident }}</div>
                     <div v-for="line in pendingLines(state)" :key="line" class="muted">Proposed: {{ line }}</div>
                 </td>

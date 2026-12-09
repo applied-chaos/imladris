@@ -228,3 +228,29 @@ it('needs entity.read on some Incident and pages with a cursor', function (): vo
         ->and($second->json('next_cursor'))->toBeNull();
     Api::as(Principal::factory()->create())->get(Stated::PATH)->assertForbidden();
 });
+
+it('marks a conflict, with both readings, when Incidents disagree on a dimension, and not when they agree', function (): void {
+    [$first, $api] = estateInvestigator();
+    [$second] = estateInvestigator();
+    $both = Principal::factory()->create();
+    Incidents::grant($both, $first, Role::Investigator);
+    Incidents::grant($both, $second, Role::Investigator);
+    $host = Asserted::host();
+    Reviewed::at('09:00:00');
+    $old = Stated::accepted($first, $api, $host, 'compromise', 'confirmed');
+    Reviewed::at('10:00:00');
+    $new = Stated::accepted($second, Api::as(Incidents::holding(Role::Investigator, $second)), $host, 'compromise', 'not_compromised');
+    Reviewed::at('11:00:00');
+    Stated::accepted($first, $api, $host, 'containment', 'contained');
+    Stated::accepted($second, Api::as(Incidents::holding(Role::Investigator, $second)), $host, 'containment', 'contained');
+
+    $all = Api::as($both)->get(Stated::PATH)->assertOk();
+    $compromise = Stated::cell($all, $host, 'compromise');
+
+    expect($compromise['value'])->toBe('not_compromised')
+        ->and($compromise['current'])->toMatchArray(['reference' => $new])
+        ->and($compromise['conflicts'])->toHaveCount(1)
+        ->and($compromise['conflicts'][0])->toMatchArray(['reference' => $old, 'value' => 'confirmed'])
+        ->and(Stated::cell($all, $host, 'containment')['conflicts'])->toBe([]);
+    expect(Stated::cell($api->get(Stated::PATH)->assertOk(), $host, 'compromise')['conflicts'])->toBe([]);
+});

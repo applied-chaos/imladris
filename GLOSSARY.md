@@ -72,6 +72,10 @@ _Avoid_: Lane, swimlane, category
 The track an **Agent** (set by an Administrator) or an Evidence source (set at registration) gives to the **Observations** it submits or that cite it, unless an **Observation** names its own. Changing it affects only later **Observations**.
 _Avoid_: Default category, preset
 
+**State conflict**:
+Two or more Incidents hold accepted **State Assertions** that say different things about the same Entity (or Vulnerability Instance) and dimension. The latest Review still decides the value shown, but the Estate marks the cell and shows every disagreeing reading; the conflict ends when the readings agree again.
+_Avoid_: Tie, mismatch, collision
+
 **Retraction**:
 The withdrawal of an **Observation** found to be wrong, with a reason; the **Observation** stays on record, and **Assertions** resting on it are flagged for reassessment.
 _Avoid_: Deletion, correction, edit

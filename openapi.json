@@ -8574,13 +8574,20 @@
                         "items": {
                             "$ref": "#/components/schemas/EstateAssertionData"
                         }
+                    },
+                    "conflicts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstateAssertionData"
+                        }
                     }
                 },
                 "required": [
                     "dimension",
                     "value",
                     "current",
-                    "pending"
+                    "pending",
+                    "conflicts"
                 ],
                 "title": "EstateStateData"
             },
@@ -12668,13 +12675,20 @@
                         "items": {
                             "$ref": "#/components/schemas/EstateAssertionData"
                         }
+                    },
+                    "conflicts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstateAssertionData"
+                        }
                     }
                 },
                 "required": [
                     "dimension",
                     "value",
                     "current",
-                    "pending"
+                    "pending",
+                    "conflicts"
                 ],
                 "title": "VulnerabilityStateData"
             },

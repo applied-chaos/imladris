@@ -419,6 +419,7 @@ dimension: App.Estate.StateDimension,
 value: App.Estate.StateValue,
 current: App.Data.EstateAssertionData | null,
 pending: App.Data.EstateAssertionData[],
+conflicts: App.Data.EstateAssertionData[],
 };
 export type EstateVulnerabilityData = {
 instances: number,
@@ -1065,6 +1066,7 @@ dimension: App.Vulnerabilities.VulnerabilityDimension,
 value: App.Estate.StateValue,
 current: App.Data.EstateAssertionData | null,
 pending: App.Data.EstateAssertionData[],
+conflicts: App.Data.EstateAssertionData[],
 };
 export type VulnerabilitySummaryData = {
 id: string,
