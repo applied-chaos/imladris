@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Entities\IdentifierNamespace;
 use App\Incidents\Role;
 use App\Observations\Observation;
+use App\Timeline\ObservationClasses;
+use App\Timeline\Track;
 use Tests\Support\Api;
 use Tests\Support\Asserted;
 use Tests\Support\Estate;
@@ -205,4 +207,46 @@ it('pages by a keyset cursor without repeating or skipping, and never reports a 
     expect($seen)->toEqualCanonicalizing($made)->and(array_unique($seen))->toHaveCount(5);
     $api->get(Searched::path(['q' => 'pageable', 'cursor' => 'garbage']))->assertUnprocessable()->assertJsonPath('code', 'cursor.invalid');
     $api->get(Searched::path(['q' => 'pageable', 'limit' => 500]))->assertUnprocessable();
+});
+
+it('finds every match however many candidates a PHP-side filter has to skip first', function (): void {
+    config(['search.chunk' => 2]);
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $fast = Observed::evidence($incident, by: $investigator);
+    $api->post("/api/v1/incidents/{$incident->reference}/clock-skew-corrections", ['source' => $fast->reference, 'offset_seconds' => -3600, 'valid_from' => '2026-10-01T00:00:00Z', 'valid_until' => '2026-11-01T00:00:00Z', 'rationale' => 'an hour fast'])->assertCreated();
+    $skewed = [];
+    $steady = [];
+    foreach (range(1, 5) as $n) {
+        $skewed[] = Json::string($api->post(Observed::path($incident), Observed::body($fast, ['summary' => "Skewed record {$n}"]))->assertCreated(), 'observation.reference');
+    }
+    foreach (range(1, 3) as $n) {
+        $steady[] = Searched::observation($incident, $investigator, "Steady record {$n}");
+    }
+    $window = ['from' => '2026-10-14T02:00:00Z', 'to' => '2026-10-14T02:30:00Z'];
+
+    $seen = [];
+    $cursor = null;
+    do {
+        $page = $api->get(Searched::path(['kind' => 'observation', 'incident' => $incident->reference, 'limit' => 2, ...$window, ...($cursor === null ? [] : ['cursor' => $cursor])]))->assertOk();
+        array_push($seen, ...Searched::references($page));
+        $cursor = $page->json('next_cursor');
+    } while ($cursor !== null);
+
+    expect($seen)->toBe($steady)->and($skewed)->toHaveCount(5);
+});
+
+it('narrows Observations by OCSF class name and Track in the query', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    Searched::observation($incident, $investigator, 'Login');
+    $count = static fn (?Track $track, ?string $type): int => ($narrow = ObservationClasses::for($track, $type)) === null ? Observation::query()->count() : tap(Observation::query(), $narrow->narrow(...))->count();
+
+    expect($count(null, null))->toBe(1)
+        ->and($count(null, 'authentication'))->toBe(1)
+        ->and($count(null, 'other'))->toBe(0)
+        ->and($count(Track::Attacker, null))->toBe(1)
+        ->and($count(Track::Remediation, null))->toBe(0)
+        ->and($count(Track::Attacker, 'file_activity'))->toBe(0);
 });

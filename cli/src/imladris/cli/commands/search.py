@@ -30,8 +30,6 @@ def _render(result: dict[str, Any]) -> str:
             ["REF", "KIND", "INCIDENT", "MATCH", "WHAT"],
         )
     notes = []
-    if result["truncated"]:
-        notes.append("Warning: too many candidates were read; narrow the search.")
     if result["next_cursor"] is not None:
         notes.append("More results exist: use --all or a smaller --limit with narrower filters.")
     return "\n".join([out, *notes])
@@ -118,7 +116,6 @@ def search(
             result = page
         else:
             result["data"].extend(page["data"])
-            result["truncated"] = result["truncated"] or page["truncated"]
             result["next_cursor"] = page["next_cursor"]
         if not all_ or page["next_cursor"] is None:
             break

@@ -101,7 +101,6 @@ function nextHref(cursor: string): string {
         </search>
 
         <template v-if="search.results">
-            <div v-if="search.results.truncated" class="alert alert--warn" role="status">Too many candidates: narrow the search.</div>
             <DataTable v-if="search.results.data.length > 0" caption="Search results">
                 <template #head>
                     <tr><th scope="col">Result</th><th scope="col">Kind</th><th scope="col">Incident</th><th scope="col">Time</th><th scope="col">State</th><th scope="col">Matched</th></tr>

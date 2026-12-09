@@ -27,8 +27,7 @@ it('never returns records of an Incident the caller holds no Role on, by text, r
     }
     $page = $api->get(Searched::path(['q' => 'zebra']))->assertOk();
     expect(Searched::references($page))->toContain($f->aObservation, $f->aAssertion)
-        ->and($page->json('truncated'))->toBeFalse()
-        ->and($api->get(Searched::path(['q' => 'zebra', 'incident' => $f->b->reference]))->json())->toBe(['data' => [], 'truncated' => false, 'next_cursor' => null]);
+        ->and($api->get(Searched::path(['q' => 'zebra', 'incident' => $f->b->reference]))->json())->toBe(['data' => [], 'next_cursor' => null]);
 });
 
 it('returns nothing from an Incident B to a caller who sees B only as a sub-Incident parent chain they were not granted', function (): void {
@@ -91,7 +90,7 @@ it('pages and flags truncation from what the caller can read alone, never from a
         $cursor = $page->json('next_cursor');
     } while ($cursor !== null);
 
-    expect($all)->toEqualCanonicalizing([$f->aObservation, $f->aAssertion, ...$evidence])->and($page->json('truncated'))->toBeFalse();
+    expect($all)->toEqualCanonicalizing([$f->aObservation, $f->aAssertion, ...$evidence]);
 });
 
 it('shows a Read-only stakeholder Assertions and Derived Evidence only', function (): void {

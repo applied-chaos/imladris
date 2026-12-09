@@ -10,7 +10,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
  * One page of search results, best match first. There is deliberately no total: a count would include records the caller cannot
- * see. `truncated` is true when some kind has more candidates than a search reads (500 of each), so narrow the search.
+ * see.
  */
 #[TypeScript]
 final class SearchPage extends Data
@@ -19,7 +19,6 @@ final class SearchPage extends Data
     public function __construct(
         #[DataCollectionOf(SearchHitData::class)]
         public array $data,
-        public bool $truncated,
         public ?string $next_cursor,
     ) {}
 }
