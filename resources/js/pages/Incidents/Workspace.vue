@@ -32,6 +32,7 @@ const selected = computed(() => props.workspace.selected);
 const canCreateSub = computed(() => selected.value?.capabilities.includes('incident.create') ?? false);
 const canReadEvidence = computed(() => selected.value?.capabilities.includes('evidence.read') ?? false);
 const canReadInvestigations = computed(() => selected.value?.capabilities.includes('investigation.read') ?? false);
+const canReadTimeline = computed(() => selected.value?.capabilities.includes('timeline.read') ?? false);
 const canReadFindings = computed(() => selected.value?.capabilities.includes('assertion.read') ?? false);
 const canGrant = computed(() => selected.value?.capabilities.includes('role.grant') ?? false);
 const roleOptions = computed(() => grantableRoles(props.workspace.can_create_top_level));
@@ -169,6 +170,7 @@ function revoke(): Promise<void> {
                             <span class="muted">Under</span><Link :href="`/incidents/${selected.parent_reference}`" class="mono">{{ selected.parent_reference }}</Link>
                         </template>
                         <Link v-if="canReadEvidence" :href="`/incidents/${selected.reference}/evidence`">Evidence</Link>
+                        <Link v-if="canReadTimeline" :href="`/incidents/${selected.reference}/timeline`">Timeline</Link>
                         <Link v-if="canReadFindings" :href="`/incidents/${selected.reference}/findings`">Findings</Link>
                         <Link v-if="canReadFindings" :href="`/incidents/${selected.reference}/review`">Review queue</Link>
                         <Link v-if="canReadInvestigations" :href="`/incidents/${selected.reference}/investigations`">Investigations</Link>

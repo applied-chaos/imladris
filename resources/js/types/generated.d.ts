@@ -729,6 +729,68 @@ via: string | null,
 detail: string,
 after_review: boolean,
 };
+export type TimelineEntityData = {
+id: string,
+reference: string,
+name: string,
+role: string | null,
+};
+export type TimelineEvidenceData = {
+observation: string,
+evidence_item_id: string,
+evidence_reference: string,
+reference: string,
+};
+export type TimelineFiltersData = {
+entity: string | null,
+kind: App.Timeline.ItemKind | null,
+track: App.Timeline.Track | null,
+type: string | null,
+confidence: App.Assertions.Confidence | null,
+review_status: App.Reviews.ReviewStatus | null,
+from: string | null,
+to: string | null,
+as_of: string | null,
+};
+export type TimelineItemData = {
+kind: App.Timeline.ItemKind,
+id: string,
+reference: string,
+incident_reference: string,
+track: App.Timeline.Track,
+type: string,
+type_label: string,
+title: string | null,
+content_withheld: boolean,
+time: App.Data.TimelineTimeData,
+entities: App.Data.TimelineEntityData[],
+evidence: App.Data.TimelineEvidenceData[],
+confidence: App.Assertions.Confidence | null,
+disposition: App.Reviews.Disposition | null,
+review_status: App.Reviews.ReviewStatus | null,
+status: App.Actions.ActionStatus | null,
+retracted: boolean,
+};
+export type TimelinePage = {
+data: App.Data.TimelineItemData[],
+unknown: App.Data.TimelineItemData[],
+unknown_truncated: boolean,
+truncated: boolean,
+next_cursor: string | null,
+};
+export type TimelinePageData = {
+incident: App.Data.IncidentData,
+timeline: App.Data.TimelinePage,
+filters: App.Data.TimelineFiltersData,
+};
+export type TimelineTimeData = {
+earliest: string | null,
+latest: string | null,
+stored_earliest: string | null,
+stored_latest: string | null,
+source_timestamp: string | null,
+skew: App.Data.SkewMarkerData | null,
+};
 export type UploadPartData = {
 number: number,
 size: number,
@@ -781,5 +843,9 @@ export type Disposition = 'proposed' | 'accepted' | 'disputed' | 'refuted' | 'su
 export type ReviewDecision = 'accept' | 'dispute' | 'refute' | 'supersede';
 export type ReviewStatus = 'unreviewed' | 'reviewed' | 'stale';
 export type SupportChangeKind = 'retraction' | 'clock_skew' | 'refutation';
+}
+namespace Timeline {
+export type ItemKind = 'observation' | 'assertion' | 'action';
+export type Track = 'attacker' | 'exfiltration' | 'defender' | 'remediation' | 'investigation';
 }
 }
