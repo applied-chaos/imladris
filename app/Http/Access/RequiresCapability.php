@@ -16,14 +16,14 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * The route's `{incident}` (never the body) must grant the Capability; a missing Incident is also 403, so references cannot be probed.
- * Take `string $incident` (an `Incident` parameter would 404 first) and read it with `Controller::incident()`.
+ * `or` names a second Capability that also passes. Take `string $incident` (an `Incident` parameter would 404 first) and read it with `Controller::incident()`.
  */
 #[Attribute(Attribute::TARGET_METHOD)]
 final readonly class RequiresCapability implements AccessRequirement
 {
     public const string REQUEST_KEY = 'incident';
 
-    public function __construct(public Capability $capability, public string $parameter = 'incident') {}
+    public function __construct(public Capability $capability, public string $parameter = 'incident', public ?Capability $or = null) {}
 
     public function check(Request $request, Principal $principal): void
     {
@@ -33,7 +33,8 @@ final readonly class RequiresCapability implements AccessRequirement
             is_string($value) => Incident::findByIdOrReference($value),
             default => null,
         };
-        if ($incident === null || ! Standing::of($principal)->can($this->capability, $incident)) {
+        $standing = Standing::of($principal);
+        if ($incident === null || ! ($standing->can($this->capability, $incident) || ($this->or !== null && $standing->can($this->or, $incident)))) {
             throw new AccessDeniedHttpException("Requires {$this->capability->value} on this Incident");
         }
 

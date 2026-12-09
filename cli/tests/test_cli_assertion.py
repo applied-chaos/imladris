@@ -48,6 +48,13 @@ ASSERTION: dict[str, Any] = {
         "assessed_by": "priya",
     },
     "assessments": [],
+    "current_assessments": [
+        {
+            "confidence": "medium", "rationale": "Two logs", "method": "analyst",
+            "assessed_by": "priya",
+        },
+        {"confidence": "low", "rationale": "One log", "method": "model", "assessed_by": "sam"},
+    ],
     "disposition": "accepted",
     "review_status": "stale",
     "review": {
@@ -91,10 +98,16 @@ def test_show_prints_links_flags_and_revision_id() -> None:
     assert "supports OBS-1: Authentication" in out
     assert "contradicts AST-9 r1 (since revised)" in out
     assert "Assessment: medium (analyst, priya): Two logs" in out
+    assert "Assessment: low (model, sam): One log" in out
 
 
 def test_show_labels_a_hypothesis() -> None:
-    hypothesis = {**ASSERTION, "hypothesis": True, "assessment": None}
+    hypothesis = {
+        **ASSERTION,
+        "hypothesis": True,
+        "assessment": None,
+        "current_assessments": [],
+    }
     out = AssertionServer((200, hypothesis)).ok("show", "INC-1", "AST-1")
     assert "HYPOTHESIS" in out
     assert "Assessment: none" in out

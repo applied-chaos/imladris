@@ -19,6 +19,7 @@ final class AssertionData extends Data
 {
     /**
      * @param  list<AssessmentData>  $assessments
+     * @param  list<AssessmentData>  $current_assessments
      * @param  list<SupportChangeData>  $support_changes
      */
     public function __construct(
@@ -33,6 +34,8 @@ final class AssertionData extends Data
         public ?AssessmentData $assessment,
         #[DataCollectionOf(AssessmentData::class)]
         public array $assessments,
+        #[DataCollectionOf(AssessmentData::class)]
+        public array $current_assessments,
         public Disposition $disposition,
         public ReviewStatus $review_status,
         public ?ReviewData $review,

@@ -8,6 +8,8 @@ use App\Assertions\Assertion;
 use App\Assertions\AssertionListing;
 use App\Assertions\AssertionParser;
 use App\Assertions\AssertionPresenter;
+use App\Assertions\AssertionRefusal;
+use App\Assertions\AssertionRefused;
 use App\Assertions\AssertionRevision;
 use App\Assertions\Assertions;
 use App\Data\AssertionData;
@@ -21,6 +23,7 @@ use App\Http\RequestInput;
 use App\Http\Requests\AsOfRequest;
 use App\Http\Requests\AssertionListRequest;
 use App\Incidents\Capability;
+use App\Incidents\Standing;
 use App\Reviews\Disposition;
 use App\Revisions\RevisionContext;
 use Dedoc\Scramble\Attributes\Response;
@@ -107,15 +110,16 @@ final class AssertionController extends Controller
         return response()->json($this->present($request, $assertion), 201);
     }
 
-    /** New Revision: send the whole content, the `based_on` Revision and a reason. 409 `version.stale` (current Assertion) or `assertion.withdrawn`; 422 `assertion.link_cycle` when a link makes it depend on itself. */
+    /** New Revision: send the whole content, the `based_on` Revision and a reason. 409 `version.stale` (current Assertion) or `assertion.withdrawn`; 422 `assertion.link_cycle` when a link makes it depend on itself; 403 `assertion.not_author` unless the caller proposed it or is a Reviewer. */
     #[Response(200, 'The Assertion at its new Revision', type: 'AssertionData')]
-    #[Response(403, 'Needs assertion.propose on the Incident')]
+    #[Response(403, 'Needs assertion.propose on the Incident and to be the proposer, or assertion.review')]
     #[Response(409, 'Stale based_on (StaleAssertion) or withdrawn', type: 'StaleAssertion')]
     #[Response(422, 'The revision is invalid, or a link closes a loop')]
-    #[RequiresCapability(Capability::AssertionPropose)]
+    #[RequiresCapability(Capability::AssertionPropose, or: Capability::AssertionReview)]
     public function update(Request $request, string $incident, string $assertion): AssertionData
     {
         $found = Assertion::inIncident($this->incident($request), $assertion);
+        $this->requireAuthorOrReviewer($request, $found);
         $parsed = $this->parser->parse(RequestInput::jsonBody($request), $this->incident($request), $this->principal($request), true);
         if ($parsed->payload === null || $parsed->basedOn === null) {
             throw new ApiException(422, 'validation.failed', 'The Assertion is invalid: see errors.', $parsed->errors);
@@ -147,16 +151,17 @@ final class AssertionController extends Controller
 
     /**
      * Assess the current Revision: `{based_on, confidence, rationale, method}`; 409 `version.stale` if `based_on` is no longer current.
-     * Low, medium or high need a supporting link (422 `assertion.unsupported`); a later Assessment supersedes this one.
+     * Low, medium or high need a supporting link (422 `assertion.unsupported`). Assessments are insert-only: each author's latest one is shown. Only the proposer or a Reviewer may assess (403 `assertion.not_author`).
      */
     #[Response(201, 'The Assessment and the Assertion', type: 'AssessmentResult')]
-    #[Response(403, 'Needs assertion.propose on the Incident')]
+    #[Response(403, 'Needs assertion.propose on the Incident and to be the proposer, or assertion.review')]
     #[Response(409, 'Stale based_on', type: 'StaleAssertion')]
     #[Response(422, 'The Assessment is invalid, or unsupported by the links')]
-    #[RequiresCapability(Capability::AssertionPropose)]
+    #[RequiresCapability(Capability::AssertionPropose, or: Capability::AssertionReview)]
     public function assess(Request $request, string $incident, string $assertion): JsonResponse
     {
         $found = Assertion::inIncident($this->incident($request), $assertion);
+        $this->requireAuthorOrReviewer($request, $found);
         [$assessment, $basedOn, $errors] = $this->parser->parseAssessment(RequestInput::jsonBody($request));
         if ($assessment === null || $basedOn === null) {
             throw new ApiException(422, 'validation.failed', 'The Assessment is invalid: see errors.', $errors);
@@ -168,6 +173,15 @@ final class AssertionController extends Controller
         assert($made !== null);
 
         return response()->json(new AssessmentResult($made, $data), 201);
+    }
+
+    private function requireAuthorOrReviewer(Request $request, Assertion $assertion): void
+    {
+        $principal = $this->principal($request);
+        $reviewer = ! $principal->isAgent() && Standing::of($principal)->can(Capability::AssertionReview, $this->incident($request));
+        if ($assertion->proposerId() !== $principal->id && ! $reviewer) {
+            throw new AssertionRefused(AssertionRefusal::NotAuthor);
+        }
     }
 
     private function present(Request $request, Assertion $assertion): AssertionData

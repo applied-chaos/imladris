@@ -228,18 +228,47 @@ it('refuses an Assessment above unknown on a Revision with no supporting link', 
         ->assertUnprocessable()->assertJsonPath('code', 'assertion.unsupported');
 });
 
-it('lets an Agent revise an Investigator\'s Assertion and records the Run, but not withdraw it', function (): void {
+it('lets only the proposer or a Reviewer add a Revision or an Assessment, and shows the latest Assessment of each author', function (): void {
+    [$incident, $investigator, $api] = investigation();
+    $observation = Asserted::observation($incident, $investigator);
+    $created = propose($api, $incident, $investigator, ['links' => [Asserted::supports($observation)]]);
+    $reference = Json::string($created, 'reference');
+    $revision = Json::string($created, 'revision.id');
+    $assessments = Asserted::path($incident, "/{$reference}/assessments");
+    $assess = static fn (string $confidence) => ['based_on' => $revision, 'confidence' => $confidence, 'rationale' => 'Because.', 'method' => 'analyst'];
+    $revise = ['based_on' => $revision, 'type' => 'execution', 'statement' => 'Other wording', 'subject' => ['id' => $created->json('revision.subject.reference')]];
+
+    $peer = Api::as(Incidents::holding(Role::Investigator, $incident));
+    $agent = Agents::create();
+    Incidents::grant($agent, $incident, Role::Agent);
+    $run = Agents::openRun($agent);
+    $asAgent = Agents::api($agent)->inRun($run->id);
+    foreach ([$peer, $asAgent] as $other) {
+        $other->idempotent('a1')->post($assessments, $assess('low'))->assertForbidden()->assertJsonPath('code', 'assertion.not_author');
+        $other->idempotent('r1')->patch(Asserted::path($incident, "/{$reference}"), $revise)->assertForbidden()->assertJsonPath('code', 'assertion.not_author');
+    }
+
+    $api->post($assessments, $assess('low'))->assertCreated();
+    $reviewer = Api::as(Incidents::holding(Role::Reviewer, $incident));
+    $reviewer->post($assessments, $assess('medium'))->assertCreated();
+    $latest = $api->post($assessments, $assess('high'))->assertCreated();
+
+    $current = Json::rows($latest, 'assertion.current_assessments');
+    expect($current)->toHaveCount(2)
+        ->and(array_column($current, 'confidence'))->toEqualCanonicalizing(['high', 'medium'])
+        ->and(Json::rows($latest, 'assertion.assessments'))->toHaveCount(3);
+    $reviewer->patch(Asserted::path($incident, "/{$reference}"), $revise)->assertOk();
+});
+
+it('refuses an Agent withdrawing an Investigator\'s Assertion', function (): void {
     [$incident, $investigator, $api] = investigation();
     $created = propose($api, $incident, $investigator);
     $reference = Json::string($created, 'reference');
     $agent = Agents::create();
     Incidents::grant($agent, $incident, Role::Agent);
-    $run = Agents::openRun($agent);
-    $asAgent = Agents::api($agent)->inRun($run->id);
+    $asAgent = Agents::api($agent)->inRun(Agents::openRun($agent)->id);
 
-    $revised = $asAgent->idempotent('r1')->patch(Asserted::path($incident, "/{$reference}"), ['based_on' => Json::string($created, 'revision.id'), 'type' => 'execution', 'statement' => 'Agent wording', 'subject' => ['id' => $created->json('revision.subject.reference')]])->assertOk();
-    expect($revised->json('revision.agent_run_id'))->toBe($run->id)->and($revised->json('revision.recorded_by'))->toBe($agent->username);
-    $asAgent->idempotent('w1')->post(Asserted::path($incident, "/{$reference}/withdraw"), ['based_on' => Json::string($revised, 'revision.id')])->assertForbidden()->assertJsonPath('code', 'assertion.not_proposer');
+    $asAgent->idempotent('w1')->post(Asserted::path($incident, "/{$reference}/withdraw"), ['based_on' => Json::string($created, 'revision.id')])->assertForbidden()->assertJsonPath('code', 'assertion.not_proposer');
 });
 
 it('filters a list as of a time by the type and withdrawn state of the Revision in force then', function (): void {
