@@ -350,9 +350,12 @@ final class Purges
         return array_map(static fn (object $row): string => $row->observation_id, $rows);
     }
 
-    /** Stored API responses can repeat purged content, so any that name a record this Purge took are dropped. */
+    /** Stored API responses can repeat purged content: every one scoped to the Incident goes, and so does any that names a record this Purge took. */
     private function forgetStoredResponses(Purge $purge): void
     {
+        $incidentId = $purge->subject_type === PurgeSubject::Incident ? $purge->subject_id : Incident::findByIdOrReference($purge->incident_reference)?->id;
+        $incidentId === null || DB::table('idempotency_keys')->where('scope_incident_id', $incidentId)->delete();
+
         $names = Tombstone::query()->where('purge_id', $purge->id)->get()->flatMap(static fn (Tombstone $t): array => [$t->record_id, $t->reference])->all();
         if ($purge->subject_type === PurgeSubject::Incident) {
             array_push($names, $purge->subject_id, $purge->subject_reference);

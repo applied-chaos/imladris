@@ -307,6 +307,23 @@ it('drops stored API responses that repeat what was purged', function (): void {
     expect(DB::table('idempotency_keys')->where('key', 'submit-1')->exists())->toBeFalse();
 });
 
+it('drops every stored API response scoped to the Incident, whatever it names, and keeps other Incidents\'', function (): void {
+    $world = Purged::world();
+    $api = Api::as($world->investigator);
+    $api->idempotent('named')->post(Observed::path($world->incident), Observed::body($world->item, ['event' => Observed::authentication('named-response')]))->assertCreated();
+    $api->idempotent('bulk')->post(Observed::path($world->incident, '/bulk'), ['items' => [Observed::body($world->item, ['event' => Observed::authentication('bulk-response')])]]);
+    $elsewhere = Incidents::create('Elsewhere');
+    Incidents::grant($world->investigator, $elsewhere, Role::Investigator);
+    $other = Observed::evidence($elsewhere, by: $world->investigator);
+    $api->idempotent('elsewhere')->post(Observed::path($elsewhere), Observed::body($other))->assertCreated();
+    expect(DB::table('idempotency_keys')->whereIn('key', ['named', 'bulk'])->count())->toBe(2);
+
+    Purged::purge(purger(), $world->observation->reference);
+
+    expect(DB::table('idempotency_keys')->whereIn('key', ['named', 'bulk'])->count())->toBe(0)
+        ->and(DB::table('idempotency_keys')->where('key', 'elsewhere')->exists())->toBeTrue();
+});
+
 it('lists and shows Purges for Administrators', function (): void {
     $world = Purged::world();
     $admin = purger();
