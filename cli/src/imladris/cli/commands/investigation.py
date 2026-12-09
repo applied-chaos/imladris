@@ -95,6 +95,17 @@ def _briefing(b: dict[str, Any]) -> str:
         )
     if not b["assertions"]:
         out.append("  none")
+    out += ["", "Coverage (State Assertions for what this Investigation has looked at):"]
+    for c in b["coverage"]:
+        details = c["revision"]["details"] or {}
+        subject = c["revision"]["subject"]
+        out.append(
+            f"  {c['reference']}  {subject['reference'] if subject else '?'} "
+            f"{details.get('dimension')} {details.get('value')} "
+            f"[{c['disposition']}, {c['review_status']}]"
+        )
+    if not b["coverage"]:
+        out.append("  none recorded")
     out += ["", "History (newest first):"]
     for h in b["history"]:
         out.append(
@@ -258,24 +269,33 @@ def link(
     assertion: Annotated[
         str | None, typer.Option("--assertion", help="Assertion (AST-1) to link")
     ] = None,
+    coverage: Annotated[
+        str | None,
+        typer.Option(
+            "--coverage", help="Coverage State Assertion (AST-2): what you have looked at"
+        ),
+    ] = None,
     agent_run: Annotated[
         str | None,
         typer.Option("--agent-run", help="Agent Run id to link; leave out to link your own Run"),
     ] = None,
 ) -> None:
-    """Link an Assertion, or an Agent Run (your own by default), to the Investigation.
+    """Link an Assertion, a coverage State Assertion, or an Agent Run (your own by default).
 
-    Linking again changes nothing. Agents: link your Run when you start working on it.
+    Linking again changes nothing. Agents: link your Run when you start working on it, and the
+    coverage State Assertion (`estate propose ... coverage ...`) for what you searched.
     """
     st = state(ctx)
-    if assertion and agent_run:
-        typer.echo("Link either --assertion or --agent-run, not both.", err=True)
+    if sum(x is not None for x in (assertion, coverage, agent_run)) > 1:
+        typer.echo("Link one of --assertion, --coverage or --agent-run.", err=True)
         raise typer.Exit(2)
-    body = (
-        {"kind": "assertion", "assertion": assertion}
-        if assertion
-        else {"kind": "agent_run", "agent_run": agent_run}
-    )
+    body: dict[str, str | None]
+    if assertion:
+        body = {"kind": "assertion", "assertion": assertion}
+    elif coverage:
+        body = {"kind": "coverage_state_assertion", "assertion": coverage}
+    else:
+        body = {"kind": "agent_run", "agent_run": agent_run}
     emit(
         st,
         st.api.post(f"/incidents/{incident}/investigations/{investigation}/links", body),

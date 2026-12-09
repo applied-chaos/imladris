@@ -13,6 +13,7 @@ use Tests\Support\Estate;
 use Tests\Support\Incidents;
 use Tests\Support\Investigated;
 use Tests\Support\Json;
+use Tests\Support\Stated;
 
 it('lets a fresh Agent resume an Investigation from its Briefing alone', function (): void {
     // The first Agent does some work: scope, a question answered, one still open, a linked Assertion with support, a pause.
@@ -37,6 +38,8 @@ it('lets a fresh Agent resume an Investigation from its Briefing alone', functio
         'assessment' => ['confidence' => 'medium', 'rationale' => 'One log source.', 'method' => 'model'],
     ]))->assertCreated();
     $firstApi('a7')->post("{$base}/links", ['kind' => 'assertion', 'assertion' => $assertion->json('reference')])->assertCreated();
+    $coverage = $firstApi('a7b')->post(Asserted::path($incident), Stated::body($file, 'coverage', 'investigated_no_evidence', ['statement' => 'Searched FILE-01 logs for the stolen account: nothing else.']))->assertCreated();
+    $firstApi('a7c')->post("{$base}/links", ['kind' => 'coverage_state_assertion', 'assertion' => $coverage->json('reference')])->assertCreated();
     $firstApi('a8')->patch($base, Investigated::revision($created, ['status' => 'paused', 'reason' => 'Out of budget; resume with the share logs']))->assertOk();
     $firstRun->refresh()->close(RunClosure::Explicit);
 
@@ -62,6 +65,10 @@ it('lets a fresh Agent resume an Investigation from its Briefing alone', functio
         ->and($briefing->json('assertions.0.revision.statement'))->toBe('The attacker logged in with a stolen VPN account.')
         ->and($briefing->json('assertions.0.assessment.confidence'))->toBe('medium')
         ->and($briefing->json('assertions.0.revision.links.0.target_reference'))->toBe($observation->reference)
+        ->and(Json::column($briefing, 'reference', 'assertions'))->toBe([$assertion->json('reference')])
+        ->and($briefing->json('coverage.0'))->toMatchArray(['reference' => $coverage->json('reference'), 'disposition' => 'proposed'])
+        ->and($briefing->json('coverage.0.revision.details'))->toEqual(['dimension' => 'coverage', 'value' => 'investigated_no_evidence'])
+        ->and($briefing->json('coverage.0.revision.subject.reference'))->toBe($file->reference)
         ->and(array_column(Json::rows($briefing, 'history'), 'status'))->toBe(['paused', 'open'])
         ->and(Json::rows($briefing, 'history')[0])->toMatchArray(['reason' => 'Out of budget; resume with the share logs', 'recorded_by' => 'first-bot']);
 

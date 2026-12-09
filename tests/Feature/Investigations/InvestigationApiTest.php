@@ -197,7 +197,7 @@ it('links an Agent Run and an Assertion once each, and refuses foreign ones', fu
     $api->post($links, ['kind' => 'assertion', 'assertion' => $foreignAssertion->json('reference')])->assertUnprocessable()->assertJsonValidationErrors(['assertion']);
     $foreignRun = Agents::openRun(Agents::create('other-bot'));
     $api->post($links, ['kind' => 'agent_run', 'agent_run' => $foreignRun->id])->assertUnprocessable()->assertJsonValidationErrors(['agent_run']);
-    $api->post($links, ['kind' => 'coverage_state_assertion', 'assertion' => $assertion->json('reference')])->assertUnprocessable()->assertJsonValidationErrors(['kind']);
+    $api->post($links, ['kind' => 'bogus', 'assertion' => $assertion->json('reference')])->assertUnprocessable()->assertJsonValidationErrors(['kind']);
     $api->post($links, ['kind' => 'agent_run'])->assertUnprocessable()->assertJsonValidationErrors(['agent_run']);
 
     expect($api->get(Investigated::of($incident, $created))->json())->toMatchArray(['run_count' => 1, 'assertion_count' => 1]);

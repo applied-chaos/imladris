@@ -18,6 +18,7 @@ export const typeLabels: Record<Type, string> = {
     command_and_control: 'Command and control',
     impact: 'Impact',
     attribution: 'Attribution',
+    entity_state: 'Estate state',
     other: 'Other',
 };
 

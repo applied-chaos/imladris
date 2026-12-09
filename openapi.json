@@ -2506,6 +2506,162 @@
                 }
             }
         },
+        "/v1/estate": {
+            "get": {
+                "operationId": "estate",
+                "summary": "Every Entity (merged ones appear as the Entity they were merged into), ordered by reference, with the four dimensions:\ncompromise, containment, remediation and coverage. A dimension reads the latest accepted and reviewed State Assertion, else\n`unknown`; proposals waiting for review are listed apart in `pending`. Only State Assertions in Incidents you hold\n`assertion.read` on count; `incident` narrows to one. Filters: `kind`, `q`, `pending=1`, and a dimension name with a value\n(`compromise=confirmed`, `coverage=unknown`). Propose a State Assertion with `POST /incidents/{incident}/assertions`, type `entity_state`",
+                "tags": [
+                    "Estate"
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/EntityKind"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "incident",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "pending",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "compromise",
+                        "in": "query",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()`. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "unknown",
+                                "suspected",
+                                "confirmed",
+                                "investigated_no_evidence",
+                                "not_compromised",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "containment",
+                        "in": "query",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()`. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "unknown",
+                                "not_contained",
+                                "partially_contained",
+                                "contained",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "remediation",
+                        "in": "query",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()`. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "unknown",
+                                "not_started",
+                                "in_progress",
+                                "remediated",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "coverage",
+                        "in": "query",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()`. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "unknown",
+                                "investigated_no_evidence",
+                                "in_progress",
+                                "not_investigated",
+                                "investigated_with_findings",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Entities with their state",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EstatePage"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs entity.read on some Incident, or the named Incident is not readable",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/incidents/{incident}/evidence": {
             "get": {
                 "operationId": "evidence.index",
@@ -3593,7 +3749,7 @@
         "/v1/incidents/{incident}/investigations/{investigation}/links": {
             "post": {
                 "operationId": "investigations.link",
-                "summary": "Link an Agent Run (`{kind: \"agent_run\", agent_run}`, its id; an Agent in an open Run may leave it out to link that one) or an\nAssertion (`{kind: \"assertion\", assertion}`, UUID or `AST-1`) of this Incident. Linking again returns the existing link (200).\nCoverage State Assertions are not linkable yet",
+                "summary": "Link an Agent Run (`{kind: \"agent_run\", agent_run}`, its id; an Agent in an open Run may leave it out to link that one) or an\nAssertion (`{kind: \"assertion\", assertion}`, UUID or `AST-1`) of this Incident. `{kind: \"coverage_state_assertion\", assertion}`\nlinks an `entity_state` Assertion about the coverage dimension: what the Investigation has looked at; the Briefing lists it\nin `coverage`. Linking again returns the existing link (200)",
                 "tags": [
                     "Investigation"
                 ],
@@ -5792,6 +5948,7 @@
                     "command_and_control",
                     "impact",
                     "attribution",
+                    "entity_state",
                     "other"
                 ],
                 "title": "AssertionType"
@@ -5999,6 +6156,12 @@
                             "$ref": "#/components/schemas/AssertionData"
                         }
                     },
+                    "coverage": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AssertionData"
+                        }
+                    },
                     "history": {
                         "type": "array",
                         "items": {
@@ -6014,6 +6177,7 @@
                     "open_questions",
                     "runs",
                     "assertions",
+                    "coverage",
                     "history"
                 ],
                 "title": "BriefingData"
@@ -6592,6 +6756,139 @@
                 ],
                 "title": "EntityRevisionPage"
             },
+            "EstateAssertionData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "incident": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "$ref": "#/components/schemas/StateValue"
+                    },
+                    "disposition": {
+                        "$ref": "#/components/schemas/Disposition"
+                    },
+                    "review_status": {
+                        "$ref": "#/components/schemas/ReviewStatus"
+                    },
+                    "revision_id": {
+                        "type": "string"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "recorded_by": {
+                        "type": "string"
+                    },
+                    "reviewed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reviewed_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "incident",
+                    "value",
+                    "disposition",
+                    "review_status",
+                    "revision_id",
+                    "recorded_at",
+                    "recorded_by",
+                    "reviewed_at",
+                    "reviewed_by"
+                ],
+                "title": "EstateAssertionData"
+            },
+            "EstatePage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstateRowData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "EstatePage"
+            },
+            "EstateRowData": {
+                "type": "object",
+                "properties": {
+                    "entity": {
+                        "$ref": "#/components/schemas/EntityData"
+                    },
+                    "states": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstateStateData"
+                        }
+                    }
+                },
+                "required": [
+                    "entity",
+                    "states"
+                ],
+                "title": "EstateRowData"
+            },
+            "EstateStateData": {
+                "type": "object",
+                "properties": {
+                    "dimension": {
+                        "$ref": "#/components/schemas/StateDimension"
+                    },
+                    "value": {
+                        "$ref": "#/components/schemas/StateValue"
+                    },
+                    "current": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EstateAssertionData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "pending": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstateAssertionData"
+                        }
+                    }
+                },
+                "required": [
+                    "dimension",
+                    "value",
+                    "current",
+                    "pending"
+                ],
+                "title": "EstateStateData"
+            },
             "EvidenceItemData": {
                 "type": "object",
                 "properties": {
@@ -7139,10 +7436,11 @@
             },
             "InvestigationLinkKind": {
                 "type": "string",
-                "description": "What an Investigation may point at. #138 adds `CoverageStateAssertion` here: it names an Assertion (so it reuses `investigation_links.assertion_id`; widen the table's check constraint, add no table) and the Briefing lists it beside `assertions`.\n",
+                "description": "What an Investigation may point at. `CoverageStateAssertion` names an `entity_state` Assertion of the coverage dimension (what the Investigation has looked at, ADR 0045) and, like `Assertion`, uses `investigation_links.assertion_id`; the Briefing lists it in `coverage`, apart from `assertions`.\n",
                 "enum": [
                     "agent_run",
-                    "assertion"
+                    "assertion",
+                    "coverage_state_assertion"
                 ],
                 "title": "InvestigationLinkKind"
             },
@@ -7310,7 +7608,7 @@
             },
             "LinkInvestigationRequest": {
                 "type": "object",
-                "description": "Linking an Agent Run (`agent_run`, its id) or an Assertion (`assertion`, UUID or `AST-n`) to an Investigation.",
+                "description": "Linking an Agent Run (`agent_run`, its id), an Assertion or a coverage State Assertion (`assertion`, UUID or `AST-n`) to an Investigation.",
                 "properties": {
                     "kind": {
                         "$ref": "#/components/schemas/InvestigationLinkKind"
@@ -8980,6 +9278,37 @@
                     "current"
                 ],
                 "title": "StaleRoleGrant"
+            },
+            "StateDimension": {
+                "type": "string",
+                "description": "The independent things the estate tracks about an Entity (ADR 0045, PRD FR-12). Declaration order is display order. Each owns the values a State Assertion may give it; `resources/schemas/assertions/entity_state/1.json` repeats them and a test keeps the two equal.\n",
+                "enum": [
+                    "compromise",
+                    "containment",
+                    "remediation",
+                    "coverage"
+                ],
+                "title": "StateDimension"
+            },
+            "StateValue": {
+                "type": "string",
+                "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()`. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                "enum": [
+                    "unknown",
+                    "suspected",
+                    "confirmed",
+                    "investigated_no_evidence",
+                    "not_compromised",
+                    "not_contained",
+                    "partially_contained",
+                    "contained",
+                    "not_started",
+                    "in_progress",
+                    "remediated",
+                    "not_investigated",
+                    "investigated_with_findings"
+                ],
+                "title": "StateValue"
             },
             "SubjectKind": {
                 "type": "string",

@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\Date;
  * Composes the Briefing of an Investigation: read-only, and only from what other parts of the system already present, so it can
  * never disagree with them. Holders of `investigation.read` hold every Capability the pieces need. Make one per request.
  *
- * Seams: #138 adds the Investigation's coverage State Assertions (a link kind) as another list here; #137's review status and
- * Disposition arrive on `AssertionData`, which the Briefing already embeds.
+ * Coverage State Assertions (a link kind) are a list of their own beside the linked Assertions. Review status and Disposition arrive
+ * on `AssertionData`, which the Briefing already embeds.
  */
 final class BriefingBuilder
 {
@@ -58,6 +58,7 @@ final class BriefingBuilder
             $this->questions($investigation),
             $this->runs($this->ids($links, InvestigationLinkKind::AgentRun, 'agent_run_id')),
             $this->assertions($presenter, $this->ids($links, InvestigationLinkKind::Assertion, 'assertion_id')),
+            $this->assertions($presenter, $this->ids($links, InvestigationLinkKind::CoverageStateAssertion, 'assertion_id')),
             $presenter->revisions($history),
         );
     }

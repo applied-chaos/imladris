@@ -11,6 +11,7 @@ use App\Http\Controllers\AssertionController;
 use App\Http\Controllers\AuditExportController;
 use App\Http\Controllers\ClockSkewCorrectionController;
 use App\Http\Controllers\EntityController;
+use App\Http\Controllers\EstateController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\InvestigationController;
@@ -42,6 +43,11 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::patch('/entities/{entity}', [EntityController::class, 'update'])->name('api.entities.update');
     Route::post('/entities/{entity}/merge', [EntityController::class, 'merge'])->name('api.entities.merge');
     Route::post('/entities/{entity}/split', [EntityController::class, 'split'])->name('api.entities.split');
+});
+
+// The Estate overview reads State Assertions of every Incident the caller may read (ADR 0045).
+Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempotent', 'schema'])->group(function (): void {
+    Route::get('/estate', EstateController::class)->name('api.estate');
 });
 
 // Agent Runs are written by Agents only, so the key is always required; opening and closing a Run need no open Run.

@@ -6,8 +6,11 @@ namespace App\Investigations;
 
 use App\Agents\AgentRun;
 use App\Assertions\Assertion;
+use App\Assertions\AssertionRevision;
 use App\Entities\Entities;
 use App\Entities\Entity;
+use App\Estate\EntityState;
+use App\Estate\StateDimension;
 use App\Http\Api\ApiException;
 use App\Incidents\Capability;
 use App\Incidents\Incident;
@@ -97,6 +100,7 @@ final class Investigations
         $attributes = match ($kind) {
             InvestigationLinkKind::AgentRun => ['agent_run_id' => $this->run($investigation, $reference, $context)->id],
             InvestigationLinkKind::Assertion => ['assertion_id' => $this->assertion($investigation, $reference)->id],
+            InvestigationLinkKind::CoverageStateAssertion => ['assertion_id' => $this->coverage($investigation, $reference)->id],
         };
 
         if (($found = $this->existingLink($investigation, $kind, $attributes)) !== null) {
@@ -187,6 +191,19 @@ final class Investigations
         }
 
         return $run;
+    }
+
+    /** A coverage State Assertion is an `entity_state` Assertion whose dimension is coverage. */
+    private function coverage(Investigation $investigation, ?string $reference): Assertion
+    {
+        $assertion = $this->assertion($investigation, $reference);
+        $state = EntityState::of(AssertionRevision::query()->findOrFail($assertion->current_revision_id)->typed());
+        if ($state?->dimension !== StateDimension::Coverage) {
+            $message = 'Only a coverage State Assertion (an entity_state Assertion about the coverage dimension) links as coverage.';
+            throw new ApiException(422, 'validation.failed', $message, ['assertion' => [$message]]);
+        }
+
+        return $assertion;
     }
 
     private function assertion(Investigation $investigation, ?string $reference): Assertion

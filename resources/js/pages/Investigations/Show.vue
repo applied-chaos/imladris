@@ -8,7 +8,9 @@ import RecordView from '@/components/ui/RecordView.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { confidenceLabels, confidenceTones, findingHref } from '@/lib/assertions';
+import { stateBadge } from '@/lib/estate';
 import { questionLabels, questionTones, statusLabels, statusTones, windowText } from '@/lib/investigations';
+import { dispositionLabels, dispositionTones, statusLabels as reviewLabels, statusTones as reviewTones } from '@/lib/reviews';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -73,6 +75,22 @@ const investigation = computed(() => briefing.value.investigation);
                             <span v-else class="muted">Not assessed</span>
                         </td>
                         <td class="num">{{ assertion.revision.number }}</td>
+                    </tr>
+                </DataTable>
+            </Panel>
+
+            <Panel title="Coverage" :count="briefing.coverage.length" bare>
+                <p v-if="briefing.coverage.length === 0" class="panel-body muted">No coverage State Assertion linked yet: what this Investigation has looked at is not recorded.</p>
+                <DataTable v-else caption="Coverage State Assertions this Investigation links" bare>
+                    <template #head><tr><th scope="col">Reference</th><th scope="col">Entity</th><th scope="col">Coverage</th><th scope="col">Disposition</th><th scope="col">Review</th></tr></template>
+                    <tr v-for="assertion in briefing.coverage" :key="assertion.id">
+                        <td class="mono nowrap"><Link :href="findingHref(incident, assertion.reference)">{{ assertion.reference }}</Link></td>
+                        <td>{{ assertion.revision.subject?.reference }} {{ assertion.revision.subject?.name }}</td>
+                        <td>
+                            <Badge v-if="stateBadge(assertion.revision.details)" :tone="stateBadge(assertion.revision.details)?.tone">{{ stateBadge(assertion.revision.details)?.label }}</Badge>
+                        </td>
+                        <td><Badge :tone="dispositionTones[assertion.disposition]">{{ dispositionLabels[assertion.disposition] }}</Badge></td>
+                        <td><Badge :tone="reviewTones[assertion.review_status]">{{ reviewLabels[assertion.review_status] }}</Badge></td>
                     </tr>
                 </DataTable>
             </Panel>

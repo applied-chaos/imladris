@@ -134,8 +134,9 @@ final class InvestigationController extends Controller
 
     /**
      * Link an Agent Run (`{kind: "agent_run", agent_run}`, its id; an Agent in an open Run may leave it out to link that one) or an
-     * Assertion (`{kind: "assertion", assertion}`, UUID or `AST-1`) of this Incident. Linking again returns the existing link (200).
-     * Coverage State Assertions are not linkable yet.
+     * Assertion (`{kind: "assertion", assertion}`, UUID or `AST-1`) of this Incident. `{kind: "coverage_state_assertion", assertion}`
+     * links an `entity_state` Assertion about the coverage dimension: what the Investigation has looked at; the Briefing lists it
+     * in `coverage`. Linking again returns the existing link (200).
      */
     #[Response(201, 'The new link', type: 'InvestigationLinkData')]
     #[Response(200, 'Already linked', type: 'InvestigationLinkData')]
