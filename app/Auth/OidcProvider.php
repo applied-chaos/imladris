@@ -116,15 +116,35 @@ final class OidcProvider extends AbstractProvider
 
         $refreshToken = $response['refresh_token'] ?? $previousRefreshToken;
 
-        return self::identityFromUserinfo($this->getUserByToken($accessToken), is_string($refreshToken) ? $refreshToken : null);
+        return self::identityFromUserinfo(
+            $this->getUserByToken($accessToken),
+            is_string($refreshToken) ? $refreshToken : null,
+            self::idTokenClaims($response['id_token'] ?? null),
+        );
+    }
+
+    /**
+     * The ID token came straight from the token endpoint over TLS, so its signature need not be checked (OIDC Core 3.1.3.7);
+     * only `amr` and `acr` are read from it, and only to decide whether to admit.
+     *
+     * @return array<mixed>
+     */
+    private static function idTokenClaims(mixed $idToken): array
+    {
+        $payload = is_string($idToken) ? (explode('.', $idToken)[1] ?? '') : '';
+        $json = base64_decode(strtr($payload, '-_', '+/'), true);
+        $claims = $json === false ? null : json_decode($json, true);
+
+        return is_array($claims) ? $claims : [];
     }
 
     /**
      * @param  array<mixed>  $userinfo
+     * @param  array<mixed>  $idToken
      *
      * @throws InvalidIdentity
      */
-    private static function identityFromUserinfo(array $userinfo, ?string $refreshToken): ProviderIdentity
+    private static function identityFromUserinfo(array $userinfo, ?string $refreshToken, array $idToken): ProviderIdentity
     {
         $subject = $userinfo['sub'] ?? null;
         $username = Arr::get($userinfo, config()->string('oidc.username_claim'));
@@ -147,6 +167,7 @@ final class OidcProvider extends AbstractProvider
             adminClaim: is_array($groups) && in_array(config()->string('oidc.admin_group'), $groups, true),
             refreshToken: $refreshToken,
             avatarUrl: is_string($userinfo['picture'] ?? null) ? $userinfo['picture'] : null,
+            assurance: Assurance::fromClaims([...$userinfo, ...array_intersect_key($idToken, ['amr' => 1, 'acr' => 1])]),
         );
     }
 

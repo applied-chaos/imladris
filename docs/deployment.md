@@ -47,6 +47,7 @@ Set through environment variables (`.env.example` lists them all with local defa
 | `AUTH_PROVIDERS` | no | Sign-in providers in order, the first being the primary; default `oidc`. Any of `oidc`, `github`, or another Socialite driver name with a `services.<name>` entry |
 | `AUTH_ALLOWLIST`, `AUTH_ADMINS` | yes, one of them | Comma lists of who may sign in; `AUTH_ADMINS` entries are also Admins. `a@b.org` matches an email the provider verified, `github:alice` a username on that provider, `alice` a username on the primary provider. Always apply on top of the entries Admins add in Settings; with none at all nobody can sign in |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI` | with `oidc` | Identity provider; redirect is `${APP_URL}/auth/oidc/callback` |
+| `OIDC_REQUIRED_AMR`, `OIDC_REQUIRED_ACR` | no | Comma lists; empty (default) means no MFA check. See Multi-factor authentication |
 | `OIDC_USERNAME_CLAIM`, `OIDC_GROUPS_CLAIM`, `OIDC_ADMIN_GROUP`, `OIDC_LABEL` | no | Defaults `preferred_username`, `groups`, `imladris-admins`, `your identity provider` (the login button) |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` | with `github` | GitHub OAuth app; redirect defaults to `${APP_URL}/auth/github/callback` |
 | `GITHUB_BASE_URL`, `GITHUB_API_URL` | no | GitHub Enterprise Server, e.g. `https://github.example.org` and `https://github.example.org/api/v3` |
@@ -67,3 +68,14 @@ Set through environment variables (`.env.example` lists them all with local defa
 - **Linking**: a person who signs in through a second provider with the same email is linked to their existing Principal only when both providers say the email is verified (OIDC `email_verified: true`, GitHub's verified primary email, Google's `email_verified`). Other drivers never link and never match an email entry, so allow them by `provider:username`. Trust a provider to link only if it verifies emails and never hands an address to someone else.
 - **Recheck**: every 15 minutes per person, Imladris refreshes each OIDC identity (an IdP refusal ends everything, as before) and re-reads the allowlist. GitHub and other providers without refresh tokens are rechecked against the allowlist only. Removing a provider from `AUTH_PROVIDERS` ends the sessions it vouched for.
 - **Another provider from [SocialiteProviders](https://socialiteproviders.com)**: `composer require socialiteproviders/<name>`, register its listener in `AppServiceProvider::boot()` as its README says (`Event::listen(SocialiteWasCalled::class, ...)`), add a `services.<name>` entry in `config/services.php` with `client_id`, `client_secret` and `redirect` (`/auth/<name>/callback`), optionally a label in `config/signin.php`, then name it in `AUTH_PROVIDERS`. Its emails count as unverified unless you add it to `SocialiteSignIn::VERIFIES_EMAIL` after checking what its `email_verified` means.
+
+## Multi-factor authentication (ADR 0043)
+
+MFA is the identity provider's job. Imladris has no second factor of its own: an installation whose provider does not enforce MFA has none. Turn MFA on for the people who use Imladris in your provider's sign-in policy.
+
+Where your provider reports how someone authenticated, Imladris can refuse a sign-in that lacks proof of it. Set either or both:
+
+- `OIDC_REQUIRED_AMR`: sign-in needs an `amr` (authentication methods) value from this list, for example `mfa,otp,hwk`. Any one is enough.
+- `OIDC_REQUIRED_ACR`: sign-in needs the `acr` (assurance level) to be one of this list, using your provider's own values (for example `urn:mfa`).
+
+When both are set, both must be met. The claims are read from the ID token (falling back to the userinfo response). A refused person sees which value the provider has to report, and nothing is written for them. The check runs at sign-in only: the 15-minute recheck uses a refresh token and does not ask again. It applies to OIDC sign-ins; GitHub and other providers report no such claims, so to require MFA everywhere list only `oidc` in `AUTH_PROVIDERS`. Agents never sign in through a browser and are not subject to it.

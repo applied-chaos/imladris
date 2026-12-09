@@ -1,11 +1,11 @@
 ---
 name: imladris
-description: Sign in to Imladris, manage its sign-in allowlist, Agents and their tokens, and work with Incidents, Roles, Agent Runs, Evidence and Entities through the `imladris` CLI. Use when logging the CLI in or out, checking who you are signed in as, managing the allowlist, creating Agents or issuing their tokens, opening and closing Agent Runs, listing, creating or granting access to Incidents, uploading and checking Evidence, or finding, registering, revising or bulk-importing Entities (servers, applications, accounts) and their identifiers.
+description: Sign in to Imladris, manage its sign-in allowlist, Agents and their tokens, and work with Incidents, Roles, Agent Runs, Evidence and Entities through the `imladris` CLI. Use when logging the CLI in or out, checking who you are signed in as, managing the allowlist, creating Agents or issuing their tokens, opening and closing Agent Runs, listing, creating or granting access to Incidents, uploading and checking Evidence, or finding, registering, revising or bulk-importing Entities (servers, applications, accounts) and their identifiers, or exporting an Incident's audit history.
 ---
 
 # Imladris
 
-Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the allowlist, Agents and Agent Runs, Incidents with their Role Grants, Evidence, and the Entity registry. For flags and arguments, `imladris <group> <command> --help` is the source of truth.
+Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the allowlist, Agents and Agent Runs, Incidents with their Role Grants, Evidence, the Entity registry and Incident audit export. For flags and arguments, `imladris <group> <command> --help` is the source of truth.
 
 ## Connect
 
@@ -25,6 +25,10 @@ Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the al
 - `incident list`, `incident show INCIDENT` (names your roles and capabilities there), `incident grants INCIDENT` (includes roles inherited from ancestors).
 - `incident create TITLE [--summary TEXT]` makes a top-level Incident (Administrators). `incident create TITLE --parent INCIDENT` makes a sub-incident (Investigators on the parent).
 - `incident grant INCIDENT USERNAME ROLE` (Investigators, Administrators; the person must have signed in once). Only Administrators grant or revoke `reviewer`. `incident revoke INCIDENT GRANT_ID --version N` removes a grant held directly on that Incident; revoke an inherited one on the Incident it names. A stale version is refused with the current grant, so read again and retry.
+
+## Audit
+
+- `audit export INCIDENT [--no-descendants] [--out FILE]` (Administrators only; anyone else gets 403) prints an Incident's audit history as one JSON array, oldest first: the Incident, its sub-incidents (unless `--no-descendants`) and everything they own (Role Grants, Evidence Items and reads of them, Agent Runs opened there). Each entry names its Incident (`incident_reference`), the person (`author` is null for the system), the entity, the action and the raw `before` and `after`. With `--out` it writes the file instead. The first export is itself recorded as an `exported` entry.
 
 ## Agents and Runs
 

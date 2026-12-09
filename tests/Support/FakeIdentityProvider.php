@@ -18,6 +18,11 @@ final class FakeIdentityProvider
 
     public int $refreshes = 0;
 
+    /** @var list<string>|null `amr` the ID token carries; null leaves the claim out */
+    public ?array $amr = null;
+
+    public ?string $acr = null;
+
     /**
      * @param  array<string, mixed>  $claims
      */
@@ -28,6 +33,7 @@ final class FakeIdentityProvider
 
     /**
      * @param  list<string>  $groups
+     * @param  list<string>|null  $amr
      */
     public static function install(
         string $username = 'j.okafor',
@@ -37,6 +43,8 @@ final class FakeIdentityProvider
         bool $emailVerified = true,
         bool $allowlisted = true,
         ?string $picture = null,
+        ?array $amr = null,
+        ?string $acr = null,
     ): self {
         if ($allowlisted) {
             config(['signin.allowlist' => [...config()->array('signin.allowlist', []), $username]]);
@@ -70,6 +78,9 @@ final class FakeIdentityProvider
             self::ISSUER.'/userinfo' => fn () => Http::response($idp->claims ?? [], $idp->claims === null ? 401 : 200),
         ]);
 
+        $idp->amr = $amr;
+        $idp->acr = $acr;
+
         return $idp;
     }
 
@@ -83,10 +94,25 @@ final class FakeIdentityProvider
         }
 
         return Http::response([
+            ...$this->idToken(),
             'access_token' => 'access-'.bin2hex(random_bytes(4)),
             'refresh_token' => 'refresh-'.bin2hex(random_bytes(4)),
             'token_type' => 'Bearer',
             'expires_in' => 300,
         ]);
+    }
+
+    /**
+     * @return array{id_token?: string}
+     */
+    private function idToken(): array
+    {
+        if ($this->amr === null && $this->acr === null) {
+            return [];
+        }
+        $claims = array_filter(['iss' => self::ISSUER, 'sub' => $this->claims['sub'] ?? null, 'amr' => $this->amr, 'acr' => $this->acr], static fn (mixed $v): bool => $v !== null);
+        $segment = static fn (array $part): string => rtrim(strtr(base64_encode(json_encode($part, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+
+        return ['id_token' => $segment(['alg' => 'none']).'.'.$segment($claims).'.'];
     }
 }

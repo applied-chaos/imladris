@@ -85,4 +85,24 @@ final class Incident extends Record
 
         return array_map(static fn (object $row): string => $row->id, $rows);
     }
+
+    /**
+     * This Incident's id and the ids of all its sub-incidents, at any depth.
+     *
+     * @return list<string>
+     */
+    public function treeIds(): array
+    {
+        /** @var list<object{id: string}> $rows */
+        $rows = DB::select(<<<'SQL'
+            with recursive tree(id) as (
+                select id from incidents where id = ?
+                union
+                select i.id from incidents i join tree t on i.parent_id = t.id
+            )
+            select id from tree
+            SQL, [$this->id]);
+
+        return array_map(static fn (object $row): string => $row->id, $rows);
+    }
 }

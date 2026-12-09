@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Records;
+
+use App\Incidents\Incident;
+use App\Incidents\IncidentOwnership;
+use App\Models\Principal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * A read-only view of one `audit_log` row. Rows are written only by AuditTrail.
+ *
+ * @property int $sequence
+ * @property CarbonImmutable $occurred_at
+ * @property string|null $author_id
+ * @property string $entity_type
+ * @property string $entity_id
+ * @property string $action
+ * @property array<string, mixed>|null $before
+ * @property array<string, mixed>|null $after
+ * @property-read Principal|null $author
+ */
+final class AuditEntry extends Model
+{
+    public $timestamps = false;
+
+    protected $table = 'audit_log';
+
+    protected $primaryKey = 'sequence';
+
+    /** @return BelongsTo<Principal, $this> */
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(Principal::class, 'author_id');
+    }
+
+    /**
+     * Rows about the Incident (and, with `$descendants`, its sub-incidents) and every row they own
+     * (IncidentOwnership::audited()), including tombstoned ones.
+     *
+     * @param  Builder<AuditEntry>  $query
+     */
+    public function scopeForIncident(Builder $query, Incident $incident, bool $descendants = true): void
+    {
+        $incidentIds = $descendants ? $incident->treeIds() : [$incident->id];
+        $query->where(static function (Builder $any) use ($incidentIds): void {
+            foreach (IncidentOwnership::audited() as $owned) {
+                $any->orWhere(static fn (Builder $one) => $one
+                    ->where('entity_type', $owned->table)
+                    ->whereIn('entity_id', $owned->idsFor($incidentIds)));
+            }
+        });
+    }
+
+    /**
+     * The reference of the Incident each entry belongs to, by sequence.
+     *
+     * @param  iterable<AuditEntry>  $entries
+     * @return array<int, string>
+     */
+    public static function incidentReferences(iterable $entries): array
+    {
+        $byType = [];
+        foreach ($entries as $entry) {
+            $byType[$entry->entity_type][] = $entry->entity_id;
+        }
+
+        $incidentOf = [];
+        foreach (IncidentOwnership::audited() as $owned) {
+            $incidentOf[$owned->table] = $owned->incidentsOf(array_values(array_unique($byType[$owned->table] ?? [])));
+        }
+        $references = Incident::query()->whereIn('id', array_values(array_unique(array_merge(...array_values($incidentOf)))))->get()->keyBy('id');
+
+        $found = [];
+        foreach ($entries as $entry) {
+            $incidentId = $incidentOf[$entry->entity_type][$entry->entity_id] ?? null;
+            if ($incidentId !== null && isset($references[$incidentId])) {
+                $found[$entry->sequence] = $references[$incidentId]->reference;
+            }
+        }
+
+        return $found;
+    }
+
+    protected function casts(): array
+    {
+        return ['occurred_at' => 'immutable_datetime', 'before' => 'array', 'after' => 'array'];
+    }
+}

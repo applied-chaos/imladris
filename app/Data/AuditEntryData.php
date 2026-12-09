@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Data;
+
+use App\Records\AuditEntry;
+use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+/** One audit_log row, with the reference of the Incident it belongs to (null if that cannot be resolved). `author` is null for the system (a queued job); `before` and `after` are the raw columns, null where there was no such state. */
+#[TypeScript]
+final class AuditEntryData extends Data
+{
+    /**
+     * @param  array<string, mixed>|null  $before
+     * @param  array<string, mixed>|null  $after
+     */
+    public function __construct(
+        public int $sequence,
+        public ?string $incident_reference,
+        public string $occurred_at,
+        public ?string $author_id,
+        public ?string $author,
+        public string $entity_type,
+        public string $entity_id,
+        public string $action,
+        #[LiteralTypeScriptType('Record<string, unknown> | null')]
+        public ?array $before,
+        #[LiteralTypeScriptType('Record<string, unknown> | null')]
+        public ?array $after,
+    ) {}
+
+    /** @param string|null $incidentReference the Incident the row belongs to (see AuditEntry::incidentReferences) */
+    public static function fromEntry(AuditEntry $entry, ?string $incidentReference): self
+    {
+        return new self(
+            $entry->sequence,
+            $incidentReference,
+            $entry->occurred_at->toIso8601String(),
+            $entry->author_id,
+            $entry->author?->username,
+            $entry->entity_type,
+            $entry->entity_id,
+            $entry->action,
+            $entry->before,
+            $entry->after,
+        );
+    }
+}
