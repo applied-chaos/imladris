@@ -4,6 +4,7 @@ import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Panel from '@/components/ui/Panel.vue';
 import { confidenceLabels, confidenceTones, findingHref, intervalText, typeLabels } from '@/lib/assertions';
+import { humanise } from '@/lib/format';
 import { limitationLabels, limitationTones } from '@/lib/reports';
 import { statusLabels, statusTones } from '@/lib/reviews';
 
@@ -45,6 +46,24 @@ defineProps<{ report: App.Data.ReportData }>();
                     <td class="mono">
                         {{ c.evidence.join(', ') || 'None listed' }}
                         <span v-if="c.restricted_evidence > 0" class="muted"> and {{ c.restricted_evidence }} Restricted, not listed</span>
+                    </td>
+                </tr>
+            </DataTable>
+        </Panel>
+
+        <Panel v-if="report.vulnerabilities.length > 0" title="Vulnerabilities" :count="report.vulnerabilities.length" bare>
+            <DataTable caption="Vulnerability Instances as their accepted, reviewed State Assertions leave them">
+                <template #head>
+                    <tr><th scope="col">Instance</th><th scope="col">Vulnerability on Entity</th><th scope="col">Readings</th></tr>
+                </template>
+                <tr v-for="v in report.vulnerabilities" :key="v.instance">
+                    <td class="mono nowrap">{{ v.instance }}</td>
+                    <td>{{ v.name }}</td>
+                    <td>
+                        <span v-for="r in v.readings" :key="r.dimension" class="entity">
+                            {{ humanise(r.dimension) }}: <strong>{{ humanise(r.value) }}</strong>
+                            <Link :href="findingHref(report.incident.reference, r.assertion)" class="mono">{{ r.assertion }}</Link>
+                        </span>
                     </td>
                 </tr>
             </DataTable>

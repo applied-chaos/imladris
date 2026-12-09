@@ -32,6 +32,15 @@ final class ReportMarkdown
             array_push($lines, ...self::conclusion($conclusion));
         }
 
+        if ($report->vulnerabilities !== []) {
+            array_push($lines, '## Vulnerabilities', '');
+            foreach ($report->vulnerabilities as $vulnerability) {
+                $readings = array_map(static fn ($r): string => "{$r->dimension->value} {$r->value->value} ({$r->assertion})", $vulnerability->readings);
+                $lines[] = "- {$vulnerability->instance} ".self::inline($vulnerability->name).': '.implode(', ', $readings);
+            }
+            $lines[] = '';
+        }
+
         array_push($lines, '## Limitations', '');
         if ($report->limitations === []) {
             array_push($lines, 'None recorded.', '');

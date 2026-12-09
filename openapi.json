@@ -10322,6 +10322,12 @@
                             "$ref": "#/components/schemas/ReportConclusionData"
                         }
                     },
+                    "vulnerabilities": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportVulnerabilityData"
+                        }
+                    },
                     "limitations": {
                         "type": "array",
                         "items": {
@@ -10334,6 +10340,7 @@
                     "as_of",
                     "counts",
                     "conclusions",
+                    "vulnerabilities",
                     "limitations"
                 ],
                 "title": "ReportData"
@@ -10426,6 +10433,49 @@
                     "markdown_digest"
                 ],
                 "title": "ReportView"
+            },
+            "ReportVulnerabilityData": {
+                "type": "object",
+                "properties": {
+                    "instance": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "readings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportVulnerabilityReadingData"
+                        }
+                    }
+                },
+                "required": [
+                    "instance",
+                    "name",
+                    "readings"
+                ],
+                "title": "ReportVulnerabilityData"
+            },
+            "ReportVulnerabilityReadingData": {
+                "type": "object",
+                "properties": {
+                    "dimension": {
+                        "$ref": "#/components/schemas/VulnerabilityDimension"
+                    },
+                    "value": {
+                        "$ref": "#/components/schemas/StateValue"
+                    },
+                    "assertion": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "dimension",
+                    "value",
+                    "assertion"
+                ],
+                "title": "ReportVulnerabilityReadingData"
             },
             "RetractObservationRequest": {
                 "type": "object",

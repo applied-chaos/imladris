@@ -15,6 +15,7 @@ use Tests\Support\Json;
 use Tests\Support\Observed;
 use Tests\Support\Reported;
 use Tests\Support\Reviewed;
+use Tests\Support\Vulnerable;
 
 it('reports accepted Assertions with confidence, Independent Support and the Observations and Evidence behind them', function (): void {
     Reviewed::at('09:00:00');
@@ -281,4 +282,37 @@ it('registers the Published Reports table as Incident-owned and exports its audi
 
     expect($owned)->toContain('published_reports')
         ->and(array_column($export->json('data'), 'entity_type'))->toContain('published_reports');
+});
+
+it('reports Vulnerability Instances as their accepted, reviewed State Assertions leave them, for a Read-only stakeholder too', function (): void {
+    Reviewed::at('09:00:00');
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $host = Asserted::host($investigator);
+    $instance = Vulnerable::instance($incident, $api, Vulnerable::register($api), $host);
+    $exposure = Vulnerable::accepted($incident, $api, $instance, 'exposure', 'exposed');
+    Reviewed::at('09:10:00');
+    $remediation = Vulnerable::accepted($incident, $api, $instance, 'remediation', 'in_progress');
+    Reviewed::at('09:20:00');
+    $newer = Vulnerable::accepted($incident, $api, $instance, 'remediation', 'remediated');
+    [$pending] = Vulnerable::propose($incident, $api, $instance, 'exploitation', 'suspected');
+    Reviewed::at('09:30:00');
+
+    $report = Api::as(Incidents::holding(Role::ReadOnlyStakeholder, $incident))->get(Reported::path($incident))->assertOk();
+    $row = $report->json('report.vulnerabilities.0');
+
+    expect($report->json('report.vulnerabilities'))->toHaveCount(1)
+        ->and($row['instance'])->toBe($instance)
+        ->and($row['name'])->toBe("CVE-2024-3094 on {$host->current?->typed()->name}")
+        ->and($row['readings'])->toBe([
+            ['dimension' => 'exposure', 'value' => 'exposed', 'assertion' => $exposure],
+            ['dimension' => 'remediation', 'value' => 'remediated', 'assertion' => $newer],
+        ])
+        ->and(array_column($report->json('report.limitations'), 'assertion'))->toBe([$pending])
+        ->and($report->json('markdown'))->toContain('## Vulnerabilities', "{$instance} CVE-2024-3094", "remediation remediated ({$newer})")
+        ->and($report->json('markdown'))->not->toContain("remediation in_progress ({$remediation})");
+
+    $before = $api->get(Reported::path($incident, '2026-12-10T09:15:00Z'))->assertOk();
+    expect($before->json('report.vulnerabilities.0.readings.1'))->toBe(['dimension' => 'remediation', 'value' => 'in_progress', 'assertion' => $remediation]);
 });

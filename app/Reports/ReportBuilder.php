@@ -6,12 +6,17 @@ namespace App\Reports;
 
 use App\Assertions\Assertion;
 use App\Assertions\AssertionPresenter;
+use App\Assertions\AssertionType;
+use App\Assertions\SubjectKind;
 use App\Data\AssertionData;
 use App\Data\ReportConclusionData;
 use App\Data\ReportCountsData;
 use App\Data\ReportData;
 use App\Data\ReportIncidentData;
 use App\Data\ReportLimitationData;
+use App\Data\ReportVulnerabilityData;
+use App\Data\ReportVulnerabilityReadingData;
+use App\Estate\StateValue;
 use App\Evidence\Sensitivity;
 use App\Incidents\Incident;
 use App\Models\Principal;
@@ -21,6 +26,7 @@ use App\References\ReferenceType;
 use App\Reviews\Disposition;
 use App\Reviews\ReviewStatus;
 use App\Reviews\SupportChain;
+use App\Vulnerabilities\VulnerabilityDimension;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -59,8 +65,48 @@ final readonly class ReportBuilder
             $asOf->toIso8601ZuluString('microsecond'),
             $this->counts($all),
             $conclusions,
+            $this->vulnerabilities($accepted),
             $limitations,
         );
+    }
+
+    /**
+     * Vulnerability Instances as their State Assertions leave them: the same rule as the Estate overview (current is accepted and
+     * reviewed, the latest Review winning), read from the Assertions already in hand so nothing here depends on the reader.
+     *
+     * @param  list<AssertionData>  $accepted
+     * @return list<ReportVulnerabilityData>
+     */
+    private function vulnerabilities(array $accepted): array
+    {
+        /** @var array<string, array{name: string, number: int, best: array<string, array{AssertionData, VulnerabilityDimension, StateValue}>}> $byInstance */
+        $byInstance = [];
+        foreach ($accepted as $a) {
+            $subject = $a->revision->subject;
+            $dimension = VulnerabilityDimension::tryFrom(is_string($a->revision->details['dimension'] ?? null) ? $a->revision->details['dimension'] : '');
+            $value = StateValue::tryFrom(is_string($a->revision->details['value'] ?? null) ? $a->revision->details['value'] : '');
+            if ($a->revision->type !== AssertionType::VulnerabilityState || $a->review_status !== ReviewStatus::Reviewed || $subject === null || $subject->kind !== SubjectKind::VulnerabilityInstance || $dimension === null || $value === null) {
+                continue;
+            }
+            $byInstance[$subject->reference] ??= ['name' => $subject->name, 'number' => (int) substr($subject->reference, 4), 'best' => []];
+            $held = $byInstance[$subject->reference]['best'][$dimension->value] ?? null;
+            if ($held === null || [$a->review?->recorded_at, $a->reference] > [$held[0]->review?->recorded_at, $held[0]->reference]) {
+                $byInstance[$subject->reference]['best'][$dimension->value] = [$a, $dimension, $value];
+            }
+        }
+        uasort($byInstance, static fn (array $x, array $y): int => $x['number'] <=> $y['number']);
+
+        $rows = [];
+        foreach ($byInstance as $reference => $instance) {
+            $readings = [];
+            foreach (VulnerabilityDimension::cases() as $dimension) {
+                [$a, , $value] = $instance['best'][$dimension->value] ?? [null, null, null];
+                $a === null || $readings[] = new ReportVulnerabilityReadingData($dimension, $value, $a->reference);
+            }
+            $rows[] = new ReportVulnerabilityData($reference, $instance['name'], $readings);
+        }
+
+        return $rows;
     }
 
     /** @param  list<AssertionData>  $all */

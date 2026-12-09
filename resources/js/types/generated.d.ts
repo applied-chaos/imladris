@@ -728,6 +728,7 @@ incident: App.Data.ReportIncidentData,
 as_of: string,
 counts: App.Data.ReportCountsData,
 conclusions: App.Data.ReportConclusionData[],
+vulnerabilities: App.Data.ReportVulnerabilityData[],
 limitations: App.Data.ReportLimitationData[],
 };
 export type ReportIncidentData = {
@@ -751,6 +752,16 @@ report: App.Data.ReportData,
 markdown: string,
 digest: string,
 markdown_digest: string,
+};
+export type ReportVulnerabilityData = {
+instance: string,
+name: string,
+readings: App.Data.ReportVulnerabilityReadingData[],
+};
+export type ReportVulnerabilityReadingData = {
+dimension: App.Vulnerabilities.VulnerabilityDimension,
+value: App.Estate.StateValue,
+assertion: string,
 };
 export type RetractionData = {
 id: string,

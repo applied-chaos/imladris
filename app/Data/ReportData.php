@@ -17,6 +17,7 @@ final class ReportData extends Data
 {
     /**
      * @param  list<ReportConclusionData>  $conclusions  by Assertion reference number
+     * @param  list<ReportVulnerabilityData>  $vulnerabilities  by Instance reference number
      * @param  list<ReportLimitationData>  $limitations  by Assertion reference number, then kind
      */
     public function __construct(
@@ -25,6 +26,8 @@ final class ReportData extends Data
         public ReportCountsData $counts,
         #[DataCollectionOf(ReportConclusionData::class)]
         public array $conclusions,
+        #[DataCollectionOf(ReportVulnerabilityData::class)]
+        public array $vulnerabilities,
         #[DataCollectionOf(ReportLimitationData::class)]
         public array $limitations,
     ) {}
