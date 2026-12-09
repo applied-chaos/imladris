@@ -23,7 +23,7 @@ return new class extends Migration
         DB::statement('create unique index investigation_links_run_unique on investigation_links (investigation_id, agent_run_id) where agent_run_id is not null and unlinked_at is null');
         DB::statement('create unique index investigation_links_assertion_unique on investigation_links (investigation_id, kind, assertion_id) where assertion_id is not null and unlinked_at is null');
         DB::unprepared(<<<'SQL'
-            create function investigation_links_unlink_only() returns trigger language plpgsql as $$
+            create or replace function investigation_links_unlink_only() returns trigger language plpgsql as $$
             begin
                 if tg_op = 'UPDATE' and old.unlinked_at is null and new.unlinked_at is not null
                     and (to_jsonb(new) - 'unlinked_at' - 'unlinked_by_id' - 'unlinked_in_run_id') = (to_jsonb(old) - 'unlinked_at' - 'unlinked_by_id' - 'unlinked_in_run_id') then
