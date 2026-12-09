@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Purges;
 
+use App\Entities\Entity;
+use App\Entities\EntityRevision;
 use App\Evidence\EvidenceItem;
 use App\Evidence\EvidenceObject;
 use App\Evidence\EvidenceState;
@@ -20,6 +22,7 @@ use App\Records\AuditTrail;
 use App\Redactions\RedactionReviews;
 use App\Support\Scalar;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -174,6 +177,72 @@ final class Purges
             Purging::clearAuditContent('agent_runs', $runs);
             DB::table('agent_runs')->whereIn('id', $runs)->update(['purpose' => '[purged]']);
         });
+
+        $this->trimEstate($purge);
+    }
+
+    /**
+     * Entities and Vulnerabilities stay (the estate outlives any Incident), but what only this Incident put there goes: Instances no
+     * Incident holds any more, and the newest Revisions an Agent Run of this Incident recorded (ADR 0053). A Revision a person or another Incident's
+     * Run recorded after those is built on them, so it and everything before it stays, as does any Revision that changed a merge.
+     */
+    private function trimEstate(Purge $purge): void
+    {
+        $runs = array_values(array_map(static fn (mixed $id): string => Scalar::string($id), DB::table('agent_runs')->where('incident_id', $purge->subject_id)->pluck('id')->all()));
+        if ($runs !== []) {
+            foreach ([['entities', 'entity_revisions'], ['vulnerabilities', 'vulnerability_revisions']] as [$head, $revisions]) {
+                foreach (DB::table($revisions)->whereIn('agent_run_id', $runs)->where('number', '>', 1)->distinct()->pluck('record_id') as $recordId) {
+                    $this->trimTrailingRevisions($head, $revisions, Scalar::string($recordId), $runs);
+                }
+            }
+        }
+
+        Purging::within(static function (): void {
+            $orphans = array_values(array_map(static fn (mixed $id): string => Scalar::string($id), DB::table('vulnerability_instances')
+                ->whereNotExists(static fn ($linked) => $linked->selectRaw('1')->from('vulnerability_instance_incidents')->whereColumn('vulnerability_instance_incidents.instance_id', 'vulnerability_instances.id'))
+                ->pluck('id')->all()));
+            if ($orphans !== []) {
+                Purging::clearAuditContent('vulnerability_instances', $orphans);
+                DB::table('vulnerability_instances')->whereIn('id', $orphans)->delete();
+            }
+        });
+    }
+
+    /**
+     * @param  list<string>  $runs  the Agent Runs of the purged Incident
+     */
+    private function trimTrailingRevisions(string $head, string $revisions, string $recordId, array $runs): void
+    {
+        $all = DB::table($revisions)->where('record_id', $recordId)->orderByDesc('number')->get(['id', 'number', 'agent_run_id', 'payload']);
+        $trailing = [];
+        foreach ($all as $revision) {
+            if ($revision->number === 1 || ! in_array($revision->agent_run_id, $runs, true)) {
+                break;
+            }
+            $trailing[] = $revision;
+        }
+        $survivor = $all->firstWhere('number', ($trailing === [] ? 0 : $trailing[array_key_last($trailing)]->number) - 1);
+        if ($trailing === [] || $survivor === null) {
+            return;
+        }
+        $merged = static fn (object $revision): mixed => json_decode(Scalar::string($revision->payload), true)['merged_into'] ?? null;
+        if (array_any($trailing, static fn (object $revision): bool => $merged($revision) !== $merged($survivor))) {
+            return;
+        }
+
+        try {
+            Purging::within(static function () use ($head, $revisions, $recordId, $trailing, $survivor): void {
+                DB::table($head)->where('id', $recordId)->update(['current_revision_id' => $survivor->id]);
+                DB::table($revisions)->whereIn('id', array_map(static fn (object $revision): string => Scalar::string($revision->id), $trailing))->delete();
+                Purging::clearAuditContent($head, [$recordId]);
+                if ($head === 'entities') {
+                    $entity = Entity::query()->findOrFail($recordId);
+                    $entity->revisionAppended(EntityRevision::query()->findOrFail($survivor->id));
+                }
+            });
+        } catch (UniqueConstraintViolationException|QueryException) {
+            // Another Entity has taken an identifier the earlier Revision held: the later Revisions stay rather than break the registry.
+        }
     }
 
     /**
