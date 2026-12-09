@@ -756,6 +756,66 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/audit-export": {
+            "get": {
+                "operationId": "incidents.audit-export",
+                "summary": "Export the audit history of an Incident as JSON (Administrator only): every create, update, tombstone and read\nrecorded for it and for what it owns (its Role Grants, Evidence Items and Evidence reads), oldest first, who did\nit and the raw columns before and after. Page with `?cursor=`. The first page records the export itself",
+                "tags": [
+                    "AuditExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of audit entries",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AuditExportPage"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities": {
             "get": {
                 "operationId": "entities.index",
@@ -2618,6 +2678,84 @@
                     "environment"
                 ],
                 "title": "AllowlistSource"
+            },
+            "AuditEntryData": {
+                "type": "object",
+                "properties": {
+                    "sequence": {
+                        "type": "integer"
+                    },
+                    "occurred_at": {
+                        "type": "string"
+                    },
+                    "author_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "author": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "entity_type": {
+                        "type": "string"
+                    },
+                    "entity_id": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "type": "string"
+                    },
+                    "before": {
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    },
+                    "after": {
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "sequence",
+                    "occurred_at",
+                    "author_id",
+                    "author",
+                    "entity_type",
+                    "entity_id",
+                    "action",
+                    "before",
+                    "after"
+                ],
+                "title": "AuditEntryData"
+            },
+            "AuditExportPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AuditEntryData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "AuditExportPage"
             },
             "AvatarChoice": {
                 "type": "string",

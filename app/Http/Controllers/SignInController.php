@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Auth\InvalidIdentity;
+use App\Auth\MfaRequired;
 use App\Auth\NotAllowed;
 use App\Auth\OidcSession;
 use App\Auth\RecheckGroups;
@@ -55,6 +56,10 @@ final class SignInController extends Controller
             Log::notice('Sign-in refused by the allowlist', ['provider' => $provider]);
 
             return response()->view('auth.refused', status: 403);
+        } catch (MfaRequired $e) {
+            Log::notice('Sign-in refused: second factor not reported', ['provider' => $provider]);
+
+            return response()->view('auth.mfa-required', ['why' => $e->getMessage()], 403);
         } catch (InvalidStateException|RequestException|InvalidIdentity $e) {
             Log::warning('Sign-in failed', ['provider' => $provider, 'exception' => $e::class, 'message' => $e->getMessage()]);
 

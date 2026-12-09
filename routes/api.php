@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AgentRunController;
 use App\Http\Controllers\AllowlistController;
+use App\Http\Controllers\AuditExportController;
 use App\Http\Controllers\EntityController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
@@ -65,6 +66,7 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::post('/incidents', [IncidentController::class, 'store'])->name('api.incidents.store');
     Route::get('/incidents/{incident}', [IncidentController::class, 'show'])->name('api.incidents.show');
     Route::post('/incidents/{incident}/sub-incidents', [IncidentController::class, 'storeSub'])->name('api.incidents.sub.store');
+    Route::get('/incidents/{incident}/audit-export', AuditExportController::class)->name('api.incidents.audit-export');
     Route::get('/incidents/{incident}/grants', [RoleGrantController::class, 'index'])->name('api.incidents.grants.index');
     Route::post('/incidents/{incident}/grants', [RoleGrantController::class, 'store'])->name('api.incidents.grants.store');
     Route::delete('/incidents/{incident}/grants/{grant}', [RoleGrantController::class, 'destroy'])->whereUuid('grant')->name('api.incidents.grants.destroy');

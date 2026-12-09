@@ -19,10 +19,13 @@ final readonly class SignIn
 
     /**
      * @throws NotAllowed
+     * @throws MfaRequired
      * @throws InvalidIdentity
      */
     public function __invoke(ProviderIdentity $incoming): Principal
     {
+        MfaPolicy::fromConfig()->check($incoming);
+
         try {
             $principal = DB::transaction(fn (): Principal => $this->signIn($incoming));
         } catch (UniqueConstraintViolationException $e) {

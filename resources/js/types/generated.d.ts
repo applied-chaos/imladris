@@ -87,6 +87,21 @@ version: number | null,
 added_by: string | null,
 added_at: string | null,
 };
+export type AuditEntryData = {
+sequence: number,
+occurred_at: string,
+author_id: string | null,
+author: string | null,
+entity_type: string,
+entity_id: string,
+action: string,
+before: Record<string, unknown> | null,
+after: Record<string, unknown> | null,
+};
+export type AuditExportPage = {
+data: App.Data.AuditEntryData[],
+next_cursor: string | null,
+};
 export type BulkEntityResponse = {
 results: App.Data.BulkEntityResult[],
 created: number,
