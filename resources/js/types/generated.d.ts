@@ -324,8 +324,8 @@ export type CvssData = {
 version: App.Vulnerabilities.CvssVersion,
 vector: string,
 metrics: Record<string, string>,
-base_score: number | null,
-severity: App.Vulnerabilities.CvssSeverity | null,
+base_score: number,
+severity: App.Vulnerabilities.CvssSeverity,
 };
 export type EntityClashData = {
 message: string,
