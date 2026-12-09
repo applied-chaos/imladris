@@ -30,6 +30,7 @@ use App\Observations\ObservationListing;
 use App\Observations\ObservationVisibility;
 use App\Ocsf\Vendor;
 use App\Reviews\ReviewStates;
+use App\Vulnerabilities\Vulnerability;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -99,6 +100,7 @@ final class Search
                 SearchKind::Action => $this->actions($filter, $entity),
                 SearchKind::Evidence => $this->evidence($filter),
                 SearchKind::Entity => $this->entities($filter, $entity),
+                SearchKind::Vulnerability => $this->vulnerabilities($filter),
             };
             array_push($ranked, ...$found);
             $truncated = $truncated || $capped;
@@ -365,6 +367,40 @@ final class Search
             null,
             false,
         ), $identified !== null ? self::IDENTIFIER_SCORE : $this->score($filter, null)))->all();
+
+        return [array_values($ranked), $found->count() > self::CAP];
+    }
+
+    /**
+     * The shared catalogue, which belongs to no Incident: read with `vulnerability.read` on some Incident, like Entities.
+     *
+     * @return array{list<Ranked>, bool}
+     */
+    private function vulnerabilities(SearchFilter $filter): array
+    {
+        if (! $this->standing()->canAnywhere(Capability::VulnerabilityRead)) {
+            return [[], false];
+        }
+        $query = Vulnerability::query()->select('vulnerabilities.*')->with('current')
+            ->join('vulnerability_revisions as current_revision', 'current_revision.id', '=', 'vulnerabilities.current_revision_id')->limit(self::CAP + 1);
+        $text = $filter->lookup === null ? $filter->text : null;
+        if ($filter->lookup !== null) {
+            $query->whereIdOrReference($filter->lookup->value)->orderBy('vulnerabilities.reference_number');
+        } elseif ($text !== null) {
+            $query->selectRaw(sprintf(self::RANK, str_replace('vulnerability_revisions.', 'current_revision.', SearchVector::VULNERABILITIES)).' as search_rank', [$text])
+                ->whereRaw(str_replace('vulnerability_revisions.', 'current_revision.', SearchVector::VULNERABILITIES).' @@ '.SearchVector::QUERY, [$text])
+                ->orderByDesc('search_rank')->orderBy('vulnerabilities.reference_number');
+        }
+        $found = $query->get();
+
+        $ranked = $found->take(self::CAP)->map(function (Vulnerability $vulnerability) use ($filter): Ranked {
+            $payload = $vulnerability->current?->typed();
+
+            return new Ranked(new SearchHitData(
+                SearchKind::Vulnerability, $vulnerability->id, $vulnerability->reference, null, $payload === null ? null : $payload->identifier.' '.$payload->title, false,
+                $this->matched($filter), $vulnerability->kind->value, strtoupper($vulnerability->kind->value), null, null, null, null, null, false,
+            ), $this->score($filter, $vulnerability->getAttribute('search_rank')));
+        })->all();
 
         return [array_values($ranked), $found->count() > self::CAP];
     }

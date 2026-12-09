@@ -7,8 +7,7 @@ namespace App\Search;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * What a search result is. Add a case when a new record type becomes searchable (#140's Vulnerability), then give it an arm in
- * `searchedBy` and a reader in `Search`.
+ * What a search result is. Add a case when a new record type becomes searchable, then give it an arm in `searchedBy` and a reader in `Search`.
  */
 #[TypeScript]
 enum SearchKind: string
@@ -20,6 +19,7 @@ enum SearchKind: string
     case Action = 'action';
     case Entity = 'entity';
     case Investigation = 'investigation';
+    case Vulnerability = 'vulnerability';
 
     /** Position among results with the same rank, so ordering is total. */
     public function order(): int
@@ -32,6 +32,7 @@ enum SearchKind: string
             self::Action => 4,
             self::Evidence => 5,
             self::Investigation => 6,
+            self::Vulnerability => 7,
         };
     }
 
@@ -45,7 +46,7 @@ enum SearchKind: string
             return false;
         }
         if ($filter->lookup !== null) {
-            return $this !== self::Entity || $filter->incident === null;
+            return ! in_array($this, [self::Entity, self::Vulnerability], true) || $filter->incident === null;
         }
 
         return match ($this) {
@@ -54,6 +55,7 @@ enum SearchKind: string
             self::Assertion => true,
             self::Action => $filter->text === null && ! $filter->assertionOnly(),
             self::Evidence => ! $filter->narrowsRecords() && $filter->identifier === null,
+            self::Vulnerability => $filter->text !== null && ! $filter->narrowsRecords() && $filter->incident === null && $filter->identifier === null,
             self::Entity => ! $filter->narrowsRecords() && $filter->incident === null && ($filter->text !== null) !== ($filter->identifier !== null),
         };
     }

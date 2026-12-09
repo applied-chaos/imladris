@@ -14,6 +14,7 @@ export const kindLabels: Record<Kind, string> = {
     action: 'Action',
     entity: 'Entity',
     investigation: 'Investigation',
+    vulnerability: 'Vulnerability',
 };
 
 export const kinds = Object.keys(kindLabels) as Kind[];
@@ -26,6 +27,7 @@ export const kindTones: Record<Kind, Tone> = {
     action: 'plain',
     entity: 'plain',
     investigation: 'plain',
+    vulnerability: 'plain',
 };
 
 export const matchLabels: Record<Match, string> = {
@@ -45,6 +47,8 @@ export function hitHref(hit: Hit): string {
             return `/incidents/${hit.reference}`;
         case 'entity':
             return `/entities/${hit.reference}`;
+        case 'vulnerability':
+            return `/vulnerabilities/${hit.reference}`;
         case 'evidence':
             return `/incidents/${incident}/evidence/${hit.reference}`;
         case 'assertion':

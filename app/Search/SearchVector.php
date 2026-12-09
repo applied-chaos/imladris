@@ -28,6 +28,10 @@ final class SearchVector
         to_tsvector('simple', evidence_items.original_path || ' ' || regexp_replace(evidence_items.original_path, '[^[:alnum:]]+', ' ', 'g') || ' ' || evidence_items.source || ' ' || evidence_items.collector)
         SQL;
 
+    public const string VULNERABILITIES = <<<'SQL'
+        to_tsvector('simple', coalesce(vulnerability_revisions.payload->>'identifier', '') || ' ' || regexp_replace(coalesce(vulnerability_revisions.payload->>'identifier', ''), '[^[:alnum:]]+', ' ', 'g') || ' ' || coalesce(vulnerability_revisions.payload->>'title', '') || ' ' || regexp_replace(coalesce(vulnerability_revisions.payload->>'title', ''), '[^[:alnum:]]+', ' ', 'g'))
+        SQL;
+
     /** The query PostgreSQL ranks and matches against, from what a person typed (never a syntax error). */
     public const string QUERY = "websearch_to_tsquery('simple', ?)";
 }

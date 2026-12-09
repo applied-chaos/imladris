@@ -10482,7 +10482,7 @@
             },
             "SearchKind": {
                 "type": "string",
-                "description": "What a search result is. Add a case when a new record type becomes searchable (#140's Vulnerability), then give it an arm in `searchedBy` and a reader in `Search`.\n",
+                "description": "What a search result is. Add a case when a new record type becomes searchable, then give it an arm in `searchedBy` and a reader in `Search`.\n",
                 "enum": [
                     "incident",
                     "evidence",
@@ -10490,7 +10490,8 @@
                     "assertion",
                     "action",
                     "entity",
-                    "investigation"
+                    "investigation",
+                    "vulnerability"
                 ],
                 "title": "SearchKind"
             },

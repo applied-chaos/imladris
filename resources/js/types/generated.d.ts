@@ -1000,7 +1000,7 @@ export type ReviewStatus = 'unreviewed' | 'reviewed' | 'stale';
 export type SupportChangeKind = 'retraction' | 'clock_skew' | 'refutation';
 }
 namespace Search {
-export type SearchKind = 'incident' | 'evidence' | 'observation' | 'assertion' | 'action' | 'entity' | 'investigation';
+export type SearchKind = 'incident' | 'evidence' | 'observation' | 'assertion' | 'action' | 'entity' | 'investigation' | 'vulnerability';
 export type SearchMatch = 'reference' | 'identifier' | 'text' | 'filter';
 }
 namespace Timeline {
