@@ -90,6 +90,17 @@ it('purges an Evidence Item: bytes in every version, descriptive text, tombstone
     Api::as($world->investigator)->get(Observed::path($world->incident, '/'.$world->observation->reference))->assertJsonPath('purged', true)->assertJsonPath('summary', null);
 });
 
+it('answers 410 for the bytes of a purged Evidence Item and still lists the tombstone', function (): void {
+    $world = Purged::world();
+    Purged::purge(purger(), $world->item->reference);
+    $api = Api::as($world->investigator);
+
+    $api->get("/api/v1/incidents/{$world->incident->reference}/evidence/{$world->item->reference}/content?bytes=0-9")->assertStatus(410)->assertJsonPath('code', 'evidence.purged');
+    $shown = $api->get("/api/v1/incidents/{$world->incident->reference}/evidence/{$world->item->reference}")->assertOk();
+    expect($shown->json('state'))->toBe('purged')->and($shown->json('claimed_sha256'))->toBe($world->item->claimed_sha256)
+        ->and($shown->json('content_readable'))->toBeFalse()->and($shown->json('original_path'))->toBe('');
+});
+
 it('keeps bytes another Evidence Item shares and removes them once nothing shares them', function (): void {
     $world = Purged::world();
     $twin = Observed::evidence($world->other, "image bytes\nsecond line\n");

@@ -3091,6 +3091,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "The Item was purged",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
                     "416": {
                         "description": "The range starts beyond the end of the evidence",
                         "content": {

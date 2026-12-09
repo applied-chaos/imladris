@@ -69,6 +69,7 @@ final class EvidenceController extends Controller
     #[Response(403, 'Needs evidence.read_derived on the Incident, and evidence.read_restricted for a Restricted Item')]
     #[Response(404, 'No such Evidence Item on the Incident, or an original hidden from a Read-only stakeholder')]
     #[Response(409, 'The Item has no verified bytes yet')]
+    #[Response(410, 'The Item was purged')]
     #[Response(416, 'The range starts beyond the end of the evidence')]
     #[Response(422, 'No or malformed range, or one larger than the server allows')]
     #[RequiresCapability(Capability::EvidenceReadDerived)]

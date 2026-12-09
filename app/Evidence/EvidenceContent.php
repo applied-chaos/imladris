@@ -18,6 +18,9 @@ final readonly class EvidenceContent
 
     public function read(EvidenceItem $item, Reference $reference, Principal $by): ContentSlice
     {
+        if ($item->state === EvidenceState::Purged) {
+            throw new ApiException(410, 'evidence.purged', 'An Administrator purged this Evidence Item; its bytes are gone.');
+        }
         $object = $item->object;
         if ($item->state !== EvidenceState::Stored || $object === null) {
             throw new ApiException(409, 'evidence.not_stored', 'This Evidence Item has no verified bytes to read yet.');
