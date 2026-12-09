@@ -1,6 +1,6 @@
 # Decision: Search reads through each kind's own visibility and indexes with expression indexes
 
-Status: proposed
+Status: accepted
 Date: 2026-12-11
 
 ## Context
