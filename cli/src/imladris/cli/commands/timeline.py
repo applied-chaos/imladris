@@ -64,8 +64,6 @@ def _render(timeline: dict[str, Any]) -> str:
         parts.append("\nTime unknown (not placed on a track):\n" + _rows(timeline["unknown"]))
         if timeline["unknown_truncated"]:
             parts.append("More items with no known time exist than are shown.")
-    if timeline["truncated"]:
-        parts.append("Warning: the Incident has more records than the timeline reads; narrow it.")
     return "\n".join(parts)
 
 

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a9bd1cc5baae98e888e0d8e2885ae515",
+    "content-hash": "cfcbcf9510279439482739d7ed5bb99c",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -6641,6 +6641,54 @@
                 "source": "https://github.com/Roave/BetterReflection/tree/6.75.0"
             },
             "time": "2026-10-17T21:34:56+00:00"
+        },
+        {
+            "name": "rootshell/cvss-calculator",
+            "version": "1.5.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Rootshell-Security/cvss-calculator.git",
+                "reference": "14096aa5fa1f523d83630e5cf151a159d160679a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Rootshell-Security/cvss-calculator/zipball/14096aa5fa1f523d83630e5cf151a159d160679a",
+                "reference": "14096aa5fa1f523d83630e5cf151a159d160679a",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "php": "^8.2 || ^8.3 || ^8.4"
+            },
+            "require-dev": {
+                "doctrine/coding-standard": "^12.0",
+                "infection/infection": "^0.29.10",
+                "php-coveralls/php-coveralls": "^2.7.0",
+                "phpunit/phpunit": "^10.5.42",
+                "vimeo/psalm": "^6.0.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Rootshell\\Cvss\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "A PHP library for calculating CVSS security scores.",
+            "homepage": "https://github.com/Rootshell-Security/cvss-calculator",
+            "keywords": [
+                "calculator",
+                "cvss",
+                "security"
+            ],
+            "support": {
+                "issues": "https://github.com/Rootshell-Security/cvss-calculator/issues",
+                "source": "https://github.com/Rootshell-Security/cvss-calculator"
+            },
+            "time": "2025-07-03T14:24:40+00:00"
         },
         {
             "name": "spatie/file-system-watcher",

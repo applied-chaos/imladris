@@ -25,8 +25,7 @@ it('returns results for a query and echoes the form', function (): void {
         fn (AssertableInertia $page) => $page->component('Search/Index')
             ->where('search.query.q', 'zebra')
             ->where('search.query.kind', 'assertion')
-            ->has('search.results.data', 2)
-            ->where('search.results.truncated', false),
+            ->has('search.results.data', 2),
     );
 });
 

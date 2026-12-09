@@ -16,6 +16,12 @@ return [
     // The most one range read returns, so a read never loads a whole large object into memory.
     'max_read_bytes' => (int) env('EVIDENCE_MAX_READ_BYTES', 8 * 1024 * 1024),
 
+    // An upload not completed this many hours after its last change is failed and its parts freed.
+    'upload_expiry_hours' => (int) env('EVIDENCE_UPLOAD_EXPIRY_HOURS', 24 * 7),
+
+    // A multipart upload no Item names is aborted once this old; younger ones may be a registration still writing its row.
+    'orphan_upload_minutes' => 60,
+
     // A verifying Item untouched this long is queued again; a duplicate run is dropped while the first still holds its lock.
     'stall_minutes' => 60,
 ];

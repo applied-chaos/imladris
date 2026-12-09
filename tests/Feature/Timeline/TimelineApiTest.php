@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Actions\ActionPurpose;
 use App\Assertions\AssertionType;
 use App\Entities\IdentifierNamespace;
+use App\Evidence\EvidenceItem;
+use App\Incidents\Incident;
 use App\Incidents\Role;
 use App\Models\Principal;
 use App\Observations\Observation;
@@ -247,4 +249,71 @@ it('counts an Assertion about a Vulnerability Instance as about the Entity the I
     $listed = $api->get(Timelined::path($incident, ['entity' => $host->reference]))->assertOk();
 
     expect([...Timelined::references($listed), ...Timelined::references($listed, 'unknown')])->toContain($reference);
+});
+
+/**
+ * An Incident whose stored order differs from its effective order: one fast-clock Item's Observations (an hour fast) fall among
+ * the others, and an Assertion and an Action sit between them. Returns the references in effective order.
+ *
+ * @return array{Incident, Api, list<string>}
+ */
+function skewedTimeline(): array
+{
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $host = Asserted::host($investigator);
+    $fast = Observed::evidence($incident, by: $investigator);
+    $steady = Observed::evidence($incident, by: $investigator);
+    $api->post("/api/v1/incidents/{$incident->reference}/clock-skew-corrections", ['source' => $fast->reference, 'offset_seconds' => -3600, 'valid_from' => '2026-10-01T00:00:00Z', 'valid_until' => '2026-11-01T00:00:00Z', 'rationale' => 'an hour fast'])->assertCreated();
+    $observe = static fn (EvidenceItem $item, string $at): string => Json::string($api->post(Observed::path($incident), Observed::body($item, ['occurred' => ['earliest' => "2026-10-14T{$at}Z", 'latest' => "2026-10-14T{$at}Z", 'source_timestamp' => 'Oct 14', 'source_timezone' => 'UTC', 'timezone_assumed' => false]]))->assertCreated(), 'observation.reference');
+
+    // Stored 02:00 steady, 03:30 steady, 04:00 fast (really 03:00), 04:20 fast (really 03:20), 05:00 steady.
+    $first = $observe($steady, '02:00:00');
+    $laterSteady = $observe($steady, '03:30:00');
+    $fastOne = $observe($fast, '04:00:00');
+    $fastTwo = $observe($fast, '04:20:00');
+    $last = $observe($steady, '05:00:00');
+    $assertion = Timelined::assertion($incident, $investigator, $host, '2026-10-14T03:10:00Z', '2026-10-14T03:10:00Z');
+    $action = Timelined::action($incident, $investigator, $host, '2026-10-14T03:25:00Z', '2026-10-14T03:25:00Z');
+
+    return [$incident, $api, [$first, $fastOne, $assertion, $fastTwo, $action, $laterSteady, $last]];
+}
+
+it('places items by their corrected time across page boundaries, whatever the page size or read chunk', function (int $limit, int $chunk): void {
+    config(['timeline.chunk' => $chunk]);
+    [$incident, $api, $expected] = skewedTimeline();
+
+    $seen = [];
+    $cursor = '';
+    do {
+        $page = $api->get(Timelined::path($incident, ['limit' => (string) $limit, ...($cursor === '' ? [] : ['cursor' => $cursor])]))->assertOk();
+        $references = Timelined::references($page);
+        expect(count($references))->toBeLessThanOrEqual($limit);
+        $seen = [...$seen, ...$references];
+        $next = $page->json('next_cursor');
+        $cursor = is_string($next) ? $next : '';
+    } while ($cursor !== '');
+
+    expect($seen)->toBe($expected);
+})->with([
+    'one at a time, one row per read' => [1, 1],
+    'two at a time, one row per read' => [2, 1],
+    'three at a time, two rows per read' => [3, 2],
+    'everything in one page' => [200, 200],
+]);
+
+it('shows a page the same whether or not earlier pages were read, and a window by corrected time', function (): void {
+    config(['timeline.chunk' => 1]);
+    [$incident, $api, $expected] = skewedTimeline();
+
+    $first = $api->get(Timelined::path($incident, ['limit' => '3']))->assertOk();
+    $second = $api->get(Timelined::path($incident, ['limit' => '3', 'cursor' => Json::string($first, 'next_cursor')]))->assertOk();
+    $again = $api->get(Timelined::path($incident, ['limit' => '3', 'cursor' => Json::string($first, 'next_cursor')]))->assertOk();
+    $window = $api->get(Timelined::path($incident, ['from' => '2026-10-14T02:55:00Z', 'to' => '2026-10-14T03:15:00Z']))->assertOk();
+
+    expect(Timelined::references($first))->toBe(array_slice($expected, 0, 3))
+        ->and(Timelined::references($second))->toBe(array_slice($expected, 3, 3))
+        ->and($again->json())->toBe($second->json())
+        ->and(Timelined::references($window))->toBe([$expected[1], $expected[2]]);
 });

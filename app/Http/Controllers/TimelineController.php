@@ -25,7 +25,7 @@ final class TimelineController extends Controller
     public function __invoke(TimelineRequest $request, string $incident): TimelinePage
     {
         if ($request->entityUnknown()) {
-            return new TimelinePage([], [], false, false, null);
+            return new TimelinePage([], [], false, null);
         }
 
         return Timeline::for($this->principal($request))->page($this->incident($request), $request->filter(), $request->query('cursor') === null ? null : $request->string('cursor')->toString(), $request->integer('limit', CursorPage::DEFAULT_LIMIT));

@@ -5899,7 +5899,7 @@
             },
             "post": {
                 "operationId": "vulnerabilities.store",
-                "summary": "Register a Vulnerability: `{kind, identifier, title, description?, cwes?, cvss?, references?, reason?}`; `kind` is `cve`, `cwe` or `local` (never CVE- or CWE- shaped).\n`cvss` is a 3.0, 3.1 or 4.0 base vector (3.x score and severity are computed). 409 `vulnerability.exists`: read the existing one and use it",
+                "summary": "Register a Vulnerability: `{kind, identifier, title, description?, cwes?, cvss?, references?, reason?}`; `kind` is `cve`, `cwe` or `local` (never CVE- or CWE- shaped).\n`cvss` is a 3.0, 3.1 or 4.0 base vector (the score and severity are computed). 409 `vulnerability.exists`: read the existing one and use it",
                 "tags": [
                     "Vulnerability"
                 ],
@@ -8303,20 +8303,10 @@
                         "type": "object"
                     },
                     "base_score": {
-                        "type": [
-                            "number",
-                            "null"
-                        ]
+                        "type": "number"
                     },
                     "severity": {
-                        "anyOf": [
-                            {
-                                "$ref": "#/components/schemas/CvssSeverity"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
+                        "$ref": "#/components/schemas/CvssSeverity"
                     }
                 },
                 "required": [
@@ -11887,9 +11877,6 @@
                             "$ref": "#/components/schemas/SearchHitData"
                         }
                     },
-                    "truncated": {
-                        "type": "boolean"
-                    },
                     "next_cursor": {
                         "type": [
                             "string",
@@ -11899,7 +11886,6 @@
                 },
                 "required": [
                     "data",
-                    "truncated",
                     "next_cursor"
                 ],
                 "title": "SearchPage"
@@ -12387,9 +12373,6 @@
                     "unknown_truncated": {
                         "type": "boolean"
                     },
-                    "truncated": {
-                        "type": "boolean"
-                    },
                     "next_cursor": {
                         "type": [
                             "string",
@@ -12401,7 +12384,6 @@
                     "data",
                     "unknown",
                     "unknown_truncated",
-                    "truncated",
                     "next_cursor"
                 ],
                 "title": "TimelinePage"

@@ -29,7 +29,6 @@ defineProps<{
 
         <Panel v-if="vulnerability.cvss" title="CVSS">
             <p class="mono">{{ vulnerability.cvss.vector }}</p>
-            <p v-if="vulnerability.cvss.base_score === null" class="muted">A CVSS 4.0 vector is kept as given; no score is computed for it here.</p>
             <dl class="metrics">
                 <template v-for="(value, metric) in vulnerability.cvss.metrics" :key="metric">
                     <dt class="mono">{{ metric }}</dt><dd class="mono">{{ value }}</dd>

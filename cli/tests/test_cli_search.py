@@ -26,10 +26,8 @@ def hit(reference: str, kind: str = "observation", **extra: Any) -> dict[str, An
     }
 
 
-def page(
-    data: list[dict[str, Any]], next_cursor: str | None = None, truncated: bool = False
-) -> dict[str, Any]:
-    return {"data": data, "truncated": truncated, "next_cursor": next_cursor}
+def page(data: list[dict[str, Any]], next_cursor: str | None = None) -> dict[str, Any]:
+    return {"data": data, "next_cursor": next_cursor}
 
 
 class SearchServer(Server):
@@ -86,11 +84,10 @@ def test_all_follows_the_cursor_and_without_it_says_more_exist() -> None:
     assert "More results exist" in out
 
 
-def test_withheld_content_and_truncation_are_marked() -> None:
+def test_withheld_content_is_marked() -> None:
     withheld = hit("OBS-4", content_withheld=True, title=None)
-    out = SearchServer((200, page([withheld], truncated=True))).ok("OBS-4")
+    out = SearchServer((200, page([withheld]))).ok("OBS-4")
     assert "(content withheld)" in out
-    assert "narrow the search" in out
 
 
 def test_nothing_found_does_not_imply_hidden_records() -> None:

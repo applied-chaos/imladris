@@ -82,8 +82,10 @@ def _classification(restricted: bool, derived_from: str | None) -> dict[str, str
     return body | ({"derived_from": derived_from} if derived_from else {})
 
 
-def _idempotency_key(*parts: str) -> str:
-    return "cli-evidence-" + hashlib.sha256("|".join(parts).encode()).hexdigest()
+def _idempotency_key(attempt: int, *parts: str) -> str:
+    # The server replays a key's first 2xx answer, so a retry after a failed Item needs a new key.
+    seed = "|".join(parts) + (f"|attempt-{attempt}" if attempt else "")
+    return "cli-evidence-" + hashlib.sha256(seed.encode()).hexdigest()
 
 
 def _state_file(incident: str, sha256: str, path: str) -> Path:
@@ -91,7 +93,29 @@ def _state_file(incident: str, sha256: str, path: str) -> Path:
     return credentials_path().parent / "uploads" / f"{name}.json"
 
 
-def _wait(st: State, base: str, reference: str, timeout: int) -> None:
+def _attempts(saved: Path) -> int:
+    marker = saved.with_suffix(".attempts")
+    return int(marker.read_text()) if marker.exists() else 0
+
+
+def _next_attempt(saved: Path) -> None:
+    saved.parent.mkdir(parents=True, exist_ok=True)
+    saved.with_suffix(".attempts").write_text(str(_attempts(saved) + 1))
+
+
+def _resume(st: State, base: str, saved: Path) -> dict[str, Any] | None:
+    """The Item a rerun resumes, or None to register afresh (a failed Item starts a new attempt)."""
+    if not saved.exists():
+        return None
+    item: dict[str, Any] = st.api.get(f"{base}/{saved.read_text().strip()}")
+    if item["state"] == "failed":
+        _next_attempt(saved)
+        saved.unlink()
+        return None
+    return item
+
+
+def _wait(st: State, base: str, reference: str, timeout: int, saved: Path) -> None:
     waited = 0
     while True:
         item = st.api.get(f"{base}/{reference}")
@@ -102,6 +126,7 @@ def _wait(st: State, base: str, reference: str, timeout: int) -> None:
         st.sleep(POLL_SECONDS)
         waited += POLL_SECONDS
     if item["state"] == "failed":
+        _next_attempt(saved)
         found = f"found {item['found_sha256']} ({item['found_size']} bytes)"
         claim = f"claimed {item['claimed_sha256']} ({item['claimed_size']} bytes)"
         fail(f"{reference} failed verification: {item['failure']}\n  {claim}\n  {found}")
@@ -130,12 +155,12 @@ def _put_parts(st: State, base: str, reference: str, file: Path, plan: dict[str,
 
 
 def _register_and_finish(
-    st: State, base: str, item: dict[str, Any], wait: bool, timeout: int
+    st: State, base: str, item: dict[str, Any], wait: bool, timeout: int, saved: Path
 ) -> None:
     if not wait:
         emit(st, item, lambda i: f"Registered {i['reference']} ({i['state']})")
         return
-    _wait(st, base, item["reference"], timeout)
+    _wait(st, base, item["reference"], timeout, saved)
 
 
 @app.command("list")
@@ -203,11 +228,10 @@ def upload(
     saved = _state_file(incident, digest, f"{source}|{path}")
     saved.parent.mkdir(parents=True, exist_ok=True)
 
-    if saved.exists():
-        reference = saved.read_text().strip()
-        item = st.api.get(f"{base}/{reference}")
+    item = _resume(st, base, saved)
+    if item is not None:
         plan = (
-            st.api.get(f"{base}/{reference}/upload")
+            st.api.get(f"{base}/{item['reference']}/upload")
             if item["state"] in ("registered", "uploading")
             else None
         )
@@ -222,7 +246,12 @@ def upload(
             **_classification(restricted, derived_from),
         }
         key = _idempotency_key(
-            incident, digest, path, source, *_classification(restricted, derived_from).values()
+            _attempts(saved),
+            incident,
+            digest,
+            path,
+            source,
+            *_classification(restricted, derived_from).values(),
         )
         registered = st.api.request("POST", base, json=body, headers={"Idempotency-Key": key})
         item, plan = registered["item"], registered["upload"]
@@ -231,8 +260,9 @@ def upload(
     if plan is not None:
         _put_parts(st, base, item["reference"], file, plan)
         item = st.api.post(f"{base}/{item['reference']}/complete", {})
-    saved.unlink(missing_ok=True)
-    _register_and_finish(st, base, item, not no_wait, timeout)
+    if not no_wait:
+        saved.unlink(missing_ok=True)
+    _register_and_finish(st, base, item, not no_wait, timeout, saved)
 
 
 @app.command("register-uri")
@@ -264,11 +294,23 @@ def register_uri(
         "size": size,
         **_classification(restricted, derived_from),
     }
-    key = _idempotency_key(
-        incident, sha256.lower(), uri, source, *_classification(restricted, derived_from).values()
-    )
-    item = st.api.request("POST", f"{base}/by-uri", json=body, headers={"Idempotency-Key": key})
-    _register_and_finish(st, base, item, not no_wait, timeout)
+    saved = _state_file(incident, sha256.lower(), f"{source}|{uri}")
+    saved.parent.mkdir(parents=True, exist_ok=True)
+    item = _resume(st, base, saved)
+    if item is None:
+        key = _idempotency_key(
+            _attempts(saved),
+            incident,
+            sha256.lower(),
+            uri,
+            source,
+            *_classification(restricted, derived_from).values(),
+        )
+        item = st.api.request("POST", f"{base}/by-uri", json=body, headers={"Idempotency-Key": key})
+        saved.write_text(item["reference"])
+    if not no_wait:
+        saved.unlink(missing_ok=True)
+    _register_and_finish(st, base, item, not no_wait, timeout, saved)
 
 
 @app.command()

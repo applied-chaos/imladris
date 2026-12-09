@@ -91,7 +91,6 @@ function markTitle(item: App.Data.TimelineItemData): string {
     <div class="stack">
         <Explainer id="timeline">The timeline is a view of this Incident's Observations, Assertions and Actions on parallel tracks. Ranges are uncertain intervals, and anything with no known time is listed apart, never placed at the time it was imported.</Explainer>
 
-        <Alert v-if="page.truncated" tone="warn">This Incident has more records than the timeline reads, so this view is incomplete. Narrow it with a filter.</Alert>
         <Alert v-if="filters.as_of" tone="info">Showing the Incident as it was recorded at {{ formatUtc(filters.as_of) }} UTC.</Alert>
 
         <search>

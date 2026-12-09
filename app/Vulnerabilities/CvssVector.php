@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Vulnerabilities;
 
+use Rootshell\Cvss\Cvss;
+
 /**
  * A CVSS base vector parsed into its version and metrics. Only the base metrics of 3.0, 3.1 and 4.0 are accepted,
  * each exactly once and in order.
@@ -61,11 +63,11 @@ final readonly class CvssVector
         return 'CVSS:'.$this->version->value.'/'.implode('/', $pairs);
     }
 
-    /** The base score, or null for a 4.0 vector. */
-    public function baseScore(): ?float
+    /** The base score; 4.0 is scored by FIRST's macrovector method, through a library checked against FIRST's own calculator. */
+    public function baseScore(): float
     {
         if ($this->version === CvssVersion::V40) {
-            return null;
+            return (float) Cvss::generateScores($this->vector())->baseScore;
         }
 
         $changed = $this->metrics['S'] === 'C';
@@ -84,11 +86,9 @@ final readonly class CvssVector
         return $this->roundUp(min($changed ? 1.08 * ($impact + $exploitability) : $impact + $exploitability, 10));
     }
 
-    public function severity(): ?CvssSeverity
+    public function severity(): CvssSeverity
     {
-        $score = $this->baseScore();
-
-        return $score === null ? null : CvssSeverity::of($score);
+        return CvssSeverity::of($this->baseScore());
     }
 
     /** 3.1 rounds up on integers to dodge floating point error; 3.0 rounds the float up. */

@@ -27,7 +27,7 @@ final class TimelinePageController extends Controller
         $on = $this->incident($request);
         $filter = $request->filter();
         $timeline = $request->entityUnknown()
-            ? new TimelinePage([], [], false, false, null)
+            ? new TimelinePage([], [], false, null)
             : Timeline::for($this->principal($request))->page($on, $filter, null, self::LIMIT);
 
         return Inertia::render('Timeline/Show', ['timeline' => new TimelinePageData(

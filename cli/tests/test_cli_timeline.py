@@ -41,13 +41,11 @@ def page(
     data: list[dict[str, Any]],
     unknown: list[dict[str, Any]] | None = None,
     next_cursor: str | None = None,
-    truncated: bool = False,
 ) -> dict[str, Any]:
     return {
         "data": data,
         "unknown": unknown or [],
         "unknown_truncated": False,
-        "truncated": truncated,
         "next_cursor": next_cursor,
     }
 
@@ -123,7 +121,7 @@ def test_show_follows_the_cursor_passes_filters_and_lists_unknown_times_apart() 
     assert out.index("Time unknown") < out.index("AST-9")
 
 
-def test_show_marks_withheld_content_and_truncation() -> None:
+def test_show_marks_withheld_content() -> None:
     withheld = item(
         "OBS-4",
         "attacker",
@@ -133,9 +131,8 @@ def test_show_marks_withheld_content_and_truncation() -> None:
         content_withheld=True,
         title=None,
     )
-    out = TimelineServer((200, page([withheld], truncated=True))).ok("show", "INC-1")
+    out = TimelineServer((200, page([withheld]))).ok("show", "INC-1")
     assert "(content withheld)" in out
-    assert "more records than the timeline reads" in out
 
 
 def test_show_says_so_when_nothing_is_on_the_timeline() -> None:

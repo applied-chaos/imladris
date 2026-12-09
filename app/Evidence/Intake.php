@@ -12,6 +12,7 @@ use App\Models\Principal;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /** Registration, resumable upload and completion of Evidence Items (ADR 0042); the bytes never pass through PHP. */
 final readonly class Intake
@@ -26,13 +27,19 @@ final readonly class Intake
         $partSize = $this->partSize($provenance->size);
         $uploadId = $this->store->initiateMultipart("staging/{$id}");
 
-        return $this->create($incident, $by, $provenance, $derivedFrom, [
-            'agent_run_id' => $agentRunId,
-            'id' => $id,
-            'state' => EvidenceState::Registered,
-            'upload_id' => $uploadId,
-            'part_size' => $partSize,
-        ]);
+        try {
+            return $this->create($incident, $by, $provenance, $derivedFrom, [
+                'agent_run_id' => $agentRunId,
+                'id' => $id,
+                'state' => EvidenceState::Registered,
+                'upload_id' => $uploadId,
+                'part_size' => $partSize,
+            ]);
+        } catch (Throwable $e) {
+            // A crash before this line leaves the upload open; `evidence:expire-uploads` aborts those.
+            $this->store->abortMultipart("staging/{$id}", $uploadId);
+            throw $e;
+        }
     }
 
     public function registerUri(Incident $incident, Principal $by, ?string $agentRunId, Provenance $provenance, ImportSource $source, ?EvidenceItem $derivedFrom = null): EvidenceItem

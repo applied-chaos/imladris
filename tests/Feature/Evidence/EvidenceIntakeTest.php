@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Tests\Support\Agents;
 use Tests\Support\Api;
 use Tests\Support\Evidence;
@@ -389,4 +390,60 @@ it('lets an Agent in an open Run register, upload and complete Evidence with Ide
         ->and($item->registered_by)->toBe($agent->id)
         ->and($item->agent_run_id)->toBe($run->id);
     Agents::api($agent)->idempotent('no-run')->post($base, Evidence::body('x'))->assertUnprocessable()->assertJsonPath('code', 'run.required');
+});
+
+it('expires uploads nobody finished and frees their parts, leaving fresh and verifying Items alone', function (): void {
+    $store = intakeStore();
+    $incident = Incidents::create();
+    $api = investigatorOn($incident);
+    $abandoned = Scalar::string($api->post("/api/v1/incidents/{$incident->reference}/evidence", Evidence::body('abandoned bytes'))->json('item.id'));
+    $abandoned = EvidenceItem::query()->findOrFail($abandoned);
+    $store->putPart((string) $abandoned->upload_id, 1, 'abandon');
+    $verifying = Evidence::upload($api, $store, $incident, 'verifying');
+    $fresh = EvidenceItem::query()->findOrFail(Scalar::string($api->post("/api/v1/incidents/{$incident->reference}/evidence", Evidence::body('fresh'))->json('item.id')));
+    Date::setTestNow(now()->addDays(8));
+    $fresh->forceFill(['updated_at' => now()])->saveQuietly();
+
+    expect(Artisan::call('evidence:expire-uploads'))->toBe(0);
+
+    expect($abandoned->refresh()->state)->toBe(EvidenceState::Failed)
+        ->and($abandoned->failure)->toContain('abandoned')
+        ->and($store->listParts('staging/'.$abandoned->id, (string) $abandoned->upload_id))->toBeNull()
+        ->and($fresh->refresh()->state)->not->toBe(EvidenceState::Failed)
+        ->and($verifying->refresh()->state)->toBe(EvidenceState::Verifying);
+
+    $before = DB::table('audit_log')->count();
+    expect(Artisan::call('evidence:expire-uploads'))->toBe(0)
+        ->and(DB::table('audit_log')->count())->toBe($before);
+    Date::setTestNow();
+});
+
+it('aborts multipart uploads that no Item names once they are old enough, and leaves young ones', function (): void {
+    $store = intakeStore();
+    $incident = Incidents::create();
+    $kept = Evidence::upload(investigatorOn($incident), $store, $incident, 'kept');
+    $orphan = $store->initiateMultipart('staging/'.Str::uuid7());
+    Date::setTestNow(now()->addMinutes(30));
+    $young = $store->initiateMultipart('staging/'.Str::uuid7());
+    Date::setTestNow(now()->addMinutes(40));
+
+    expect(Artisan::call('evidence:expire-uploads'))->toBe(0);
+
+    $open = $store->openUploadIds();
+    expect(in_array($young, $open, true))->toBeTrue()
+        ->and(in_array($orphan, $open, true))->toBeFalse()
+        ->and($kept->refresh()->state)->toBe(EvidenceState::Verifying);
+    Date::setTestNow();
+});
+
+it('does not leave a multipart upload behind when the Item row cannot be written', function (): void {
+    $store = intakeStore();
+    $incident = Incidents::create();
+    $api = investigatorOn($incident);
+    EvidenceItem::creating(static fn () => throw new RuntimeException('database went away'));
+
+    $api->post("/api/v1/incidents/{$incident->reference}/evidence", Evidence::body('doomed'))->assertServerError();
+
+    expect($store->openUploadIds())->toBe([]);
+    app('events')->forget('eloquent.creating: '.EvidenceItem::class);
 });
