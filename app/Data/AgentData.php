@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Agents\AgentRun;
 use App\Models\Principal;
+use Illuminate\Support\Facades\Date;
+use Laravel\Passport\Passport;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -21,8 +24,12 @@ final class AgentData extends Data
         public string $created_at,
     ) {}
 
-    public static function fromAgent(Principal $agent, int $activeTokens, int $openRuns): self
+    public static function fromAgent(Principal $agent): self
     {
-        return new self($agent->id, $agent->username, $agent->effectiveName(), $activeTokens, $openRuns, $agent->created_at->toIso8601String());
+        $active = Passport::token()->newQuery()->where('user_id', $agent->id)->where('revoked', false)
+            ->where(static fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', Date::now()))->count();
+        $open = AgentRun::query()->where('agent_id', $agent->id)->whereNull('closed_at')->count();
+
+        return new self($agent->id, $agent->username, $agent->effectiveName(), $active, $open, $agent->created_at->toIso8601String());
     }
 }

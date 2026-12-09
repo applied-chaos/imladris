@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Agents\AgentRun;
 use App\Agents\AgentTokens;
 use App\Data\AgentData;
 use App\Data\AgentPage;
@@ -21,7 +20,6 @@ use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
-use Illuminate\Support\Facades\Date;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
 
@@ -40,7 +38,7 @@ final class AgentController extends Controller
         $page = CursorPage::of(
             Principal::query()->where('kind', PrincipalKind::Agent->value)->orderBy('created_at')->orderBy('id'),
             $request,
-            fn (Principal $agent): AgentData => $this->data($agent),
+            fn (Principal $agent): AgentData => AgentData::fromAgent($agent),
         );
 
         return new AgentPage($page['data'], $page['next_cursor']);
@@ -62,7 +60,7 @@ final class AgentController extends Controller
             'is_admin' => false,
         ]);
 
-        return response()->json($this->data($agent->refresh()), 201);
+        return response()->json(AgentData::fromAgent($agent->refresh()), 201);
     }
 
     /**
@@ -113,14 +111,5 @@ final class AgentController extends Controller
     private function agent(string $id): Principal
     {
         return Principal::query()->where('kind', PrincipalKind::Agent->value)->findOrFail($id);
-    }
-
-    private function data(Principal $agent): AgentData
-    {
-        $active = Passport::token()->newQuery()->where('user_id', $agent->id)->where('revoked', false)
-            ->where(static fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', Date::now()))->count();
-        $open = AgentRun::query()->where('agent_id', $agent->id)->whereNull('closed_at')->count();
-
-        return AgentData::fromAgent($agent, $active, $open);
     }
 }
