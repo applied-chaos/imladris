@@ -15,7 +15,6 @@ use App\Investigations\Investigation;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class InvestigationPageController extends Controller
 {
@@ -23,7 +22,7 @@ final class InvestigationPageController extends Controller
     public function __invoke(Request $request, string $incident, string $investigation): Response
     {
         $on = $this->incident($request);
-        $found = Investigation::query()->with('incident')->where('incident_id', $on->id)->whereIdOrReference($investigation)->first() ?? throw new NotFoundHttpException;
+        $found = Investigation::inIncident($on, $investigation);
 
         return Inertia::render('Investigations/Show', ['page' => new InvestigationBriefingPageData(
             IncidentData::fromIncident($on->loadMissing('parent'), Standing::of($this->principal($request))),

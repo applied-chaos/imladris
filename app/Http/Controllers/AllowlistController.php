@@ -44,13 +44,7 @@ final class AllowlistController extends Controller
     public function store(AddAllowlistEntryRequest $request): JsonResponse
     {
         try {
-            $entry = AllowlistEntry::query()->create([
-                'kind' => $request->kind(),
-                'provider' => $request->provider(),
-                'value' => $request->value(),
-                'is_admin' => $request->boolean('is_admin'),
-                'author_id' => $this->principal($request)->id,
-            ]);
+            $entry = AllowlistEntry::add($request->kind(), $request->provider(), $request->value(), $request->boolean('is_admin'), $this->principal($request));
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['value' => 'That entry is already on the allowlist.']);
         }
@@ -89,7 +83,7 @@ final class AllowlistController extends Controller
 
     private static function find(string $id): AllowlistEntry
     {
-        return AllowlistEntry::query()->whereKey($id)->firstOr(static fn () => abort(404));
+        return AllowlistEntry::named($id);
     }
 
     public static function entry(AllowlistEntry $entry): AllowlistEntryData

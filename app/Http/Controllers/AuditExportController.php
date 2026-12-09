@@ -8,6 +8,7 @@ use App\Data\AuditEntryData;
 use App\Data\AuditExportPage;
 use App\Http\Access\RequiresAdmin;
 use App\Http\Api\CursorPage;
+use App\Http\Requests\AuditExportRequest;
 use App\Incidents\Incident;
 use App\Records\AuditAction;
 use App\Records\AuditContent;
@@ -15,7 +16,6 @@ use App\Records\AuditEntity;
 use App\Records\AuditEntry;
 use App\Records\AuditTrail;
 use Dedoc\Scramble\Attributes\Response;
-use Illuminate\Http\Request;
 
 final class AuditExportController extends Controller
 {
@@ -30,12 +30,11 @@ final class AuditExportController extends Controller
     #[Response(403, 'Requires an Administrator')]
     #[Response(404, 'No such Incident')]
     #[RequiresAdmin]
-    public function __invoke(Request $request, string $incident): AuditExportPage
+    public function __invoke(AuditExportRequest $request, string $incident): AuditExportPage
     {
-        $request->validate(['descendants' => ['sometimes', 'in:true,false']]);
         $found = Incident::findByIdOrReference($incident) ?? abort(404);
         $page = CursorPage::of(
-            AuditEntry::query()->forIncident($found, $request->query('descendants') !== 'false')->with('author')->orderBy('sequence'),
+            AuditEntry::exportOf($found, $request->descendants()),
             $request,
             static fn (AuditEntry $entry): AuditEntry => $entry,
         );

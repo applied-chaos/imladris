@@ -26,9 +26,7 @@ final class ActionListing
         $status === null || $query->whereRaw("current_revision.payload->>'status' = ?", [$status->value]);
         $purpose === null || $query->whereRaw("current_revision.payload->>'purpose' = ?", [$purpose->value]);
         if ($entity !== null) {
-            // Merging collapses redirects to one hop (ADR 0047), so the Entities that mean `$entity` are it and those merged into it.
-            $ids = Entity::query()->where('merged_into', $entity->id)->pluck('id')->push($entity->id)->all();
-            $query->whereIn('actions.id', DB::table('action_targets')->select('action_id')->whereIn('entity_id', $ids));
+            $query->whereIn('actions.id', DB::table('action_targets')->select('action_id')->whereIn('entity_id', $entity->mergedIds()));
         }
 
         return $query;

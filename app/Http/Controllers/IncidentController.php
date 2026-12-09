@@ -28,7 +28,7 @@ final class IncidentController extends Controller
     {
         $standing = Standing::of($this->principal($request));
         $page = CursorPage::of(
-            Incident::query()->visibleTo($this->principal($request))->with('parent')->orderBy('reference_number'),
+            Incident::visibleList($this->principal($request)),
             $request,
             static fn (Incident $incident): IncidentData => IncidentData::fromIncident($incident, $standing),
         );
@@ -71,12 +71,7 @@ final class IncidentController extends Controller
 
     private function created(CreateIncidentRequest $request, ?Incident $parent): JsonResponse
     {
-        $incident = Incident::query()->create([
-            'parent_id' => $parent?->id,
-            'title' => $request->title(),
-            'summary' => $request->summary(),
-            'author_id' => $this->principal($request)->id,
-        ]);
+        $incident = Incident::open($parent, $request->title(), $request->summary(), $this->principal($request));
 
         return response()->json(IncidentData::fromIncident($incident->load('parent'), Standing::of($this->principal($request))), 201);
     }

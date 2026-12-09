@@ -47,4 +47,16 @@ final class Entity extends RevisedRecord
             'source' => $identifier->source,
         ], $payload->identifiers));
     }
+
+    /**
+     * This Entity's id and those of the Entities merged into it (ADR 0047), the ids that mean this Entity.
+     *
+     * @return list<string>
+     */
+    public function mergedIds(): array
+    {
+        $merged = self::query()->where('merged_into', $this->id)->get(['id'])->map(static fn (self $entity): string => $entity->id)->all();
+
+        return [$this->id, ...$merged];
+    }
 }

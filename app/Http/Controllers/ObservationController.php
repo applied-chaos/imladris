@@ -16,6 +16,7 @@ use App\Http\Access\RequiresCapabilityAnywhere;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
 use App\Http\RequestInput;
+use App\Http\Requests\ObservationListRequest;
 use App\Incidents\Capability;
 use App\Incidents\Incident;
 use App\Observations\ClockSkew\SkewLookup;
@@ -31,7 +32,6 @@ use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use stdClass;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Observations of one Incident (ADR 0045, 0049). They are immutable: there is no update or delete, only submission.
@@ -49,20 +49,19 @@ final class ObservationController extends Controller
     #[Response(200, 'A page of Observations', type: 'ObservationPage')]
     #[Response(403, 'Needs observation.read on the Incident')]
     #[RequiresCapability(Capability::ObservationRead)]
-    public function index(Request $request, string $incident): ObservationPage
+    public function index(ObservationListRequest $request, string $incident): ObservationPage
     {
-        $request->validate(['evidence' => ['sometimes', 'string'], 'entity' => ['sometimes', 'string'], 'class_uid' => ['sometimes', 'integer', 'min:0']]);
         $on = $this->incident($request);
         $visibility = ObservationVisibility::of($this->principal($request));
-        $evidence = $request->filled('evidence') ? EvidenceItem::query()->where('incident_id', $on->id)->whereIdOrReference($request->string('evidence')->toString())->first() : null;
-        $entity = $request->filled('entity') ? Entity::findByIdOrReference($request->string('entity')->toString()) : null;
-        if (($request->filled('evidence') && $evidence === null) || ($request->filled('entity') && $entity === null)) {
+        $evidence = $request->evidence() === null ? null : EvidenceItem::findInIncident($on, $request->evidence());
+        $entity = $request->entity() === null ? null : Entity::findByIdOrReference($request->entity());
+        if (($request->evidence() !== null && $evidence === null) || ($request->entity() !== null && $entity === null)) {
             return new ObservationPage([], null);
         }
 
         $skew = new SkewLookup;
         $page = CursorPage::of(
-            ObservationListing::query($visibility, $on, $evidence, $entity, $request->filled('class_uid') ? $request->integer('class_uid') : null),
+            ObservationListing::query($visibility, $on, $evidence, $entity, $request->classUid()),
             $request,
             static fn (Observation $o): ObservationData => ObservationData::forViewing($o, $visibility, false, $skew),
         );
@@ -100,9 +99,9 @@ final class ObservationController extends Controller
     public function show(Request $request, string $incident, string $observation): ObservationData
     {
         $visibility = ObservationVisibility::of($this->principal($request));
-        $found = $visibility->scope(Observation::query())->with(ObservationData::RELATIONS)->where('observations.incident_id', $this->incident($request)->id)->whereIdOrReference($observation)->first();
+        $found = Observation::inIncident($visibility, $this->incident($request), $observation, ObservationData::RELATIONS);
 
-        return ObservationData::forViewing($found ?? throw new NotFoundHttpException, $visibility, true, new SkewLookup);
+        return ObservationData::forViewing($found, $visibility, true, new SkewLookup);
     }
 
     /**

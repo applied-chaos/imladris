@@ -173,4 +173,24 @@ final class InstancePresenter
 
         return $named;
     }
+
+    /**
+     * Visible Instances on the Entity and those on Entities merged into it, by reference.
+     *
+     * @return Builder<VulnerabilityInstance>
+     */
+    public function onEntity(Entity $entity): Builder
+    {
+        return $this->visible()->whereIn('entity_id', $entity->mergedIds())->orderBy('reference_number');
+    }
+
+    /**
+     * Visible Instances of the Vulnerability, by reference.
+     *
+     * @return Builder<VulnerabilityInstance>
+     */
+    public function ofVulnerability(Vulnerability $vulnerability): Builder
+    {
+        return $this->visible()->where('vulnerability_id', $vulnerability->id)->orderBy('reference_number');
+    }
 }

@@ -17,7 +17,6 @@ use App\Reports\PublishedReports;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Reports on an Incident (PRD FR-15). A report is a projection of Assertions, Reviews and Assessments as of a time, never stored
@@ -67,7 +66,7 @@ final class ReportController extends Controller
     public function index(Request $request, string $incident): PublishedReportPage
     {
         $page = CursorPage::of(
-            PublishedReport::query()->with('author')->where('incident_id', $this->incident($request)->id)->orderByDesc('published_at')->orderByDesc('id'),
+            PublishedReport::newestFirst($this->incident($request)),
             $request,
             static fn (PublishedReport $r): PublishedReport => $r,
         );
@@ -82,7 +81,7 @@ final class ReportController extends Controller
     #[RequiresCapability(Capability::ReportRead)]
     public function get(Request $request, string $incident, string $report): PublishedReportData
     {
-        $found = PublishedReport::query()->with(['author', 'incident'])->where('incident_id', $this->incident($request)->id)->whereIdOrReference($report)->first() ?? throw new NotFoundHttpException;
+        $found = PublishedReport::inIncident($this->incident($request), $report);
 
         return PublishedReportData::fromReport($found);
     }

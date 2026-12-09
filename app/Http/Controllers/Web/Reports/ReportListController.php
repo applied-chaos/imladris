@@ -25,7 +25,7 @@ final class ReportListController extends Controller
     public function __invoke(ReportRequest $request, string $incident, PublishedReports $reports): Response
     {
         $on = $this->incident($request);
-        $published = PublishedReport::query()->with('author')->where('incident_id', $on->id)->orderByDesc('published_at')->orderByDesc('id')->limit(self::LIMIT)->get();
+        $published = PublishedReport::newestFirst($on)->limit(self::LIMIT)->get();
 
         return Inertia::render('Reports/Index', ['page' => new ReportPageData(
             IncidentData::fromIncident($on->loadMissing('parent'), Standing::of($this->principal($request))),

@@ -38,4 +38,15 @@ final class AssertionListing
 
         return $query;
     }
+
+    /**
+     * The Incident's Assertions with these ids, by reference.
+     *
+     * @param  list<string>  $ids
+     * @return Builder<Assertion>
+     */
+    public static function among(Incident $incident, array $ids): Builder
+    {
+        return Assertion::query()->with('incident')->where('incident_id', $incident->id)->whereIn('id', $ids)->orderBy('reference_number');
+    }
 }

@@ -7,6 +7,7 @@ namespace App\Auth\Allowlist;
 use App\Models\Principal;
 use App\Records\Record;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * @property AllowlistKind $kind
@@ -33,5 +34,17 @@ final class AllowlistEntry extends Record
     protected function casts(): array
     {
         return [...parent::casts(), 'kind' => AllowlistKind::class, 'is_admin' => 'boolean'];
+    }
+
+    /** Adds an entry; throws `UniqueConstraintViolationException` when a live one already says the same. */
+    public static function add(AllowlistKind $kind, ?string $provider, string $value, bool $isAdmin, Principal $author): self
+    {
+        return self::query()->create(['kind' => $kind, 'provider' => $provider, 'value' => $value, 'is_admin' => $isAdmin, 'author_id' => $author->id]);
+    }
+
+    /** The live entry by id; 404 otherwise. */
+    public static function named(string $id): self
+    {
+        return self::query()->whereKey($id)->first() ?? throw new NotFoundHttpException;
     }
 }

@@ -17,6 +17,7 @@ use App\Evidence\Reference;
 use App\Http\Access\RequiresCapability;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
+use App\Http\Requests\EvidenceRangeRequest;
 use App\Http\Requests\RegisterEvidenceRequest;
 use App\Http\Requests\RegisterEvidenceUriRequest;
 use App\Incidents\Capability;
@@ -26,7 +27,6 @@ use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class EvidenceController extends Controller
 {
@@ -42,7 +42,7 @@ final class EvidenceController extends Controller
     {
         $visibility = $this->visibility($request);
         $page = CursorPage::of(
-            $visibility->scope(EvidenceItem::query())->where('incident_id', $this->incident($request)->id)->with(['incident', 'registrar', 'object', 'derivedFrom'])->orderBy('reference_number'),
+            EvidenceItem::listing($visibility, $this->incident($request)),
             $request,
             fn (EvidenceItem $item): EvidenceItemData => EvidenceItemData::forViewing($item, $visibility),
         );
@@ -75,10 +75,10 @@ final class EvidenceController extends Controller
     #[Response(416, 'The range starts beyond the end of the evidence')]
     #[Response(422, 'No or malformed range, or one larger than the server allows')]
     #[RequiresCapability(Capability::EvidenceReadDerived)]
-    public function content(Request $request, string $incident, string $evidence): HttpResponse
+    public function content(EvidenceRangeRequest $request, string $incident, string $evidence): HttpResponse
     {
         $item = $this->item($request, $evidence);
-        $reference = $this->requestedReference($request);
+        $reference = $request->reference();
         if (! $this->visibility($request)->canReadBytes($item)) {
             throw new ApiException(403, 'evidence.restricted', 'This Evidence Item is Restricted; reading its bytes needs evidence.read_restricted.');
         }
@@ -157,10 +157,7 @@ final class EvidenceController extends Controller
 
     private function item(Request $request, string $evidence): EvidenceItem
     {
-        return $this->visibility($request)->scope(EvidenceItem::query())
-            ->where('incident_id', $this->incident($request)->id)
-            ->whereIdOrReference($evidence)
-            ->first() ?? throw new NotFoundHttpException;
+        return EvidenceItem::inIncident($this->visibility($request), $this->incident($request), $evidence);
     }
 
     private function visibility(Request $request): EvidenceVisibility
@@ -175,7 +172,7 @@ final class EvidenceController extends Controller
             return null;
         }
         $visibility = $this->visibility($request);
-        $source = EvidenceItem::query()->where('incident_id', $this->incident($request)->id)->whereIdOrReference($provenance->derivedFrom)->first();
+        $source = EvidenceItem::findInIncident($this->incident($request), $provenance->derivedFrom);
         if ($source === null || ! $visibility->canSee($source)) {
             throw new ApiException(422, 'evidence.derived_from_unknown', 'No such Evidence Item on this Incident.', ['derived_from' => ['No such Evidence Item on this Incident.']]);
         }
@@ -187,19 +184,6 @@ final class EvidenceController extends Controller
         }
 
         return $source;
-    }
-
-    private function requestedReference(Request $request): Reference
-    {
-        $request->validate(['bytes' => ['sometimes', 'string', 'regex:/^\d+-\d+$/'], 'lines' => ['sometimes', 'string', 'regex:/^\d+-\d+$/']]);
-        $kind = match (true) {
-            $request->has('bytes') && ! $request->has('lines') => 'bytes',
-            $request->has('lines') && ! $request->has('bytes') => 'lines',
-            default => null,
-        };
-        $reference = $kind === null ? null : Reference::parse($kind.':'.$request->string($kind)->toString());
-
-        return $reference ?? throw new ApiException(422, 'evidence.range_invalid', 'Give exactly one range: ?bytes=first-last (zero-based) or ?lines=first-last (from 1), first no greater than last.', ['range' => ['Give exactly one of bytes or lines, as first-last.']]);
     }
 
     private function fresh(EvidenceItem $item): EvidenceItem

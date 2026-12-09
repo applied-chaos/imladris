@@ -11,10 +11,9 @@ use App\Data\AssertionDetailData;
 use App\Data\IncidentData;
 use App\Http\Access\RequiresCapability;
 use App\Http\Controllers\Controller;
-use App\Http\RequestInput;
+use App\Http\Requests\AsOfRequest;
 use App\Incidents\Capability;
 use App\Incidents\Standing;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -24,16 +23,15 @@ final class AssertionPageController extends Controller
     private const int HISTORY_LIMIT = 200;
 
     #[RequiresCapability(Capability::AssertionRead)]
-    public function __invoke(Request $request, string $incident, string $assertion): Response
+    public function __invoke(AsOfRequest $request, string $incident, string $assertion): Response
     {
-        $request->validate(['as_of' => ['sometimes', 'date']]);
         $on = $this->incident($request);
-        $found = Assertion::query()->with('incident')->where('incident_id', $on->id)->whereIdOrReference($assertion)->first() ?? throw new NotFoundHttpException;
-        $asOf = RequestInput::asOf($request);
+        $found = Assertion::inIncident($on, $assertion);
+        $asOf = $request->asOf();
 
         $presenter = AssertionPresenter::for($this->principal($request));
         $view = $presenter->assertions([$found], $asOf)[0] ?? throw new NotFoundHttpException;
-        $revisions = AssertionRevision::query()->where('record_id', $found->id)->with('author')->orderByDesc('number')->limit(self::HISTORY_LIMIT)->get();
+        $revisions = AssertionRevision::historyOf($found)->limit(self::HISTORY_LIMIT)->get();
 
         return Inertia::render('Assertions/Show', ['detail' => new AssertionDetailData(
             IncidentData::fromIncident($on->loadMissing('parent'), Standing::of($this->principal($request))),

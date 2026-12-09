@@ -9,10 +9,12 @@ use App\Models\Principal;
 use App\References\HasDisplayReference;
 use App\References\ReferenceType;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * What stakeholders were told (`RPT-n`): an Incident report as of one instant, stored as the JSON and Markdown that were shown, with
@@ -67,5 +69,21 @@ final class PublishedReport extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(Principal::class, 'author_id');
+    }
+
+    /**
+     * The Incident's Published Reports, newest first.
+     *
+     * @return Builder<self>
+     */
+    public static function newestFirst(Incident $incident): Builder
+    {
+        return self::query()->with('author')->where('incident_id', $incident->id)->orderByDesc('published_at')->orderByDesc('id');
+    }
+
+    /** The Incident's Published Report named by id or `RPT-n`, with its author and Incident loaded; 404 otherwise. */
+    public static function inIncident(Incident $incident, string $reference): self
+    {
+        return self::query()->with(['author', 'incident'])->where('incident_id', $incident->id)->whereIdOrReference($reference)->first() ?? throw new NotFoundHttpException;
     }
 }

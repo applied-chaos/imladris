@@ -15,7 +15,6 @@ use App\Reports\PublishedReport;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class ReportPageController extends Controller
 {
@@ -23,7 +22,7 @@ final class ReportPageController extends Controller
     public function __invoke(Request $request, string $incident, string $report): Response
     {
         $on = $this->incident($request);
-        $found = PublishedReport::query()->with(['author', 'incident'])->where('incident_id', $on->id)->whereIdOrReference($report)->first() ?? throw new NotFoundHttpException;
+        $found = PublishedReport::inIncident($on, $report);
 
         return Inertia::render('Reports/Show', ['page' => new PublishedReportPageData(
             IncidentData::fromIncident($on->loadMissing('parent'), Standing::of($this->principal($request))),

@@ -7,6 +7,7 @@ namespace App\Reviews;
 use App\Assertions\Assertion;
 use App\Models\Principal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -58,5 +59,15 @@ final class Review extends Model
     public function supersededBy(): BelongsTo
     {
         return $this->belongsTo(Assertion::class, 'superseded_by_id');
+    }
+
+    /**
+     * Every Review of the Assertion, newest first, across all its Revisions.
+     *
+     * @return Builder<self>
+     */
+    public static function forAssertion(Assertion $assertion): Builder
+    {
+        return self::query()->where('assertion_id', $assertion->id)->with(['reviewer', 'supersededBy'])->orderByDesc('recorded_at')->orderByDesc('id');
     }
 }

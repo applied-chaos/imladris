@@ -23,7 +23,6 @@ use App\Observations\ObservationVisibility;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class EvidenceItemController extends Controller
 {
@@ -32,7 +31,7 @@ final class EvidenceItemController extends Controller
     {
         $on = $this->incident($request);
         $visibility = EvidenceVisibility::of($this->principal($request), $on);
-        $item = $visibility->scope(EvidenceItem::query())->where('incident_id', $on->id)->whereIdOrReference($evidence)->first() ?? throw new NotFoundHttpException;
+        $item = EvidenceItem::inIncident($visibility, $on, $evidence);
 
         $viewing = ObservationVisibility::of($this->principal($request));
         $skew = new SkewLookup;

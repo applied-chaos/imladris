@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Assertions\Assertion;
+use App\Assertions\AssertionListing;
 use App\Assertions\AssertionPresenter;
 use App\Data\AssertionPage;
 use App\Data\ReviewPage;
@@ -40,9 +41,7 @@ final class ReviewController extends Controller
     public function queue(Request $request, string $incident): AssertionPage
     {
         $on = $this->incident($request);
-        $query = Assertion::query()->with('incident')->where('incident_id', $on->id)->whereIn('id', (new ReviewStates)->needingReview($on));
-
-        $page = CursorPage::of($query->orderBy('reference_number'), $request, static fn (Assertion $a): Assertion => $a);
+        $page = CursorPage::of(AssertionListing::among($on, (new ReviewStates)->needingReview($on)), $request, static fn (Assertion $a): Assertion => $a);
 
         return new AssertionPage(AssertionPresenter::for($this->principal($request))->assertions($page['data']), $page['next_cursor']);
     }
@@ -54,7 +53,7 @@ final class ReviewController extends Controller
     public function index(Request $request, string $incident, string $assertion): ReviewPage
     {
         $found = Assertion::inIncident($this->incident($request), $assertion);
-        $page = CursorPage::of(Review::query()->where('assertion_id', $found->id)->with(['reviewer', 'supersededBy'])->orderByDesc('recorded_at')->orderByDesc('id'), $request, static fn (Review $r): Review => $r);
+        $page = CursorPage::of(Review::forAssertion($found), $request, static fn (Review $r): Review => $r);
 
         return new ReviewPage(AssertionPresenter::reviews($page['data']), $page['next_cursor']);
     }

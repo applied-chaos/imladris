@@ -18,6 +18,7 @@ use App\Http\Access\RequiresCapability;
 use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
 use App\Http\RequestInput;
+use App\Http\Requests\AsOfRequest;
 use App\Http\Requests\AssertionListRequest;
 use App\Incidents\Capability;
 use App\Reviews\Disposition;
@@ -58,10 +59,9 @@ final class AssertionController extends Controller
     #[Response(403, 'Needs assertion.read on the Incident')]
     #[Response(404, 'No such Assertion on the Incident, or not yet recorded at as_of')]
     #[RequiresCapability(Capability::AssertionRead)]
-    public function show(Request $request, string $incident, string $assertion): AssertionData
+    public function show(AsOfRequest $request, string $incident, string $assertion): AssertionData
     {
-        $request->validate(['as_of' => ['sometimes', 'date']]);
-        $asOf = RequestInput::asOf($request);
+        $asOf = $request->asOf();
         $found = Assertion::inIncident($this->incident($request), $assertion);
 
         $data = AssertionPresenter::for($this->principal($request))->assertions([$found], $asOf)[0] ?? null;
@@ -81,7 +81,7 @@ final class AssertionController extends Controller
     public function revisions(Request $request, string $incident, string $assertion): AssertionRevisionPage
     {
         $found = Assertion::inIncident($this->incident($request), $assertion);
-        $page = CursorPage::of(AssertionRevision::query()->where('record_id', $found->id)->with('author')->orderByDesc('number'), $request, static fn (AssertionRevision $r): AssertionRevision => $r);
+        $page = CursorPage::of(AssertionRevision::historyOf($found), $request, static fn (AssertionRevision $r): AssertionRevision => $r);
 
         return new AssertionRevisionPage(AssertionPresenter::for($this->principal($request))->revisions($page['data']), $page['next_cursor']);
     }

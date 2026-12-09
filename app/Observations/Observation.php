@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * What a source recorded (`OBS-n`), cited by Evidence References (ADR 0045, 0046, 0049). Immutable: the model and the database
@@ -145,5 +146,21 @@ final class Observation extends Model
     public function retraction(): HasOne
     {
         return $this->hasOne(Retraction::class);
+    }
+
+    /**
+     * The Incident's Observation named by id or `OBS-n` that the viewer may see; 404 otherwise.
+     *
+     * @param  list<string>  $with
+     */
+    public static function inIncident(ObservationVisibility $visibility, Incident $incident, string $reference, array $with = []): self
+    {
+        return $visibility->scope(self::query())->with($with)->where('observations.incident_id', $incident->id)->whereIdOrReference($reference)->first() ?? throw new NotFoundHttpException;
+    }
+
+    /** The Incident's Observation named by id or `OBS-n`, whoever may see it, or null. */
+    public static function findInIncident(Incident $incident, string $reference): ?self
+    {
+        return self::query()->where('incident_id', $incident->id)->whereIdOrReference($reference)->first();
     }
 }

@@ -12,10 +12,12 @@ use App\Records\AuditTrail;
 use App\References\HasDisplayReference;
 use App\References\ReferenceType;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * One acquisition of bytes (`EVD-n`): its provenance is set at registration and never changes; only intake progress does.
@@ -144,5 +146,27 @@ final class EvidenceItem extends Model
             'actual_size' => 'integer',
             'part_size' => 'integer',
         ];
+    }
+
+    /**
+     * The Incident's Evidence Items the viewer may see, by reference, with what the response shows loaded.
+     *
+     * @return Builder<self>
+     */
+    public static function listing(EvidenceVisibility $visibility, Incident $incident): Builder
+    {
+        return $visibility->scope(self::query())->where('incident_id', $incident->id)->with(['incident', 'registrar', 'object', 'derivedFrom'])->orderBy('reference_number');
+    }
+
+    /** The Incident's Evidence Item named by id or `EVD-n` that the viewer may see; 404 otherwise. */
+    public static function inIncident(EvidenceVisibility $visibility, Incident $incident, string $reference): self
+    {
+        return $visibility->scope(self::query())->where('incident_id', $incident->id)->whereIdOrReference($reference)->first() ?? throw new NotFoundHttpException;
+    }
+
+    /** The Incident's Evidence Item named by id or `EVD-n`, whoever may see it, or null. */
+    public static function findInIncident(Incident $incident, string $reference): ?self
+    {
+        return self::query()->where('incident_id', $incident->id)->whereIdOrReference($reference)->first();
     }
 }

@@ -26,8 +26,7 @@ final class EvidenceListController extends Controller
     {
         $on = $this->incident($request);
         $visibility = EvidenceVisibility::of($this->principal($request), $on);
-        $items = $visibility->scope(EvidenceItem::query())->where('incident_id', $on->id)->with(['incident', 'registrar', 'object', 'derivedFrom'])
-            ->orderBy('reference_number')->limit(self::LIMIT + 1)->get()->all();
+        $items = EvidenceItem::listing($visibility, $on)->limit(self::LIMIT + 1)->get()->all();
 
         return Inertia::render('Evidence/Index', ['evidence' => new EvidenceListData(
             IncidentData::fromIncident($on->loadMissing('parent'), Standing::of($this->principal($request))),

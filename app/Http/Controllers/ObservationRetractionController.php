@@ -16,7 +16,6 @@ use App\Purges\Frozen;
 use App\Revisions\RevisionContext;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /** Withdrawing an Observation found to be wrong (ADR 0045). The Observation itself is never changed. */
 final class ObservationRetractionController extends Controller
@@ -41,14 +40,14 @@ final class ObservationRetractionController extends Controller
     {
         $visibility = ObservationVisibility::of($this->principal($request));
         $on = $this->incident($request);
-        $target = $visibility->scope(Observation::query())->where('observations.incident_id', $on->id)->whereIdOrReference($observation)->first() ?? throw new NotFoundHttpException;
+        $target = Observation::inIncident($visibility, $on, $observation);
         if (Frozen::observation($target)) {
             throw new ApiException(410, 'observation.purged', "{$target->reference} is purged or being purged and takes no more changes.");
         }
 
         $replacement = null;
         if ($request->replacedBy() !== null) {
-            $replacement = Observation::query()->where('incident_id', $on->id)->whereIdOrReference($request->replacedBy())->first();
+            $replacement = Observation::findInIncident($on, $request->replacedBy());
             if ($replacement === null || Frozen::observation($replacement)) {
                 throw new ApiException(422, 'validation.failed', 'No such Observation on this Incident.', ['replaced_by' => ['No such Observation on this Incident.']]);
             }

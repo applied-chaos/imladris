@@ -91,4 +91,14 @@ final class AuditEntry extends Model
     {
         return ['entity_type' => AuditEntity::class, 'action' => AuditAction::class, 'occurred_at' => 'immutable_datetime', 'before' => 'array', 'after' => 'array'];
     }
+
+    /**
+     * The audit entries of the Incident (and by default its sub-incidents), oldest first, with their authors.
+     *
+     * @return Builder<self>
+     */
+    public static function exportOf(Incident $incident, bool $descendants): Builder
+    {
+        return self::query()->forIncident($incident, $descendants)->with('author')->orderBy('sequence');
+    }
 }

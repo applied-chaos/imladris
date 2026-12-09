@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web\Assertions;
 
 use App\Assertions\Assertion;
+use App\Assertions\AssertionListing;
 use App\Assertions\AssertionPresenter;
 use App\Data\IncidentData;
 use App\Data\ReviewQueueData;
@@ -31,7 +32,7 @@ final class ReviewQueueController extends Controller
         $stale = array_keys(array_filter($states, static fn (ReviewState $s): bool => $s->status === ReviewStatus::Stale));
         $ids = array_keys($states);
 
-        $found = Assertion::query()->with('incident')->where('incident_id', $on->id)->whereIn('id', $ids)->orderBy('reference_number')->get()->all();
+        $found = AssertionListing::among($on, $ids)->get()->all();
         usort($found, static fn (Assertion $a, Assertion $b): int => [! in_array($a->id, $stale, true), $a->reference_number] <=> [! in_array($b->id, $stale, true), $b->reference_number]);
 
         return Inertia::render('Assertions/ReviewQueue', ['queue' => new ReviewQueueData(

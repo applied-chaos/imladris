@@ -34,7 +34,7 @@ final class EntityPageController extends Controller
     #[RequiresCapabilityAnywhere(Capability::EntityRead)]
     public function __invoke(Request $request, Entity $entity): Response
     {
-        $revisions = EntityRevision::query()->where('record_id', $entity->id)->with('author')->orderByDesc('number')->limit(self::HISTORY_LIMIT)->get();
+        $revisions = EntityRevision::historyOf($entity)->limit(self::HISTORY_LIMIT)->get();
 
         $viewing = ObservationVisibility::of($this->principal($request));
         $skew = new SkewLookup;
