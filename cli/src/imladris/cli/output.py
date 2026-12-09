@@ -21,6 +21,9 @@ class State:
     lookup_factory: Callable[[], httpx.Client] = lambda: httpx.Client(
         timeout=30, follow_redirects=True
     )
+    parts_factory: Callable[[], httpx.Client] = lambda: httpx.Client(
+        timeout=httpx.Timeout(30, read=600)
+    )
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     as_json: bool = False
     _api: Api | None = field(default=None, init=False)

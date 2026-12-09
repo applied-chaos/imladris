@@ -45,6 +45,23 @@ final class EvidenceItemData extends Data
         public array $shared_with,
     ) {}
 
+    /** The Item with its relations loaded and the other Items on its Incident that share its bytes. */
+    public static function forViewing(EvidenceItem $item): self
+    {
+        $shared = $item->evidence_object_id === null ? [] : array_values(array_map(
+            static fn (EvidenceItem $other): string => $other->reference,
+            EvidenceItem::query()
+                ->where('incident_id', $item->incident_id)
+                ->where('evidence_object_id', $item->evidence_object_id)
+                ->whereKeyNot($item->id)
+                ->orderBy('reference_number')
+                ->get()
+                ->all(),
+        ));
+
+        return self::fromItem($item->loadMissing(['incident', 'registrar', 'object']), $shared);
+    }
+
     /** @param list<string> $sharedWith */
     public static function fromItem(EvidenceItem $item, array $sharedWith = []): self
     {

@@ -123,17 +123,6 @@ final class EvidenceController extends Controller
 
     private function data(EvidenceItem $item): EvidenceItemData
     {
-        $shared = $item->evidence_object_id === null ? [] : array_values(array_map(
-            static fn (EvidenceItem $other): string => $other->reference,
-            EvidenceItem::query()
-                ->where('incident_id', $item->incident_id)
-                ->where('evidence_object_id', $item->evidence_object_id)
-                ->whereKeyNot($item->id)
-                ->orderBy('reference_number')
-                ->get()
-                ->all(),
-        ));
-
-        return EvidenceItemData::fromItem($item->loadMissing(['incident', 'registrar', 'object']), $shared);
+        return EvidenceItemData::forViewing($item);
     }
 }

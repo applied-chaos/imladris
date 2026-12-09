@@ -1,0 +1,240 @@
+import hashlib
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+
+from imladris.cli.client import credentials_path, fail
+from imladris.cli.output import State, emit, state, table, utc
+from imladris.cli.pages import all_rows
+
+app = typer.Typer(
+    name="evidence",
+    help="Register and upload Evidence Items, and check their integrity",
+    no_args_is_help=True,
+)
+
+INCIDENT = typer.Argument(metavar="INCIDENT", help="Incident reference (INC-1) or id")
+SOURCE = Annotated[str, typer.Option("--source", help="Where it came from, such as a hostname")]
+COLLECTOR = Annotated[str, typer.Option("--collector", help="Who collected it")]
+ACQUIRED = Annotated[
+    str, typer.Option("--acquired-at", help="When it was acquired, ISO 8601 (2026-12-08T09:30:00Z)")
+]
+ORIGINAL_PATH = Annotated[
+    str | None, typer.Option("--original-path", help="Path it had at the source")
+]
+NO_WAIT = Annotated[bool, typer.Option("--no-wait", help="Return once registered or uploaded")]
+TIMEOUT = Annotated[int, typer.Option("--timeout", help="Seconds to wait for verification")]
+
+FINAL = ("stored", "failed")
+POLL_SECONDS = 2
+CHUNK = 8 * 1024 * 1024
+
+
+def short(digest: str | None) -> str:
+    return digest[:12] if digest else "-"
+
+
+def _render_item(item: dict[str, Any]) -> str:
+    lines = [
+        f"{item['reference']}  {item['state']}",
+        f"Source: {item['source']}  Path: {item['original_path']}",
+        f"Collector: {item['collector']}  Acquired: {utc(item['acquired_at'])}",
+        f"Claimed: {item['claimed_sha256']} ({item['claimed_size']} bytes)",
+    ]
+    if item["stored_sha256"]:
+        lines.append(f"Stored:  {item['stored_sha256']} ({item['stored_size']} bytes)")
+    if item["found_sha256"]:
+        lines.append(f"Found:   {item['found_sha256']} ({item['found_size']} bytes)")
+    if item["failure"]:
+        lines.append(f"Failure: {item['failure']}")
+    if item["shared_with"]:
+        lines.append(f"Same bytes as: {', '.join(item['shared_with'])}")
+    return "\n".join(lines)
+
+
+def _digest(path: Path) -> tuple[str, int]:
+    hasher, size = hashlib.sha256(), 0
+    with path.open("rb") as f:
+        while chunk := f.read(CHUNK):
+            hasher.update(chunk)
+            size += len(chunk)
+    return hasher.hexdigest(), size
+
+
+def _idempotency_key(*parts: str) -> str:
+    return "cli-evidence-" + hashlib.sha256("|".join(parts).encode()).hexdigest()
+
+
+def _state_file(incident: str, sha256: str, path: str) -> Path:
+    name = hashlib.sha256(f"{incident}|{sha256}|{path}".encode()).hexdigest()[:32]
+    return credentials_path().parent / "uploads" / f"{name}.json"
+
+
+def _wait(st: State, base: str, reference: str, timeout: int) -> None:
+    waited = 0
+    while True:
+        item = st.api.get(f"{base}/{reference}")
+        if item["state"] in FINAL:
+            break
+        if waited >= timeout:
+            fail(f"{reference} is still {item['state']} after {timeout}s; see `evidence show`.")
+        st.sleep(POLL_SECONDS)
+        waited += POLL_SECONDS
+    if item["state"] == "failed":
+        found = f"found {item['found_sha256']} ({item['found_size']} bytes)"
+        claim = f"claimed {item['claimed_sha256']} ({item['claimed_size']} bytes)"
+        fail(f"{reference} failed verification: {item['failure']}\n  {claim}\n  {found}")
+    emit(st, item, lambda i: f"{i['reference']} stored  sha256 {i['stored_sha256']}")
+
+
+def _put_parts(st: State, base: str, reference: str, file: Path, plan: dict[str, Any]) -> None:
+    offset_unit = plan["part_size"]
+    with st.parts_factory() as http, file.open("rb") as f:
+        refreshed = False
+        queue = list(plan["parts"])
+        while queue:
+            part = queue.pop(0)
+            f.seek((part["number"] - 1) * offset_unit)
+            data = f.read(part["size"])
+            response = http.put(part["url"], content=data)
+            if response.status_code == 403 and not refreshed:
+                # Presigned URLs expire; ask once for fresh ones for what is left.
+                refreshed = True
+                queue = st.api.get(f"{base}/{reference}/upload")["parts"]
+                continue
+            if response.is_error:
+                fail(
+                    f"Part {part['number']} was refused by the object store: {response.status_code}"
+                )
+
+
+def _register_and_finish(
+    st: State, base: str, item: dict[str, Any], wait: bool, timeout: int
+) -> None:
+    if not wait:
+        emit(st, item, lambda i: f"Registered {i['reference']} ({i['state']})")
+        return
+    _wait(st, base, item["reference"], timeout)
+
+
+@app.command("list")
+def list_(ctx: typer.Context, incident: Annotated[str, INCIDENT]) -> None:
+    """List an Incident's Evidence Items."""
+    st = state(ctx)
+    rows = all_rows(st.api, f"/incidents/{incident}/evidence")
+
+    def render(items: list[dict[str, Any]]) -> str:
+        return table(
+            [
+                (
+                    i["reference"],
+                    i["state"],
+                    i["source"],
+                    i["original_path"],
+                    short(i["stored_sha256"] or i["claimed_sha256"]),
+                    i["claimed_size"],
+                )
+                for i in items
+            ],
+            ["REFERENCE", "STATE", "SOURCE", "PATH", "SHA-256", "BYTES"],
+        )
+
+    emit(st, rows, render)
+
+
+@app.command()
+def show(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    evidence: Annotated[str, typer.Argument(metavar="EVIDENCE", help="Evidence reference (EVD-1)")],
+) -> None:
+    """Show an Evidence Item: provenance, claim and integrity."""
+    st = state(ctx)
+    emit(st, st.api.get(f"/incidents/{incident}/evidence/{evidence}"), _render_item)
+
+
+@app.command()
+def upload(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    file: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
+    source: SOURCE,
+    collector: COLLECTOR,
+    acquired_at: ACQUIRED,
+    original_path: ORIGINAL_PATH = None,
+    sha256: Annotated[
+        str | None,
+        typer.Option("--sha256", help="Claimed digest; computed from the file if omitted"),
+    ] = None,
+    no_wait: NO_WAIT = False,
+    timeout: TIMEOUT = 600,
+) -> None:
+    """Upload a file as Evidence; rerun with the same arguments to resume an interrupted upload."""
+    st = state(ctx)
+    path = str(original_path or file.resolve())
+    digest, size = _digest(file)
+    if sha256 is not None and sha256.lower() != digest:
+        fail(f"The file's SHA-256 is {digest}, not the {sha256} you claimed.")
+    base = f"/incidents/{incident}/evidence"
+    saved = _state_file(incident, digest, f"{source}|{path}")
+    saved.parent.mkdir(parents=True, exist_ok=True)
+
+    if saved.exists():
+        reference = saved.read_text().strip()
+        item = st.api.get(f"{base}/{reference}")
+        plan = (
+            st.api.get(f"{base}/{reference}/upload")
+            if item["state"] in ("registered", "uploading")
+            else None
+        )
+    else:
+        body = {
+            "source": source,
+            "original_path": path,
+            "collector": collector,
+            "acquired_at": acquired_at,
+            "sha256": digest,
+            "size": size,
+        }
+        key = _idempotency_key(incident, digest, path, source)
+        registered = st.api.request("POST", base, json=body, headers={"Idempotency-Key": key})
+        item, plan = registered["item"], registered["upload"]
+        saved.write_text(item["reference"])
+
+    if plan is not None:
+        _put_parts(st, base, item["reference"], file, plan)
+        item = st.api.post(f"{base}/{item['reference']}/complete", {})
+    saved.unlink(missing_ok=True)
+    _register_and_finish(st, base, item, not no_wait, timeout)
+
+
+@app.command("register-uri")
+def register_uri(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    uri: Annotated[str, typer.Argument(help="s3://bucket/key in a bucket the server allows")],
+    source: SOURCE,
+    collector: COLLECTOR,
+    acquired_at: ACQUIRED,
+    sha256: Annotated[str, typer.Option("--sha256", help="Claimed digest")],
+    size: Annotated[int, typer.Option("--size", help="Claimed size in bytes")],
+    original_path: ORIGINAL_PATH = None,
+    no_wait: NO_WAIT = False,
+    timeout: TIMEOUT = 600,
+) -> None:
+    """Register an object already in S3; the server copies and verifies it."""
+    st = state(ctx)
+    base = f"/incidents/{incident}/evidence"
+    body = {
+        "uri": uri,
+        "source": source,
+        "original_path": original_path or uri,
+        "collector": collector,
+        "acquired_at": acquired_at,
+        "sha256": sha256.lower(),
+        "size": size,
+    }
+    key = _idempotency_key(incident, sha256.lower(), uri, source)
+    item = st.api.request("POST", f"{base}/by-uri", json=body, headers={"Idempotency-Key": key})
+    _register_and_finish(st, base, item, not no_wait, timeout)

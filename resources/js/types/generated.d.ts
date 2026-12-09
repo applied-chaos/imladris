@@ -46,6 +46,10 @@ message: string,
 code: string,
 errors: Record<string, string[]> | null,
 };
+export type EvidenceDetailData = {
+incident: App.Data.IncidentData,
+item: App.Data.EvidenceItemData,
+};
 export type EvidenceItemData = {
 id: string,
 reference: string,
@@ -68,6 +72,11 @@ verified_at: string | null,
 registered_by: string,
 registered_at: string,
 shared_with: string[],
+};
+export type EvidenceListData = {
+incident: App.Data.IncidentData,
+items: App.Data.EvidenceItemData[],
+truncated: boolean,
 };
 export type EvidencePage = {
 data: App.Data.EvidenceItemData[],

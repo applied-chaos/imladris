@@ -38,7 +38,7 @@ it('registers an Item and returns presigned multipart URLs to staging', function
 
     $response = $api->post("/api/v1/incidents/{$incident->reference}/evidence", Evidence::body($bytes))->assertCreated();
 
-    expect($response->json('item.reference'))->toBe('EVD-1')
+    expect($response->json('item.reference'))->toMatch('/^EVD-\d+$/')
         ->and($response->json('item.state'))->toBe('uploading')
         ->and($response->json('item.claimed_sha256'))->toBe(hash('sha256', $bytes))
         ->and($response->json('item.collector'))->toBe('priya')

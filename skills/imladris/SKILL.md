@@ -1,11 +1,11 @@
 ---
 name: imladris
-description: Sign in to Imladris, manage its sign-in allowlist, and work with Incidents and who holds Roles on them through the `imladris` CLI. Use when logging the CLI in or out, checking who you are signed in as, managing the allowlist, or listing, creating or granting access to Incidents.
+description: Sign in to Imladris, manage its sign-in allowlist, and work with Incidents, their Role Grants and Evidence through the `imladris` CLI. Use when logging the CLI in or out, checking who you are signed in as, managing the allowlist, listing, creating or granting access to Incidents, or uploading and checking Evidence.
 ---
 
 # Imladris
 
-Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the allowlist and Incidents with their Role Grants. For flags and arguments, `imladris <group> <command> --help` is the source of truth.
+Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the allowlist, Incidents with their Role Grants, and Evidence. For flags and arguments, `imladris <group> <command> --help` is the source of truth.
 
 ## Connect
 
@@ -25,3 +25,12 @@ Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the al
 - `incident list`, `incident show INCIDENT` (names your roles and capabilities there), `incident grants INCIDENT` (includes roles inherited from ancestors).
 - `incident create TITLE [--summary TEXT]` makes a top-level Incident (Administrators). `incident create TITLE --parent INCIDENT` makes a sub-incident (Investigators on the parent).
 - `incident grant INCIDENT USERNAME ROLE` (Investigators, Administrators; the person must have signed in once). Only Administrators grant or revoke `reviewer`. `incident revoke INCIDENT GRANT_ID --version N` removes a grant held directly on that Incident; revoke an inherited one on the Incident it names. A stale version is refused with the current grant, so read again and retry.
+
+## Evidence
+
+- An Evidence Item (`EVD-1`) is one acquisition of bytes on an Incident: source, original path, collector, acquired time and the SHA-256 and size you claim. The server proves the claim; identical bytes registered twice are two Items sharing one stored object. Registering needs `evidence.register` (Investigators); reading needs `evidence.read`.
+- `evidence upload INCIDENT FILE --source S --collector C --acquired-at ISO8601 [--original-path P] [--sha256 D] [--no-wait] [--timeout N]` hashes the file, registers it, PUTs each part straight to the object store, completes, then waits until `stored` or `failed`. `--sha256` is checked against the file, not trusted.
+- Resume: if an upload is interrupted, run the same command again. The CLI keeps a small state file (beside the credentials, keyed by Incident, digest, source and path), asks the server for fresh URLs for only the missing parts, and finishes. Registration carries a deterministic `Idempotency-Key`, so a rerun never creates a second Item.
+- `evidence register-uri INCIDENT s3://bucket/key --source S --collector C --acquired-at ISO8601 --sha256 D --size N` registers an object already in S3. Only buckets the deployment allows (`EVIDENCE_IMPORT_BUCKETS`) are accepted, never the app's own `staging/`, `originals/` or `derived/` keys; otherwise 422.
+- States: `registered`, `uploading`, `verifying`, `stored`, `failed`. On `failed` the command exits 1 and prints the claimed and the found digest and size; the staged bytes are kept for inspection. Failed is final: register again with the right claim.
+- `evidence list INCIDENT`, `evidence show INCIDENT EVD-1` (integrity, provenance, Items sharing the bytes).
