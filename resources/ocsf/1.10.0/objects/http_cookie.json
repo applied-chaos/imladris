@@ -1,0 +1,45 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/http_cookie.json",
+    "type": "object",
+    "properties": {
+        "domain": {
+            "type": "string"
+        },
+        "expiration_time": {
+            "type": "integer"
+        },
+        "expiration_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "http_only": {
+            "type": "boolean"
+        },
+        "is_http_only": {
+            "type": "boolean"
+        },
+        "is_secure": {
+            "type": "boolean"
+        },
+        "name": {
+            "type": "string"
+        },
+        "path": {
+            "type": "string"
+        },
+        "samesite": {
+            "type": "string"
+        },
+        "secure": {
+            "type": "boolean"
+        },
+        "value": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "name",
+        "value"
+    ]
+}

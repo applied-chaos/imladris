@@ -52,7 +52,7 @@ def logout(ctx: typer.Context) -> None:
     try:
         with st.http_factory(stored["url"]) as http:
             status = http.delete(
-                "/api/token", headers={"Authorization": f"Bearer {stored['token']}"}
+                "/api/v1/token", headers={"Authorization": f"Bearer {stored['token']}"}
             ).status_code
     except httpx.TransportError as e:
         fail(f"Tokens not revoked, the server could not be reached: {e}")

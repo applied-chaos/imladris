@@ -1,0 +1,64 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/os.json",
+    "type": "object",
+    "properties": {
+        "build": {
+            "type": "string"
+        },
+        "country": {
+            "type": "string"
+        },
+        "cpe_name": {
+            "type": "string"
+        },
+        "cpu_bits": {
+            "type": "integer"
+        },
+        "edition": {
+            "type": "string"
+        },
+        "kernel_release": {
+            "type": "string"
+        },
+        "lang": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "sp_name": {
+            "type": "string"
+        },
+        "sp_ver": {
+            "type": "integer"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                99,
+                101,
+                100,
+                200,
+                201,
+                300,
+                301,
+                302,
+                400,
+                401,
+                402
+            ]
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "name",
+        "type_id"
+    ]
+}

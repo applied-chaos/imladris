@@ -1,0 +1,83 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/compliance.json",
+    "type": "object",
+    "properties": {
+        "assessments": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/assessment.json"
+            }
+        },
+        "category": {
+            "type": "string"
+        },
+        "checks": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/check.json"
+            }
+        },
+        "compliance_references": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/kb_article.json"
+            }
+        },
+        "compliance_standards": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/kb_article.json"
+            }
+        },
+        "control": {
+            "type": "string"
+        },
+        "control_parameters": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/key_value_object.json"
+            }
+        },
+        "desc": {
+            "type": "string"
+        },
+        "requirements": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "standards": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "status": {
+            "type": "string"
+        },
+        "status_code": {
+            "type": "string"
+        },
+        "status_detail": {
+            "type": "string"
+        },
+        "status_details": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "status_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        }
+    }
+}

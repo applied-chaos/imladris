@@ -1,0 +1,454 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/classes/smb_activity.json",
+    "type": "object",
+    "properties": {
+        "action": {
+            "type": "string"
+        },
+        "action_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "activity_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "activity_name": {
+            "type": "string"
+        },
+        "actor": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/actor.json"
+        },
+        "additional_firewall_rules": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/firewall_rule_evaluation.json"
+            }
+        },
+        "ai_agent": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/ai_agent.json"
+        },
+        "ai_capability": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/ai_capability.json"
+        },
+        "ai_model": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/ai_model.json"
+        },
+        "ai_status": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/ai_status.json"
+        },
+        "api": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/api.json"
+        },
+        "app_name": {
+            "type": "string"
+        },
+        "app_protocol_name": {
+            "type": "string"
+        },
+        "attacks": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/attack.json"
+            }
+        },
+        "attestation_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/attestation.json"
+            }
+        },
+        "authorizations": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/authorization.json"
+            }
+        },
+        "category_name": {
+            "type": "string"
+        },
+        "category_uid": {
+            "type": "integer",
+            "enum": [
+                4
+            ]
+        },
+        "class_name": {
+            "type": "string"
+        },
+        "class_uid": {
+            "type": "integer",
+            "const": 4006
+        },
+        "client_dialects": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "cloud": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/cloud.json"
+        },
+        "command": {
+            "type": "string"
+        },
+        "confidence": {
+            "type": "string"
+        },
+        "confidence_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "confidence_score": {
+            "type": "integer"
+        },
+        "connection_info": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_connection_info.json"
+        },
+        "count": {
+            "type": "integer"
+        },
+        "cumulative_traffic": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_traffic.json"
+        },
+        "dce_rpc": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/dce_rpc.json"
+        },
+        "delegation": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/delegation.json"
+        },
+        "device": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/device.json"
+        },
+        "dialect": {
+            "type": "string"
+        },
+        "disposition": {
+            "type": "string"
+        },
+        "disposition_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                14,
+                15,
+                16,
+                17,
+                18,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                13,
+                19
+            ]
+        },
+        "dst_endpoint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_endpoint.json"
+        },
+        "duration": {
+            "type": "integer"
+        },
+        "end_time": {
+            "type": "integer"
+        },
+        "end_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "enrichments": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/enrichment.json"
+            }
+        },
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "firewall_rule": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/firewall_rule.json"
+        },
+        "is_alert": {
+            "type": "boolean"
+        },
+        "ja4_fingerprint_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/ja4_fingerprint.json"
+            }
+        },
+        "load_balancer": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/load_balancer.json"
+        },
+        "malware": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/malware.json"
+            }
+        },
+        "malware_scan_info": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/malware_scan_info.json"
+        },
+        "message": {
+            "type": "string"
+        },
+        "message_context": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/message_context.json"
+        },
+        "metadata": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/metadata.json"
+        },
+        "network_observation_point": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_endpoint.json"
+        },
+        "observables": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/observable.json"
+            }
+        },
+        "observation_point": {
+            "type": "string"
+        },
+        "observation_point_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "open_type": {
+            "type": "string"
+        },
+        "osint": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/osint.json"
+            }
+        },
+        "packet_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/packet.json"
+            }
+        },
+        "policy": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/policy.json"
+        },
+        "proxy": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_proxy.json"
+        },
+        "proxy_connection_info": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_connection_info.json"
+        },
+        "proxy_endpoint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_proxy.json"
+        },
+        "proxy_http_request": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/http_request.json"
+        },
+        "proxy_http_response": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/http_response.json"
+        },
+        "proxy_tls": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/tls.json"
+        },
+        "proxy_traffic": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_traffic.json"
+        },
+        "raw_data": {
+            "type": "string"
+        },
+        "raw_data_hash": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "raw_data_size": {
+            "type": "integer"
+        },
+        "response": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/response.json"
+        },
+        "risk_details": {
+            "type": "string"
+        },
+        "risk_level": {
+            "type": "string"
+        },
+        "risk_level_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "risk_score": {
+            "type": "integer"
+        },
+        "severity": {
+            "type": "string"
+        },
+        "severity_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "share": {
+            "type": "string"
+        },
+        "share_type": {
+            "type": "string"
+        },
+        "share_type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "src_endpoint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_endpoint.json"
+        },
+        "start_time": {
+            "type": "integer"
+        },
+        "start_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "status": {
+            "type": "string"
+        },
+        "status_code": {
+            "type": "string"
+        },
+        "status_detail": {
+            "type": "string"
+        },
+        "status_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "time": {
+            "type": "integer"
+        },
+        "time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "timezone_offset": {
+            "type": "integer"
+        },
+        "tls": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/tls.json"
+        },
+        "traffic": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_traffic.json"
+        },
+        "tree_uid": {
+            "type": "string"
+        },
+        "type_name": {
+            "type": "string"
+        },
+        "type_uid": {
+            "type": "integer",
+            "enum": [
+                400600,
+                400699,
+                400601,
+                400602,
+                400603,
+                400604,
+                400605,
+                400606
+            ]
+        },
+        "unmapped": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/object.json"
+        }
+    },
+    "required": [
+        "activity_id",
+        "category_uid",
+        "class_uid",
+        "metadata",
+        "severity_id",
+        "type_uid"
+    ],
+    "anyOf": [
+        {
+            "required": [
+                "dst_endpoint"
+            ]
+        },
+        {
+            "required": [
+                "src_endpoint"
+            ]
+        }
+    ]
+}

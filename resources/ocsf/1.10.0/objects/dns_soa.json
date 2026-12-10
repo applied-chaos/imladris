@@ -1,0 +1,28 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/dns_soa.json",
+    "type": "object",
+    "properties": {
+        "expire_interval": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/timespan.json"
+        },
+        "minimum_ttl": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/timespan.json"
+        },
+        "primary_server": {
+            "type": "string"
+        },
+        "refresh_interval": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/timespan.json"
+        },
+        "responsible_party": {
+            "type": "string"
+        },
+        "retry_interval": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/timespan.json"
+        },
+        "sequence_number": {
+            "type": "integer"
+        }
+    }
+}

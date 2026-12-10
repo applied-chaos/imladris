@@ -1,0 +1,75 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/idp.json",
+    "type": "object",
+    "properties": {
+        "auth_factors": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/auth_factor.json"
+            }
+        },
+        "domain": {
+            "type": "string"
+        },
+        "fingerprint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "has_mfa": {
+            "type": "boolean"
+        },
+        "issuer": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "protocol_name": {
+            "type": "string"
+        },
+        "scim": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/scim.json"
+        },
+        "sso": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/sso.json"
+        },
+        "state": {
+            "type": "string"
+        },
+        "state_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "tenant_uid": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "url_string": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,35 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/kernel.json",
+    "type": "object",
+    "properties": {
+        "is_system": {
+            "type": "boolean"
+        },
+        "name": {
+            "type": "string"
+        },
+        "path": {
+            "type": "string"
+        },
+        "system_call": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                2,
+                99
+            ]
+        }
+    },
+    "required": [
+        "name",
+        "type_id"
+    ]
+}

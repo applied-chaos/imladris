@@ -11,5 +11,5 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class StaleAllowlistEntry extends Data
 {
-    public function __construct(public string $message, public AllowlistEntryData $current) {}
+    public function __construct(public string $message, public AllowlistEntryData $current, public string $code = 'version.stale') {}
 }

@@ -1,0 +1,26 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/baseline.json",
+    "type": "object",
+    "properties": {
+        "observation_parameter": {
+            "type": "string"
+        },
+        "observation_type": {
+            "type": "string"
+        },
+        "observations": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/observation.json"
+            }
+        },
+        "observed_pattern": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "observation_parameter",
+        "observations"
+    ]
+}

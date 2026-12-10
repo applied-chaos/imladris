@@ -1,0 +1,31 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/cloud.json",
+    "type": "object",
+    "properties": {
+        "account": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/account.json"
+        },
+        "cloud_partition": {
+            "type": "string"
+        },
+        "org": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/organization.json"
+        },
+        "project_uid": {
+            "type": "string"
+        },
+        "provider": {
+            "type": "string"
+        },
+        "region": {
+            "type": "string"
+        },
+        "zone": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "provider"
+    ]
+}

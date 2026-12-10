@@ -1,0 +1,37 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/http_response.json",
+    "type": "object",
+    "properties": {
+        "body_length": {
+            "type": "integer"
+        },
+        "code": {
+            "type": "integer"
+        },
+        "content_type": {
+            "type": "string"
+        },
+        "http_headers": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/http_header.json"
+            }
+        },
+        "latency": {
+            "type": "integer"
+        },
+        "length": {
+            "type": "integer"
+        },
+        "message": {
+            "type": "string"
+        },
+        "status": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "code"
+    ]
+}

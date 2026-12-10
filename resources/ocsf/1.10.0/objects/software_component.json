@@ -1,0 +1,56 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/software_component.json",
+    "type": "object",
+    "properties": {
+        "author": {
+            "type": "string"
+        },
+        "hash": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "license": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "purl": {
+            "type": "string"
+        },
+        "related_component": {
+            "type": "string"
+        },
+        "relationship": {
+            "type": "string"
+        },
+        "relationship_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                99
+            ]
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "name",
+        "version"
+    ]
+}

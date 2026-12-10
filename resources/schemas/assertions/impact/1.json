@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "impact details, version 1",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "enum": [
+        "encryption",
+        "destruction",
+        "disruption",
+        "defacement",
+        "theft"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  },
+  "additionalProperties": false
+}

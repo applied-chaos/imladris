@@ -1,0 +1,82 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/actor.json",
+    "type": "object",
+    "properties": {
+        "app_name": {
+            "type": "string"
+        },
+        "app_uid": {
+            "type": "string"
+        },
+        "application": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/application.json"
+        },
+        "authorizations": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/authorization.json"
+            }
+        },
+        "iam_role": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/iam_role.json"
+        },
+        "idp": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/idp.json"
+        },
+        "invoked_by": {
+            "type": "string"
+        },
+        "process": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/process.json"
+        },
+        "session": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/session.json"
+        },
+        "user": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "process"
+            ]
+        },
+        {
+            "required": [
+                "user"
+            ]
+        },
+        {
+            "required": [
+                "iam_role"
+            ]
+        },
+        {
+            "required": [
+                "invoked_by"
+            ]
+        },
+        {
+            "required": [
+                "session"
+            ]
+        },
+        {
+            "required": [
+                "application"
+            ]
+        },
+        {
+            "required": [
+                "app_name"
+            ]
+        },
+        {
+            "required": [
+                "app_uid"
+            ]
+        }
+    ]
+}

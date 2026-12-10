@@ -1,0 +1,328 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/classes/process_remediation_activity.json",
+    "type": "object",
+    "properties": {
+        "action": {
+            "type": "string"
+        },
+        "action_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "activity_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "activity_name": {
+            "type": "string"
+        },
+        "actor": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/actor.json"
+        },
+        "additional_firewall_rules": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/firewall_rule_evaluation.json"
+            }
+        },
+        "api": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/api.json"
+        },
+        "attacks": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/attack.json"
+            }
+        },
+        "attestation_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/attestation.json"
+            }
+        },
+        "authorizations": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/authorization.json"
+            }
+        },
+        "category_name": {
+            "type": "string"
+        },
+        "category_uid": {
+            "type": "integer",
+            "enum": [
+                7
+            ]
+        },
+        "class_name": {
+            "type": "string"
+        },
+        "class_uid": {
+            "type": "integer",
+            "const": 7003
+        },
+        "cloud": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/cloud.json"
+        },
+        "command_uid": {
+            "type": "string"
+        },
+        "confidence": {
+            "type": "string"
+        },
+        "confidence_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "confidence_score": {
+            "type": "integer"
+        },
+        "count": {
+            "type": "integer"
+        },
+        "countermeasures": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/d3fend.json"
+            }
+        },
+        "device": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/device.json"
+        },
+        "disposition": {
+            "type": "string"
+        },
+        "disposition_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                14,
+                15,
+                16,
+                17,
+                18,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                13,
+                19
+            ]
+        },
+        "duration": {
+            "type": "integer"
+        },
+        "end_time": {
+            "type": "integer"
+        },
+        "end_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "enrichments": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/enrichment.json"
+            }
+        },
+        "firewall_rule": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/firewall_rule.json"
+        },
+        "is_alert": {
+            "type": "boolean"
+        },
+        "malware": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/malware.json"
+            }
+        },
+        "malware_scan_info": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/malware_scan_info.json"
+        },
+        "message": {
+            "type": "string"
+        },
+        "metadata": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/metadata.json"
+        },
+        "observables": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/observable.json"
+            }
+        },
+        "osint": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/osint.json"
+            }
+        },
+        "policy": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/policy.json"
+        },
+        "process": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/process.json"
+        },
+        "raw_data": {
+            "type": "string"
+        },
+        "raw_data_hash": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "raw_data_size": {
+            "type": "integer"
+        },
+        "remediation": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/remediation.json"
+        },
+        "risk_details": {
+            "type": "string"
+        },
+        "risk_level": {
+            "type": "string"
+        },
+        "risk_level_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "risk_score": {
+            "type": "integer"
+        },
+        "scan": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/scan.json"
+        },
+        "severity": {
+            "type": "string"
+        },
+        "severity_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "start_time": {
+            "type": "integer"
+        },
+        "start_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "status": {
+            "type": "string"
+        },
+        "status_code": {
+            "type": "string"
+        },
+        "status_detail": {
+            "type": "string"
+        },
+        "status_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "time": {
+            "type": "integer"
+        },
+        "time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "timezone_offset": {
+            "type": "integer"
+        },
+        "type_name": {
+            "type": "string"
+        },
+        "type_uid": {
+            "type": "integer",
+            "enum": [
+                700300,
+                700399,
+                700301,
+                700302,
+                700303,
+                700304,
+                700305,
+                700306
+            ]
+        },
+        "unmapped": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/object.json"
+        }
+    },
+    "required": [
+        "activity_id",
+        "category_uid",
+        "class_uid",
+        "command_uid",
+        "metadata",
+        "process",
+        "severity_id",
+        "type_uid"
+    ]
+}

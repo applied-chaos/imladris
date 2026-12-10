@@ -16,7 +16,7 @@
             <directory>app</directory>
         </include>
     </source>
-    <!-- Not forced: real DB_* and REDIS_* environment variables win. -->
+    <!-- Not forced: real DB_*, REDIS_* and EVIDENCE_TEST_S3_* environment variables win. -->
     <php>
         <ini name="memory_limit" value="1G"/>
         <env name="APP_ENV" value="testing"/>
@@ -44,6 +44,9 @@
         <env name="REDIS_PORT" value="6379"/>
         <env name="REDIS_DB" value="0"/>
         <env name="REDIS_PREFIX" value="imladris-test:"/>
+        <env name="EVIDENCE_TEST_S3_ENDPOINT" value="http://127.0.0.1:8333"/>
+        <env name="EVIDENCE_TEST_S3_KEY" value="imladris"/>
+        <env name="EVIDENCE_TEST_S3_SECRET" value="imladris-local-secret"/>
         <env name="SESSION_DRIVER" value="array"/>
     </php>
 </phpunit>

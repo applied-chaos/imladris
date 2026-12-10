@@ -1,0 +1,37 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/remediation.json",
+    "type": "object",
+    "properties": {
+        "cis_controls": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/cis_control.json"
+            }
+        },
+        "desc": {
+            "type": "string"
+        },
+        "kb_article_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/kb_article.json"
+            }
+        },
+        "kb_articles": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "references": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "required": [
+        "desc"
+    ]
+}

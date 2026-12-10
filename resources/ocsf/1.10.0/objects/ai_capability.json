@@ -1,0 +1,130 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/ai_capability.json",
+    "type": "object",
+    "properties": {
+        "baseline_fingerprint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "cache_scope": {
+            "type": "string"
+        },
+        "cache_scope_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "cache_ttl": {
+            "type": "integer"
+        },
+        "desc_fingerprint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "input_schema_fingerprint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "is_destructive": {
+            "type": "boolean"
+        },
+        "is_idempotent": {
+            "type": "boolean"
+        },
+        "is_open_world": {
+            "type": "boolean"
+        },
+        "is_readonly": {
+            "type": "boolean"
+        },
+        "mime_type": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "namespace": {
+            "type": "string"
+        },
+        "output_schema_fingerprint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "service": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/service.json"
+        },
+        "source": {
+            "type": "string"
+        },
+        "source_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "task_uid": {
+            "type": "string"
+        },
+        "transaction_uid": {
+            "type": "string"
+        },
+        "transport": {
+            "type": "string"
+        },
+        "transport_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "uri": {
+            "type": "string"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "name"
+    ],
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

@@ -11,6 +11,7 @@ const user: App.Data.PrincipalData = {
     username: 'j.okafor',
     display_name: 'Jo Okafor',
     is_admin: false,
+    kind: 'person',
     avatar_url: null,
 };
 

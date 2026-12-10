@@ -1,0 +1,57 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/check.json",
+    "type": "object",
+    "properties": {
+        "desc": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "resource": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/resource_details.json"
+        },
+        "severity": {
+            "type": "string"
+        },
+        "severity_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "standards": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "status": {
+            "type": "string"
+        },
+        "status_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "version": {
+            "type": "string"
+        }
+    }
+}

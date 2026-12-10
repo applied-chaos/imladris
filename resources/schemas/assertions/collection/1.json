@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "collection details, version 1",
+  "type": "object",
+  "properties": {
+    "data_description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "location": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,131 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/job.json",
+    "type": "object",
+    "properties": {
+        "bytes_processed": {
+            "type": "integer"
+        },
+        "bytes_written": {
+            "type": "integer"
+        },
+        "cmd_line": {
+            "type": "string"
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "desc": {
+            "type": "string"
+        },
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "job_actions": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/job_action.json"
+            }
+        },
+        "job_triggers": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/job_trigger.json"
+            }
+        },
+        "last_run_time": {
+            "type": "integer"
+        },
+        "last_run_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "next_run_time": {
+            "type": "integer"
+        },
+        "next_run_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "progress_current": {
+            "type": "integer"
+        },
+        "progress_total": {
+            "type": "integer"
+        },
+        "progress_unit": {
+            "type": "string"
+        },
+        "progress_unit_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "queue_name": {
+            "type": "string"
+        },
+        "run_state": {
+            "type": "string"
+        },
+        "run_state_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "throughput": {
+            "type": "integer"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "user": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "type_id"
+            ]
+        }
+    ]
+}

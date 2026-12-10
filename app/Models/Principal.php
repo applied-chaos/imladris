@@ -6,8 +6,10 @@ namespace App\Models;
 
 use App\Accounts\AvatarChoice;
 use App\Auth\Identity;
+use App\Timeline\Track;
 use Carbon\CarbonImmutable;
 use Database\Factories\PrincipalFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,6 +30,8 @@ use Laravel\Passport\HasApiTokens;
  * @property string|null $provider_avatar_identity_id
  * @property string|null $upload_avatar_hash
  * @property bool $is_admin
+ * @property PrincipalKind $kind
+ * @property Track|null $default_track
  * @property CarbonImmutable|null $groups_checked_at
  * @property CarbonImmutable $created_at
  * @property-read Collection<int, Identity> $identities
@@ -40,13 +44,15 @@ final class Principal extends Authenticatable implements OAuthenticatable
     protected $guarded = [];
 
     /** Mirrors the column default, so a model that was just created and not reloaded has a choice too. */
-    protected $attributes = ['avatar_choice' => 'provider'];
+    protected $attributes = ['avatar_choice' => 'provider', 'kind' => 'person'];
 
     protected function casts(): array
     {
         return [
             'is_admin' => 'boolean',
+            'kind' => PrincipalKind::class,
             'avatar_choice' => AvatarChoice::class,
+            'default_track' => Track::class,
             'groups_checked_at' => 'immutable_datetime',
         ];
     }
@@ -55,6 +61,11 @@ final class Principal extends Authenticatable implements OAuthenticatable
     public function effectiveName(): string
     {
         return $this->preferred_name ?? $this->display_name;
+    }
+
+    public function isAgent(): bool
+    {
+        return $this->kind === PrincipalKind::Agent;
     }
 
     /** @return HasMany<Identity, $this> */
@@ -70,5 +81,11 @@ final class Principal extends Authenticatable implements OAuthenticatable
         $id = $token instanceof AccessToken ? ($token->toArray()['oauth_access_token_id'] ?? null) : null;
 
         return is_string($id) ? $id : null;
+    }
+
+    /** @return Builder<self> */
+    public static function agents(): Builder
+    {
+        return self::query()->where('kind', PrincipalKind::Agent->value)->orderBy('created_at')->orderBy('id');
     }
 }

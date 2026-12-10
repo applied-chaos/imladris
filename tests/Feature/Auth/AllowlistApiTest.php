@@ -8,24 +8,19 @@ use Inertia\Testing\AssertableInertia;
 use Tests\Support\Api;
 use Tests\Support\Web;
 
-function allowlistAdmin(): Api
-{
-    return Api::as(Principal::factory()->admin()->create(['username' => 'k.mensah']));
-}
-
 beforeEach(function (): void {
     config(['signin.providers' => ['oidc', 'github'], 'signin.allowlist' => ['ops@example.test'], 'signin.admins' => ['github:root']]);
     config(['oidc.client_id' => 'imladris-web', 'services.github.client_id' => 'gh-client']);
 });
 
 it('lists the environment entries read-only, then the entries Admins added', function (): void {
-    $api = allowlistAdmin();
-    $api->post('/api/settings/allowlist', ['kind' => 'username', 'provider' => 'github', 'value' => 'Octo', 'is_admin' => true])->assertCreated();
+    $api = Api::asAdmin('k.mensah');
+    $api->post('/api/v1/settings/allowlist', ['kind' => 'username', 'provider' => 'github', 'value' => 'Octo', 'is_admin' => true])->assertCreated();
 
-    $api->get('/api/settings/allowlist')->assertOk()
+    $api->get('/api/v1/settings/allowlist')->assertOk()
         ->assertJsonPath('primary', 'oidc')
         ->assertJsonPath('providers', ['oidc', 'github'])
-        ->assertJsonPath('entries.0', ['id' => null, 'kind' => 'email', 'provider' => null, 'value' => 'ops@example.test', 'is_admin' => false, 'source' => 'environment', 'version' => null, 'added_by' => null, 'added_at' => null])
+        ->assertJsonPath('entries.0', ['id' => null, 'reference' => null, 'kind' => 'email', 'provider' => null, 'value' => 'ops@example.test', 'is_admin' => false, 'source' => 'environment', 'version' => null, 'added_by' => null, 'added_at' => null])
         ->assertJsonPath('entries.1.value', 'root')
         ->assertJsonPath('entries.1.is_admin', true)
         ->assertJsonPath('entries.2.source', 'settings')
@@ -41,31 +36,31 @@ it('is for Admins only', function (string $method, string $uri): void {
     $response = $method === 'get' ? $api->get($uri) : $api->post($uri, ['kind' => 'email', 'value' => 'a@b.test']);
 
     $response->assertForbidden();
-})->with([['get', '/api/settings/allowlist'], ['post', '/api/settings/allowlist']]);
+})->with([['get', '/api/v1/settings/allowlist'], ['post', '/api/v1/settings/allowlist']]);
 
 it('audits every change and changes the Admin flag only with the current version', function (): void {
-    $api = allowlistAdmin();
-    $id = $api->post('/api/settings/allowlist', ['kind' => 'email', 'value' => 'Jo@Example.test'])->assertCreated()
+    $api = Api::asAdmin('k.mensah');
+    $id = $api->post('/api/v1/settings/allowlist', ['kind' => 'email', 'value' => 'Jo@Example.test'])->assertCreated()
         ->assertJsonPath('value', 'jo@example.test')->json('id');
     assert(is_string($id));
 
-    $api->patch('/api/settings/allowlist/'.$id, ['version' => 1, 'is_admin' => true])->assertOk()->assertJsonPath('is_admin', true)->assertJsonPath('version', 2);
-    $api->patch('/api/settings/allowlist/'.$id, ['version' => 1, 'is_admin' => false])->assertConflict()
+    $api->patch('/api/v1/settings/allowlist/'.$id, ['version' => 1, 'is_admin' => true])->assertOk()->assertJsonPath('is_admin', true)->assertJsonPath('version', 2);
+    $api->patch('/api/v1/settings/allowlist/'.$id, ['version' => 1, 'is_admin' => false])->assertConflict()
         ->assertJsonPath('current.is_admin', true)->assertJsonPath('current.version', 2);
-    $api->delete('/api/settings/allowlist/'.$id.'?version=1')->assertConflict();
-    $api->delete('/api/settings/allowlist/'.$id.'?version=2')->assertNoContent();
+    $api->delete('/api/v1/settings/allowlist/'.$id.'?version=1')->assertConflict();
+    $api->delete('/api/v1/settings/allowlist/'.$id.'?version=2')->assertNoContent();
 
-    $api->get('/api/settings/allowlist')->assertJsonCount(2, 'entries');
+    $api->get('/api/v1/settings/allowlist')->assertJsonCount(2, 'entries');
     expect(DB::table('audit_log')->where('entity_type', 'allowlist_entries')->orderBy('sequence')->pluck('action')->all())
         ->toBe(['created', 'updated', 'deleted']);
 });
 
 it('refuses a malformed or duplicate entry', function (array $body, string $field): void {
-    $api = allowlistAdmin();
-    $api->post('/api/settings/allowlist', ['kind' => 'username', 'value' => 'alice'])->assertCreated();
+    $api = Api::asAdmin('k.mensah');
+    $api->post('/api/v1/settings/allowlist', ['kind' => 'username', 'value' => 'alice'])->assertCreated();
 
     /** @var array<string, mixed> $body */
-    $api->post('/api/settings/allowlist', $body)->assertUnprocessable()->assertJsonValidationErrors($field);
+    $api->post('/api/v1/settings/allowlist', $body)->assertUnprocessable()->assertJsonValidationErrors($field);
 })->with([
     'not an email' => [['kind' => 'email', 'value' => 'alice'], 'value'],
     'email with a provider' => [['kind' => 'email', 'value' => 'a@b.test', 'provider' => 'github'], 'provider'],
@@ -76,12 +71,12 @@ it('refuses a malformed or duplicate entry', function (array $body, string $fiel
 ]);
 
 it('lets an entry be re-added once removed', function (): void {
-    $api = allowlistAdmin();
-    $id = $api->post('/api/settings/allowlist', ['kind' => 'username', 'value' => 'alice'])->json('id');
+    $api = Api::asAdmin('k.mensah');
+    $id = $api->post('/api/v1/settings/allowlist', ['kind' => 'username', 'value' => 'alice'])->json('id');
     assert(is_string($id));
-    $api->delete('/api/settings/allowlist/'.$id.'?version=1')->assertNoContent();
+    $api->delete('/api/v1/settings/allowlist/'.$id.'?version=1')->assertNoContent();
 
-    $api->post('/api/settings/allowlist', ['kind' => 'username', 'value' => 'alice'])->assertCreated();
+    $api->post('/api/v1/settings/allowlist', ['kind' => 'username', 'value' => 'alice'])->assertCreated();
 });
 
 it('serves the Settings allowlist page to Admins', function (): void {

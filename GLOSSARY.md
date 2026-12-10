@@ -28,6 +28,10 @@ _Avoid_: Permission, group
 The record that gives a **Principal** a **Role** on an **Incident**.
 _Avoid_: Membership, assignment
 
+**Capability**:
+One thing a **Principal** may do on an **Incident**, such as registering evidence or reviewing an **Assertion**. A **Role** is a fixed set of Capabilities; nobody is granted a Capability directly.
+_Avoid_: Permission, right
+
 **Agent Run**:
 One working session of an **Agent**, recording its model, tools and purpose; everything an **Agent** submits belongs to a Run.
 _Avoid_: Job, session, execution
@@ -60,6 +64,26 @@ _Avoid_: Processed copy, artefact
 What a source recorded, cited by **Evidence References**; it says what the source contains, not that it is true.
 _Avoid_: Event, log line, fact
 
+**Track**:
+A lane of the master timeline: attacker, exfiltration, defender, remediation or investigation. An **Observation** is placed on its own track if its submitter set one, else its Agent's **track default**, else its first cited source's, else the one its OCSF category implies; the choice is fixed when it is submitted.
+_Avoid_: Lane, swimlane, category
+
+**Track default**:
+The track an **Agent** (set by an Administrator) or an Evidence source (set at registration) gives to the **Observations** it submits or that cite it, unless an **Observation** names its own. Changing it affects only later **Observations**.
+_Avoid_: Default category, preset
+
+**State conflict**:
+Two or more Incidents hold accepted **State Assertions** that say different things about the same Entity (or Vulnerability Instance) and dimension. The latest Review still decides the value shown, but the Estate marks the cell and shows every disagreeing reading; the conflict ends when the readings agree again.
+_Avoid_: Tie, mismatch, collision
+
+**Partly corrected**:
+The mark on an **Observation** whose time interval has one end inside a **Clock-skew Correction** window and the other outside it: the end inside is shifted, the other is shown as stored.
+_Avoid_: Half-corrected, skew warning
+
+**Redaction review**:
+An item on an Incident's review queue, opened when a **Purge** removes Evidence or an **Observation**, asking a Reviewer to look again at each **Assertion** resting on it and each **Published Report** naming one: their statements stay readable but may quote what was removed. It stays open until a Reviewer clears it with a note.
+_Avoid_: Redaction task, scrub, takedown review
+
 **Retraction**:
 The withdrawal of an **Observation** found to be wrong, with a reason; the **Observation** stays on record, and **Assertions** resting on it are flagged for reassessment.
 _Avoid_: Deletion, correction, edit
@@ -75,6 +99,10 @@ _Avoid_: Theory, guess
 **State Assertion**:
 An **Assertion** that an **Entity** has a given status on one dimension: compromise, containment, remediation or coverage. With no accepted State Assertion, the status is unknown.
 _Avoid_: Status, flag, label
+
+**Estate overview**:
+Every **Entity** with, per dimension, the latest accepted **State Assertion** (unknown when none) and the proposals still waiting for **Review** shown apart.
+_Avoid_: Status board, dashboard
 
 **Review**:
 A Reviewer's decision on an **Assertion**: accept, dispute, refute or supersede it. Acceptance is not proof.

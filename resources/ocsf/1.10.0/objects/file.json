@@ -1,0 +1,216 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/file.json",
+    "type": "object",
+    "properties": {
+        "accessed_time": {
+            "type": "integer"
+        },
+        "accessed_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "accessor": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "attributes": {
+            "type": "integer"
+        },
+        "company_name": {
+            "type": "string"
+        },
+        "confidentiality": {
+            "type": "string"
+        },
+        "confidentiality_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "creator": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "data_classification": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/data_classification.json"
+        },
+        "data_classifications": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/data_classification.json"
+            }
+        },
+        "desc": {
+            "type": "string"
+        },
+        "download_info": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/download_info.json"
+        },
+        "drive_type": {
+            "type": "string"
+        },
+        "drive_type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "encryption_details": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/encryption_details.json"
+        },
+        "ext": {
+            "type": "string"
+        },
+        "hashes": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+            }
+        },
+        "imported_symbols": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "internal_name": {
+            "type": "string"
+        },
+        "is_deleted": {
+            "type": "boolean"
+        },
+        "is_encrypted": {
+            "type": "boolean"
+        },
+        "is_hidden": {
+            "type": "boolean"
+        },
+        "is_public": {
+            "type": "boolean"
+        },
+        "is_readonly": {
+            "type": "boolean"
+        },
+        "is_system": {
+            "type": "boolean"
+        },
+        "mime_type": {
+            "type": "string"
+        },
+        "modified_time": {
+            "type": "integer"
+        },
+        "modified_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "modifier": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "name": {
+            "type": "string"
+        },
+        "owner": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "parent_folder": {
+            "type": "string"
+        },
+        "path": {
+            "type": "string"
+        },
+        "product": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/product.json"
+        },
+        "security_descriptor": {
+            "type": "string"
+        },
+        "shannon_entropy": {
+            "type": "number"
+        },
+        "signature": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/digital_signature.json"
+        },
+        "signatures": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/digital_signature.json"
+            }
+        },
+        "size": {
+            "type": "integer"
+        },
+        "storage_class": {
+            "type": "string"
+        },
+        "tags": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/key_value_object.json"
+            }
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "uri": {
+            "type": "string"
+        },
+        "url": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/url.json"
+        },
+        "version": {
+            "type": "string"
+        },
+        "volume": {
+            "type": "string"
+        },
+        "xattributes": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/object.json"
+        }
+    },
+    "required": [
+        "name",
+        "type_id"
+    ]
+}

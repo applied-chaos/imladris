@@ -1,0 +1,115 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/logger.json",
+    "type": "object",
+    "properties": {
+        "device": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/device.json"
+        },
+        "event_uid": {
+            "type": "string"
+        },
+        "is_truncated": {
+            "type": "boolean"
+        },
+        "log_facility": {
+            "type": "string"
+        },
+        "log_facility_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                14,
+                15,
+                16,
+                17,
+                18,
+                20,
+                21,
+                22,
+                23,
+                13,
+                19
+            ]
+        },
+        "log_format": {
+            "type": "string"
+        },
+        "log_level": {
+            "type": "string"
+        },
+        "log_name": {
+            "type": "string"
+        },
+        "log_provider": {
+            "type": "string"
+        },
+        "log_version": {
+            "type": "string"
+        },
+        "logged_time": {
+            "type": "integer"
+        },
+        "logged_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "product": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/product.json"
+        },
+        "received_time": {
+            "type": "integer"
+        },
+        "received_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "transmit_time": {
+            "type": "integer"
+        },
+        "transmit_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "untruncated_size": {
+            "type": "integer"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

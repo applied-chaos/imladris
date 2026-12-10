@@ -1,5 +1,6 @@
 import json
 import os
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -123,22 +124,50 @@ def _error_detail(response: Response) -> str:
         detail = "; ".join(str(d.get("msg", d)) if isinstance(d, dict) else str(d) for d in detail)
     errors = body.get("errors")
     if isinstance(errors, dict):
-        detail = "; ".join([detail, *(str(m) for messages in errors.values() for m in messages)])
+        detail = "; ".join(
+            [
+                detail,
+                *(
+                    f"{field}: {m}" if field.startswith("/") else str(m)
+                    for field, messages in errors.items()
+                    for m in messages
+                ),
+            ]
+        )
     if "current" in body:
         detail += "\nCurrent record:\n" + json.dumps(body["current"], indent=2)
     return detail
 
 
+SCHEMA_VERSION = 1
+"""The request schema version the server requires on every write (`SchemaVersion::CURRENT`)."""
+
+
 @dataclass
 class Api:
     http: HttpClient
+    run: str | None = None
+    """The Agent Run named in `Agent-Run` on every request, when there is one."""
+    status: int = 0
+    """The status of the last successful response."""
 
     def request(self, method: str, path: str, *, raw: bool = False, **kwargs: Any) -> Any:
-        response = self.http.request(method, f"/api{path}", **kwargs)
+        headers: dict[str, str] = dict(kwargs.pop("headers", None) or {})
+        if self.run:
+            headers["Agent-Run"] = self.run
+        if method != "GET":
+            headers.setdefault("Idempotency-Key", str(uuid.uuid4()))
+            body = kwargs.get("json")
+            if isinstance(body, dict):
+                kwargs["json"] = {"schema_version": SCHEMA_VERSION, **body}
+            else:
+                kwargs["params"] = {**kwargs.get("params", {}), "schema_version": SCHEMA_VERSION}
+        response = self.http.request(method, f"/api/v1{path}", headers=headers, **kwargs)
         if response.status_code == 401:
             fail("Not signed in, or your token has expired. Run `imladris login`.")
         if response.is_error:
             fail(f"{response.status_code}: {_error_detail(response)}")
+        self.status = response.status_code
         if raw:
             return response.content
         return response.json() if response.content else None
@@ -148,6 +177,12 @@ class Api:
 
     def post(self, path: str, body: object) -> Any:
         return self.request("POST", path, json=body)
+
+    def post_with_status(self, path: str, body: object) -> tuple[int, Any]:
+        """POST and also return the success status, for endpoints where 200 and 201 differ."""
+        self.status = 0
+        result = self.request("POST", path, json=body)
+        return self.status, result
 
     def put(self, path: str, body: object) -> Any:
         return self.request("PUT", path, json=body)

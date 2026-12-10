@@ -1,0 +1,25 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/endpoint_connection.json",
+    "type": "object",
+    "properties": {
+        "code": {
+            "type": "integer"
+        },
+        "network_endpoint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_endpoint.json"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "network_endpoint"
+            ]
+        },
+        {
+            "required": [
+                "code"
+            ]
+        }
+    ]
+}

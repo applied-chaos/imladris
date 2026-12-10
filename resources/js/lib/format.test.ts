@@ -1,7 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { capitalise, expiresIn, formatBytes, humanise, isIsoDate, parseUtc } from './format';
+import {
+    capitalise,
+    expiresIn,
+    formatBytes,
+    formatInterval,
+    humanise,
+    isIsoDate,
+    parseUtc,
+} from './format';
 
 describe('format', () => {
+    it('prints an instant, a range and unknown bounds without inventing a time', () => {
+        const at = (earliest: string | null, latest: string | null) => ({ earliest, latest });
+        expect(formatInterval(at('2026-10-14T02:14:07+00:00', '2026-10-14T02:14:07+00:00'))).toBe(
+            '2026-10-14 02:14',
+        );
+        expect(formatInterval(at('2026-10-14T02:00:00Z', '2026-10-14T04:00:00Z'))).toBe(
+            '2026-10-14 02:00 to 2026-10-14 04:00',
+        );
+        expect(formatInterval(at(null, '2026-10-14T05:00:00Z'), { openEnded: true })).toBe(
+            '… to 2026-10-14 05:00',
+        );
+        expect(formatInterval(at('2026-10-14T03:14:00Z', null), { openEnded: true })).toBe(
+            '2026-10-14 03:14 to …',
+        );
+        expect(formatInterval(at(null, '2026-10-14T05:00:00Z'))).toBe('2026-10-14 05:00');
+        expect(formatInterval(at(null, null))).toBe('Time unknown');
+        expect(formatInterval(at(null, null), { unknown: 'about 3am' })).toBe('about 3am');
+    });
+
     it('reads a typed UTC time and refuses nonsense', () => {
         expect(parseUtc('2026-12-03 07:30')).toBe('2026-12-03T07:30:00Z');
         expect(parseUtc('2026-12-03T07:30:15Z')).toBe('2026-12-03T07:30:15Z');

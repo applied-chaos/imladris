@@ -1,0 +1,40 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/permission_analysis_result.json",
+    "type": "object",
+    "properties": {
+        "analyzed_privileges_count": {
+            "type": "integer"
+        },
+        "condition_keys": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/key_value_object.json"
+            }
+        },
+        "granted_privileges": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "policy": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/policy.json"
+        },
+        "service_privilege_analysis_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/service_privilege_analysis.json"
+            }
+        },
+        "total_potential_attacks_count": {
+            "type": "integer"
+        },
+        "unused_privileges_count": {
+            "type": "integer"
+        },
+        "unused_services_count": {
+            "type": "integer"
+        }
+    }
+}

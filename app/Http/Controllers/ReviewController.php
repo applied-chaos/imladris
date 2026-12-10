@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Assertions\Assertion;
+use App\Assertions\AssertionListing;
+use App\Assertions\AssertionPresenter;
+use App\Data\AssertionPage;
+use App\Data\ReviewPage;
+use App\Data\ReviewResult;
+use App\Http\Access\RequiresCapability;
+use App\Http\Api\CursorPage;
+use App\Http\Requests\ReviewRequest;
+use App\Incidents\Capability;
+use App\Reviews\Review;
+use App\Reviews\Reviews;
+use App\Reviews\ReviewStates;
+use App\Revisions\RevisionContext;
+use Dedoc\Scramble\Attributes\Response;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Reviews of Assertions (ADR 0041, 0043): a Reviewer accepts, disputes, refutes or supersedes one Revision. Disposition and review
+ * status are derived from the Reviews and shown on every Assertion; this adds the history and the queue of what needs a Reviewer.
+ */
+final class ReviewController extends Controller
+{
+    public function __construct(private readonly Reviews $reviews) {}
+
+    /** Assertions needing a Reviewer: never reviewed, or stale (earlier Revision, or a Retraction, Clock-skew Correction or refutation since). Withdrawn ones are left out; each carries `support_changes` and `independent_support`. */
+    #[Response(200, 'A page of Assertions needing review', type: 'AssertionPage')]
+    #[Response(403, 'Needs assertion.read on the Incident')]
+    #[RequiresCapability(Capability::AssertionRead)]
+    public function queue(Request $request, string $incident): AssertionPage
+    {
+        $on = $this->incident($request);
+        $page = CursorPage::of(AssertionListing::among($on, (new ReviewStates)->needingReview($on)), $request, static fn (Assertion $a): Assertion => $a);
+
+        return new AssertionPage(AssertionPresenter::for($this->principal($request))->assertions($page['data']), $page['next_cursor']);
+    }
+
+    /** Every Review of the Assertion, newest first, across all its Revisions. */
+    #[Response(200, 'A page of Reviews', type: 'ReviewPage')]
+    #[Response(403, 'Needs assertion.read on the Incident')]
+    #[RequiresCapability(Capability::AssertionRead)]
+    public function index(Request $request, string $incident, string $assertion): ReviewPage
+    {
+        $found = Assertion::inIncident($this->incident($request), $assertion);
+        $page = CursorPage::of(Review::forAssertion($found), $request, static fn (Review $r): Review => $r);
+
+        return new ReviewPage(AssertionPresenter::reviews($page['data']), $page['next_cursor']);
+    }
+
+    /**
+     * Review an Assertion: `{based_on, decision, rationale, superseded_by?}`; `decision` is accept, dispute, refute or supersede, and `superseded_by` goes only with supersede. 409 `version.stale` carries the current Assertion.
+     * Reviewers only (403), never an Agent (`assertion.agent_cannot_review`); resending the same Review changes nothing.
+     */
+    #[Response(201, 'The Review and the Assertion', type: 'ReviewResult')]
+    #[Response(403, 'Needs assertion.review on the Incident, and not an Agent')]
+    #[Response(409, 'Stale based_on (StaleAssertion) or withdrawn', type: 'StaleAssertion')]
+    #[Response(422, 'The Review is invalid')]
+    #[RequiresCapability(Capability::AssertionReview)]
+    public function store(ReviewRequest $request, string $incident, string $assertion): JsonResponse
+    {
+        $found = Assertion::inIncident($this->incident($request), $assertion);
+        $replacement = $request->replacement($found);
+
+        $review = $this->reviews->record($found, $request->string('based_on')->toString(), $request->decision(), $request->string('rationale')->toString(), $replacement, RevisionContext::forRequest($request, null));
+        $data = AssertionPresenter::for($this->principal($request))->assertions([$found->load('incident')])[0];
+
+        return response()->json(new ReviewResult(AssertionPresenter::reviews([$review->load(['reviewer', 'supersededBy'])])[0], $data), 201);
+    }
+}

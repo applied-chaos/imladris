@@ -1,0 +1,40 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/attestation.json",
+    "type": "object",
+    "properties": {
+        "authority_uid": {
+            "type": "string"
+        },
+        "chain_uid": {
+            "type": "string"
+        },
+        "fingerprint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "prev_event": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/prev_event.json"
+        },
+        "signatures": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/digital_signature.json"
+            }
+        },
+        "uid": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "fingerprint"
+            ]
+        },
+        {
+            "required": [
+                "signatures"
+            ]
+        }
+    ]
+}

@@ -61,6 +61,14 @@ export function xsrfToken(cookie: string = document.cookie): string {
     return match?.[1] === undefined ? '' : decodeURIComponent(match[1]);
 }
 
+/** The request-body schema version the server requires on every write (`App\\Http\\Api\\SchemaVersion::CURRENT`). */
+export const SCHEMA_VERSION = 1;
+
+/** Query-string form of the schema version, for a write with no JSON or form body (DELETE, a raw Blob). */
+export function withSchemaVersion(url: string): string {
+    return `${url}${url.includes('?') ? '&' : '?'}schema_version=${SCHEMA_VERSION}`;
+}
+
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /**
@@ -81,17 +89,22 @@ export async function request<T = never>(
     if (method !== 'GET') {
         headers['X-XSRF-TOKEN'] = xsrfToken();
     }
+    let target = url;
     if (body instanceof FormData) {
+        body.set('schema_version', String(SCHEMA_VERSION));
         init.body = body;
     } else if (body instanceof Blob) {
         headers['Content-Type'] = body.type;
         init.body = body;
-    } else if (body !== undefined) {
+        target = withSchemaVersion(url);
+    } else if (isRecord(body) && method !== 'GET') {
         headers['Content-Type'] = 'application/json';
-        init.body = JSON.stringify(body);
+        init.body = JSON.stringify({ schema_version: SCHEMA_VERSION, ...body });
+    } else if (method !== 'GET') {
+        target = withSchemaVersion(url);
     }
 
-    const response = await fetch(url, init);
+    const response = await fetch(target, init);
     return settle(response.ok, response.status, response.statusText, await response.text(), parse);
 }
 

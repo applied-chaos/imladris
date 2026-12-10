@@ -6,7 +6,10 @@ namespace App\Auth\Allowlist;
 
 use App\Models\Principal;
 use App\Records\Record;
+use App\References\HasDisplayReference;
+use App\References\ReferenceType;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * @property AllowlistKind $kind
@@ -17,7 +20,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 final class AllowlistEntry extends Record
 {
+    use HasDisplayReference;
+
     protected $table = 'allowlist_entries';
+
+    public static function referenceType(): ReferenceType
+    {
+        return ReferenceType::AllowlistEntry;
+    }
 
     public function rule(): AllowlistRule
     {
@@ -33,5 +43,17 @@ final class AllowlistEntry extends Record
     protected function casts(): array
     {
         return [...parent::casts(), 'kind' => AllowlistKind::class, 'is_admin' => 'boolean'];
+    }
+
+    /** Adds an entry; throws `UniqueConstraintViolationException` when a live one already says the same. */
+    public static function add(AllowlistKind $kind, ?string $provider, string $value, bool $isAdmin, Principal $author): self
+    {
+        return self::query()->create(['kind' => $kind, 'provider' => $provider, 'value' => $value, 'is_admin' => $isAdmin, 'author_id' => $author->id]);
+    }
+
+    /** The live entry by id; 404 otherwise. */
+    public static function named(string $id): self
+    {
+        return self::query()->whereIdOrReference($id)->first() ?? throw new NotFoundHttpException;
     }
 }

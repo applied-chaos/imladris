@@ -1,0 +1,55 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/certificate.json",
+    "type": "object",
+    "properties": {
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "expiration_time": {
+            "type": "integer"
+        },
+        "expiration_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "fingerprints": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+            }
+        },
+        "is_self_signed": {
+            "type": "boolean"
+        },
+        "issuer": {
+            "type": "string"
+        },
+        "sans": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/san.json"
+            }
+        },
+        "serial_number": {
+            "type": "string"
+        },
+        "subject": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "issuer",
+        "serial_number"
+    ]
+}

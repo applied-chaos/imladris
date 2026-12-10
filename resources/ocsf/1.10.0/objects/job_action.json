@@ -1,0 +1,43 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/job_action.json",
+    "type": "object",
+    "properties": {
+        "cmd_line": {
+            "type": "string"
+        },
+        "com_class_uuid": {
+            "pattern": "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+            "type": "string"
+        },
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "properties": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/key_value_object.json"
+            }
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "working_directory": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "type_id"
+    ]
+}

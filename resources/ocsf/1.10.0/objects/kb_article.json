@@ -1,0 +1,72 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/kb_article.json",
+    "type": "object",
+    "properties": {
+        "avg_timespan": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/timespan.json"
+        },
+        "bulletin": {
+            "type": "string"
+        },
+        "classification": {
+            "type": "string"
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "install_state": {
+            "type": "string"
+        },
+        "install_state_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "is_superseded": {
+            "type": "boolean"
+        },
+        "os": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/os.json"
+        },
+        "product": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/product.json"
+        },
+        "severity": {
+            "type": "string"
+        },
+        "size": {
+            "type": "integer"
+        },
+        "src_url": {
+            "type": "string"
+        },
+        "title": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "uid"
+            ]
+        },
+        {
+            "required": [
+                "src_url"
+            ]
+        }
+    ]
+}

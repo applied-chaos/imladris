@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use Illuminate\Support\Arr;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -61,5 +62,30 @@ final class Json
 
         /** @var array<string, mixed> $row */
         return $row;
+    }
+
+    /**
+     * The array at a dotted path inside an already decoded row.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    public static function within(array $row, string $path): array
+    {
+        $value = Arr::get($row, $path);
+        assert(is_array($value), "{$path} is not an object");
+
+        /** @var array<string, mixed> $value */
+        return $value;
+    }
+
+    /** The `state` of an audit_log `before` or `after` JSON snapshot. */
+    public static function state(mixed $snapshot): string
+    {
+        assert(is_string($snapshot));
+        $decoded = json_decode($snapshot, true, 512, JSON_THROW_ON_ERROR);
+        assert(is_array($decoded) && is_string($decoded['state'] ?? null));
+
+        return $decoded['state'];
     }
 }

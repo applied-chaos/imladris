@@ -1,0 +1,35 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/ai_status.json",
+    "type": "object",
+    "properties": {
+        "permission_result": {
+            "type": "string"
+        },
+        "permission_result_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "stop_reason": {
+            "type": "string"
+        },
+        "stop_reason_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        }
+    }
+}

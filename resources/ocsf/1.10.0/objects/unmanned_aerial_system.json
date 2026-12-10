@@ -1,0 +1,93 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/unmanned_aerial_system.json",
+    "type": "object",
+    "properties": {
+        "hw_info": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/device_hw_info.json"
+        },
+        "location": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/location.json"
+        },
+        "model": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "serial_number": {
+            "type": "string"
+        },
+        "speed": {
+            "type": "string"
+        },
+        "speed_accuracy": {
+            "type": "string"
+        },
+        "track_direction": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                14,
+                13
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_alt": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "uuid": {
+            "pattern": "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+            "type": "string"
+        },
+        "vertical_speed": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "serial_number"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        },
+        {
+            "required": [
+                "uid_alt"
+            ]
+        }
+    ]
+}

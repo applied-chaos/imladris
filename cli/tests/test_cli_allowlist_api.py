@@ -25,7 +25,7 @@ ENV_ENTRY: dict[str, Any] = {
     "source": "environment",
     "version": None,
 }
-URL = "/api/settings/allowlist"
+URL = "/api/v1/settings/allowlist"
 
 
 def test_list_shows_qualified_values_and_sources() -> None:

@@ -1,0 +1,49 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/script.json",
+    "type": "object",
+    "properties": {
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "hashes": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+            }
+        },
+        "name": {
+            "type": "string"
+        },
+        "parent_uid": {
+            "type": "string"
+        },
+        "script_content": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/long_string.json"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7
+            ]
+        },
+        "uid": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "script_content",
+        "type_id"
+    ]
+}

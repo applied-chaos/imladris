@@ -1,0 +1,62 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/aircraft.json",
+    "type": "object",
+    "properties": {
+        "location": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/location.json"
+        },
+        "model": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "serial_number": {
+            "type": "string"
+        },
+        "speed": {
+            "type": "string"
+        },
+        "speed_accuracy": {
+            "type": "string"
+        },
+        "track_direction": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_alt": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "vertical_speed": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "serial_number"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        },
+        {
+            "required": [
+                "uid_alt"
+            ]
+        }
+    ]
+}

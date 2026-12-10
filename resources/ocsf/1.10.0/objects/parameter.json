@@ -1,0 +1,33 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/parameter.json",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string"
+        },
+        "post_value": {
+            "type": "string"
+        },
+        "pre_value": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "pre_value"
+            ]
+        },
+        {
+            "required": [
+                "post_value"
+            ]
+        }
+    ]
+}

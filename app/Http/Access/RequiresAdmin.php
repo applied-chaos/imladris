@@ -14,7 +14,7 @@ final readonly class RequiresAdmin implements AccessRequirement
 {
     public function check(Request $request, Principal $principal): void
     {
-        if (! $principal->is_admin) {
+        if (! $principal->is_admin || $principal->isAgent()) {
             throw new AccessDeniedHttpException('Requires an Admin');
         }
     }

@@ -1,0 +1,38 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/dns_query.json",
+    "type": "object",
+    "properties": {
+        "class": {
+            "type": "string"
+        },
+        "hostname": {
+            "type": "string"
+        },
+        "opcode": {
+            "type": "string"
+        },
+        "opcode_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "packet_uid": {
+            "type": "integer"
+        },
+        "type": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "hostname"
+    ]
+}

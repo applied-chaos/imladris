@@ -1,0 +1,21 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/port_info.json",
+    "type": "object",
+    "properties": {
+        "port": {
+            "minimum": 0,
+            "maximum": 65535,
+            "type": "integer"
+        },
+        "protocol_name": {
+            "type": "string"
+        },
+        "protocol_num": {
+            "type": "integer"
+        }
+    },
+    "required": [
+        "port"
+    ]
+}

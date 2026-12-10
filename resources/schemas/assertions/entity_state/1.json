@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "entity_state details, version 1",
+  "type": "object",
+  "properties": {
+    "dimension": {
+      "enum": [
+        "compromise",
+        "containment",
+        "remediation",
+        "coverage"
+      ]
+    },
+    "value": {
+      "enum": [
+        "suspected",
+        "confirmed",
+        "investigated_no_evidence",
+        "not_compromised",
+        "not_contained",
+        "partially_contained",
+        "contained",
+        "not_started",
+        "in_progress",
+        "remediated",
+        "not_investigated",
+        "investigated_with_findings"
+      ]
+    }
+  },
+  "required": [
+    "dimension",
+    "value"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "compromise"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "enum": [
+              "suspected",
+              "confirmed",
+              "investigated_no_evidence",
+              "not_compromised"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "containment"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "enum": [
+              "not_contained",
+              "partially_contained",
+              "contained"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "remediation"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "enum": [
+              "not_started",
+              "in_progress",
+              "remediated"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dimension": {
+            "const": "coverage"
+          }
+        },
+        "required": [
+          "dimension"
+        ]
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "enum": [
+              "not_investigated",
+              "in_progress",
+              "investigated_no_evidence",
+              "investigated_with_findings"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,85 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/observable.json",
+    "type": "object",
+    "properties": {
+        "event_uid": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "reputation": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/reputation.json"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                27,
+                39,
+                15,
+                0,
+                19,
+                10,
+                26,
+                45,
+                3,
+                2,
+                38,
+                48,
+                17,
+                99,
+                44,
+                32,
+                12,
+                4,
+                8,
+                47,
+                46,
+                43,
+                41,
+                33,
+                18,
+                25,
+                24,
+                20,
+                5,
+                49,
+                21,
+                28,
+                34,
+                40,
+                13,
+                22,
+                7,
+                14,
+                35,
+                37,
+                29,
+                50,
+                11,
+                30,
+                6,
+                23,
+                42,
+                31,
+                36,
+                1,
+                16,
+                9
+            ]
+        },
+        "type_uid": {
+            "type": "integer"
+        },
+        "value": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "type_id"
+    ]
+}

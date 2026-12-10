@@ -172,14 +172,14 @@ describe('Admin', function (): void {
         onlyEnvAllowlist();
         allowEntry(AllowlistKind::Email, 'jo@example.test', admin: true);
 
-        BrowserSession::login()->get('/api/me')->assertJson(['username' => 'j.okafor', 'is_admin' => true]);
+        BrowserSession::login()->get('/api/v1/me')->assertJson(['username' => 'j.okafor', 'is_admin' => true]);
     });
 
     it('lets AUTH_ADMINS in as Admins', function (): void {
         FakeGithub::install('octo', allowlisted: false);
         config(['signin.allowlist' => [], 'signin.admins' => ['github:octo']]);
 
-        BrowserSession::login('github')->get('/api/me')->assertJson(['username' => 'octo', 'is_admin' => true]);
+        BrowserSession::login('github')->get('/api/v1/me')->assertJson(['username' => 'octo', 'is_admin' => true]);
     });
 
     it('takes Admin away at the recheck once the flag is cleared', function (): void {
@@ -191,13 +191,13 @@ describe('Admin', function (): void {
         $entry->change($entry->version, ['is_admin' => false], Principal::factory()->admin()->create());
         travel(16)->minutes();
 
-        $browser->get('/api/me')->assertOk()->assertJson(['is_admin' => false]);
+        $browser->get('/api/v1/me')->assertOk()->assertJson(['is_admin' => false]);
     });
 
     it('does not take the OIDC Admin group as Admin for a GitHub-only person', function (): void {
         FakeGithub::install('octo');
 
-        BrowserSession::login('github')->get('/api/me')->assertJson(['is_admin' => false]);
+        BrowserSession::login('github')->get('/api/v1/me')->assertJson(['is_admin' => false]);
     });
 });
 
@@ -213,11 +213,11 @@ describe('recheck', function (): void {
 
         $entry->tombstone($entry->version, Principal::factory()->admin()->create());
         travel(14)->minutes();
-        $browser->get('/api/me')->assertOk();
+        $browser->get('/api/v1/me')->assertOk();
         travel(2)->minutes();
 
-        $browser->get('/api/me')->assertUnauthorized();
-        getJson('/api/me', ['Authorization' => 'Bearer '.$tokens['access_token']])->assertUnauthorized();
+        $browser->get('/api/v1/me')->assertUnauthorized();
+        getJson('/api/v1/me', ['Authorization' => 'Bearer '.$tokens['access_token']])->assertUnauthorized();
         expect(Passport::token()->newQuery()->where('revoked', false)->count())->toBe(0);
     });
 
@@ -231,8 +231,8 @@ describe('recheck', function (): void {
         onlyEnvAllowlist();
         travel(16)->minutes();
 
-        getJson('/api/me', ['Authorization' => 'Bearer '.$tokens['access_token']])->assertUnauthorized();
-        $browser->get('/api/me')->assertUnauthorized();
+        getJson('/api/v1/me', ['Authorization' => 'Bearer '.$tokens['access_token']])->assertUnauthorized();
+        $browser->get('/api/v1/me')->assertUnauthorized();
     });
 
     it('stops a provider that was switched off from vouching for anyone', function (): void {
@@ -243,7 +243,7 @@ describe('recheck', function (): void {
         config(['signin.providers' => ['oidc']]);
         travel(16)->minutes();
 
-        $browser->get('/api/me')->assertUnauthorized();
+        $browser->get('/api/v1/me')->assertUnauthorized();
     });
 });
 

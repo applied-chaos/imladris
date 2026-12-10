@@ -1,0 +1,22 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/display.json",
+    "type": "object",
+    "properties": {
+        "color_depth": {
+            "type": "integer"
+        },
+        "physical_height": {
+            "type": "integer"
+        },
+        "physical_orientation": {
+            "type": "integer"
+        },
+        "physical_width": {
+            "type": "integer"
+        },
+        "scale_factor": {
+            "type": "integer"
+        }
+    }
+}

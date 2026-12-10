@@ -1,0 +1,23 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/vendor_attributes.json",
+    "type": "object",
+    "properties": {
+        "severity": {
+            "type": "string"
+        },
+        "severity_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        }
+    }
+}

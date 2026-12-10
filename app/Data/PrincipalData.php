@@ -6,6 +6,7 @@ namespace App\Data;
 
 use App\Accounts\Avatars;
 use App\Models\Principal;
+use App\Models\PrincipalKind;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -17,6 +18,7 @@ final class PrincipalData extends Data
         public string $username,
         public string $display_name,
         public bool $is_admin,
+        public PrincipalKind $kind,
         public ?string $avatar_url,
     ) {}
 
@@ -27,6 +29,7 @@ final class PrincipalData extends Data
             $principal->username,
             $principal->effectiveName(),
             $principal->is_admin,
+            $principal->kind,
             app(Avatars::class)->activeUrl($principal),
         );
     }

@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Data\ClockSkewCorrectionData;
+use App\Data\ClockSkewCorrectionPage;
+use App\Data\StaleClockSkewCorrection;
+use App\Entities\Entity;
+use App\Evidence\EvidenceItem;
+use App\Evidence\EvidenceVisibility;
+use App\Http\Access\RequiresCapability;
+use App\Http\Api\ApiException;
+use App\Http\Api\CursorPage;
+use App\Http\Requests\RecordClockSkewRequest;
+use App\Http\Requests\ReviseClockSkewRequest;
+use App\Http\Requests\VersionRequest;
+use App\Incidents\Capability;
+use App\Observations\ClockSkew\ClockSkewCorrection;
+use App\Observations\ClockSkew\ClockSkewCorrections;
+use App\Revisions\RevisionContext;
+use Carbon\CarbonImmutable;
+use Dedoc\Scramble\Attributes\Response;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+
+/**
+ * Clock-skew Corrections recorded in an Incident (ADR 0046). They change what views show, never what is stored.
+ */
+final class ClockSkewCorrectionController extends Controller
+{
+    public function __construct(private readonly ClockSkewCorrections $corrections) {}
+
+    /**
+     * The Incident's live Clock-skew Corrections, oldest first.
+     */
+    #[Response(200, 'A page of corrections', type: 'ClockSkewCorrectionPage')]
+    #[Response(403, 'Needs observation.read on the Incident')]
+    #[RequiresCapability(Capability::ObservationRead)]
+    public function index(Request $request, string $incident): ClockSkewCorrectionPage
+    {
+        $page = CursorPage::of(
+            ClockSkewCorrection::listing($this->incident($request)),
+            $request,
+            static fn (ClockSkewCorrection $c): ClockSkewCorrectionData => ClockSkewCorrectionData::fromCorrection($c),
+        );
+
+        return new ClockSkewCorrectionPage($page['data'], $page['next_cursor']);
+    }
+
+    /**
+     * Record a source's clock error: `{source, offset_seconds, valid_from, valid_until, rationale}`. `source` is an Evidence Item (`EVD-1`) of this Incident or an Entity (`ENT-1`, matched by the role `source`).
+     * `offset_seconds` is added to stored times in `[valid_from, valid_until)` (a clock four minutes fast is -240); windows on one source must not overlap.
+     */
+    #[Response(201, 'Recorded', type: 'ClockSkewCorrectionData')]
+    #[Response(403, 'Needs clock_skew.manage on the Incident')]
+    #[Response(422, 'Invalid, an unknown source or an overlapping window')]
+    #[RequiresCapability(Capability::ClockSkewManage)]
+    public function store(RecordClockSkewRequest $request, string $incident): JsonResponse
+    {
+        $on = $this->incident($request);
+        $reference = $request->string('source')->toString();
+        $source = EvidenceItem::seenInIncident(EvidenceVisibility::of($this->principal($request), $on), $on, $reference)
+            ?? Entity::findByIdOrReference($reference)
+            ?? throw new ApiException(422, 'validation.failed', 'No such Evidence Item of this Incident or Entity.', ['source' => ['No such Evidence Item of this Incident or Entity.']]);
+
+        $correction = $this->corrections->record($on, $source, $request->integer('offset_seconds'), $request->from(), $request->until(), $request->rationale(), $this->principal($request), RevisionContext::forRequest($request, null)->agentRunId);
+
+        return response()->json(ClockSkewCorrectionData::fromCorrection($correction->load(ClockSkewCorrection::RELATIONS)), 201);
+    }
+
+    /**
+     * Change a correction's offset, window or rationale (not its source); send the `version` you read. Every revision is
+     * audited, and views change at once.
+     */
+    #[Response(200, 'Revised', type: 'ClockSkewCorrectionData')]
+    #[Response(403, 'Needs clock_skew.manage on the Incident')]
+    #[Response(409, 'Stale version; the body carries the current correction', type: StaleClockSkewCorrection::class)]
+    #[Response(422, 'Invalid, or the window overlaps another on the source')]
+    #[RequiresCapability(Capability::ClockSkewManage)]
+    public function update(ReviseClockSkewRequest $request, string $incident, string $correction): JsonResponse
+    {
+        $held = $this->find($request, $correction);
+        $changes = [];
+        $request->has('offset_seconds') && $changes['offset_seconds'] = $request->integer('offset_seconds');
+        $request->has('rationale') && $changes['rationale'] = trim($request->string('rationale')->toString());
+        $request->has('valid_from') && $changes['valid_from'] = new CarbonImmutable($request->string('valid_from')->toString());
+        $request->has('valid_until') && $changes['valid_until'] = new CarbonImmutable($request->string('valid_until')->toString());
+        if (($changes['rationale'] ?? 'x') === '') {
+            throw new ApiException(422, 'validation.failed', 'Give a rationale.', ['rationale' => ['Give a rationale.']]);
+        }
+        $from = $changes['valid_from'] ?? $held->valid_from;
+        $until = $changes['valid_until'] ?? $held->valid_until;
+        if ($from >= $until) {
+            throw new ApiException(422, 'validation.failed', 'valid_until must be after valid_from.', ['valid_until' => ['valid_until must be after valid_from.']]);
+        }
+
+        $revised = $this->corrections->revise($held, $request->integer('version'), $changes, $this->principal($request));
+
+        return response()->json(ClockSkewCorrectionData::fromCorrection($revised->load(ClockSkewCorrection::RELATIONS)));
+    }
+
+    /**
+     * Withdraw a correction (send `?version=`). Views stop applying it; it stays in the audit log.
+     */
+    #[Response(204, 'Revoked')]
+    #[Response(403, 'Needs clock_skew.manage on the Incident')]
+    #[Response(409, 'Stale version; the body carries the current correction', type: StaleClockSkewCorrection::class)]
+    #[RequiresCapability(Capability::ClockSkewManage)]
+    public function destroy(VersionRequest $request, string $incident, string $correction): HttpResponse
+    {
+        $this->find($request, $correction)->tombstone($request->integer('version'), $this->principal($request));
+
+        return response()->noContent();
+    }
+
+    private function find(Request $request, string $correction): ClockSkewCorrection
+    {
+        return ClockSkewCorrection::inIncident($this->incident($request), $correction);
+    }
+}

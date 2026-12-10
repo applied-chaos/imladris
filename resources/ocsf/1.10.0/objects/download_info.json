@@ -1,0 +1,48 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/download_info.json",
+    "type": "object",
+    "properties": {
+        "referrer": {
+            "type": "string"
+        },
+        "src_endpoint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_endpoint.json"
+        },
+        "src_url": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "src_endpoint"
+            ]
+        },
+        {
+            "required": [
+                "src_url"
+            ]
+        },
+        {
+            "required": [
+                "type_id"
+            ]
+        }
+    ]
+}

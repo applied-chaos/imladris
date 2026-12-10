@@ -1,0 +1,31 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/api.json",
+    "type": "object",
+    "properties": {
+        "group": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/group.json"
+        },
+        "operation": {
+            "type": "string"
+        },
+        "request": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/request.json"
+        },
+        "response": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/response.json"
+        },
+        "service": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/service.json"
+        },
+        "token": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/token.json"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "operation"
+    ]
+}

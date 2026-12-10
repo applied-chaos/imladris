@@ -1,0 +1,66 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/peripheral_device.json",
+    "type": "object",
+    "properties": {
+        "class": {
+            "type": "string"
+        },
+        "model": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "serial_number": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "vendor_id_list": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "vendor_name": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "name"
+    ],
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

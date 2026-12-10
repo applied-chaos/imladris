@@ -1,0 +1,45 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/ja4_fingerprint.json",
+    "type": "object",
+    "properties": {
+        "section_a": {
+            "type": "string"
+        },
+        "section_b": {
+            "type": "string"
+        },
+        "section_c": {
+            "type": "string"
+        },
+        "section_d": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9
+            ]
+        },
+        "value": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "type_id",
+        "value"
+    ]
+}

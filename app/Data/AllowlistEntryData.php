@@ -16,6 +16,7 @@ final class AllowlistEntryData extends Data
 {
     public function __construct(
         public ?string $id,
+        public ?string $reference,
         public AllowlistKind $kind,
         public ?string $provider,
         public string $value,
@@ -32,6 +33,7 @@ final class AllowlistEntryData extends Data
 
         return new self(
             $entry?->id,
+            $entry?->reference,
             $rule->kind,
             $rule->provider,
             $rule->value,

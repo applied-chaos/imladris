@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "initial_access details, version 1",
+  "type": "object",
+  "properties": {
+    "vector": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "account": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  },
+  "additionalProperties": false
+}

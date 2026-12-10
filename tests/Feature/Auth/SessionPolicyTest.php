@@ -16,11 +16,11 @@ it('serves the API from the browser session', function (): void {
     FakeIdentityProvider::install(groups: ['imladris-admins']);
     $browser = BrowserSession::login();
 
-    $browser->get('/api/me')->assertOk()->assertJson(['username' => 'j.okafor', 'is_admin' => true]);
+    $browser->get('/api/v1/me')->assertOk()->assertJson(['username' => 'j.okafor', 'is_admin' => true]);
 });
 
 it('rejects anonymous API requests with 401 JSON', function (): void {
-    getJson('/api/me')->assertUnauthorized();
+    getJson('/api/v1/me')->assertUnauthorized();
 });
 
 it('sets the session cookie HttpOnly, Secure and SameSite=Lax', function (): void {
@@ -39,7 +39,7 @@ it('does not re-read groups before 15 minutes have passed', function (): void {
     $browser = BrowserSession::login();
 
     travel(14)->minutes();
-    $browser->get('/api/me')->assertOk();
+    $browser->get('/api/v1/me')->assertOk();
 
     expect($idp->refreshes)->toBe(0);
 });
@@ -51,7 +51,7 @@ it('takes admin rights away within 15 minutes of the group change', function ():
 
     travel(16)->minutes();
 
-    $browser->get('/api/me')->assertOk()->assertJson(['is_admin' => false]);
+    $browser->get('/api/v1/me')->assertOk()->assertJson(['is_admin' => false]);
     expect($idp->refreshes)->toBe(1)->and(Principal::query()->sole()->is_admin)->toBeFalse();
 });
 
@@ -60,8 +60,8 @@ it('re-reads groups only once per 15 minute window', function (): void {
     $browser = BrowserSession::login();
 
     travel(16)->minutes();
-    $browser->get('/api/me')->assertOk();
-    $browser->get('/api/me')->assertOk();
+    $browser->get('/api/v1/me')->assertOk();
+    $browser->get('/api/v1/me')->assertOk();
 
     expect($idp->refreshes)->toBe(1);
 });
@@ -73,8 +73,8 @@ it('ends the session when the identity provider refuses the refresh', function (
 
     travel(16)->minutes();
 
-    $browser->get('/api/me')->assertUnauthorized();
-    $browser->get('/api/me')->assertUnauthorized();
+    $browser->get('/api/v1/me')->assertUnauthorized();
+    $browser->get('/api/v1/me')->assertUnauthorized();
 });
 
 it('ends the session when the person no longer resolves at the identity provider', function (): void {
@@ -84,7 +84,7 @@ it('ends the session when the person no longer resolves at the identity provider
 
     travel(16)->minutes();
 
-    $browser->get('/api/me')->assertUnauthorized();
+    $browser->get('/api/v1/me')->assertUnauthorized();
 });
 
 it('is configured to expire sessions after 12 hours idle', function (): void {
@@ -98,7 +98,7 @@ it('expires a busy session 24 hours after login', function (): void {
 
     foreach (range(1, 4) as $_) {
         travel(6)->hours();
-        $response = $browser->get('/api/me');
+        $response = $browser->get('/api/v1/me');
     }
 
     $response->assertUnauthorized();

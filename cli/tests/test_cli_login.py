@@ -78,12 +78,12 @@ class Server:
                         "expires_in": 3600,
                     },
                 )
-            case "GET", "/api/me":
+            case "GET", "/api/v1/me":
                 return httpx.Response(
                     200,
                     json={"username": "j.okafor", "display_name": "Jo Okafor", "is_admin": False},
                 )
-            case "DELETE", "/api/token":
+            case "DELETE", "/api/v1/token":
                 if self.revoke_status == 204:
                     self.revoked.append(auth)
                 return httpx.Response(self.revoke_status)

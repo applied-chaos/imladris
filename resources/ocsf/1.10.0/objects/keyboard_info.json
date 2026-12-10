@@ -1,0 +1,22 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/keyboard_info.json",
+    "type": "object",
+    "properties": {
+        "function_keys": {
+            "type": "integer"
+        },
+        "ime": {
+            "type": "string"
+        },
+        "keyboard_layout": {
+            "type": "string"
+        },
+        "keyboard_subtype": {
+            "type": "integer"
+        },
+        "keyboard_type": {
+            "type": "string"
+        }
+    }
+}

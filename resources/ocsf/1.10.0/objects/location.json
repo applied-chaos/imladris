@@ -1,0 +1,94 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/location.json",
+    "type": "object",
+    "properties": {
+        "aerial_height": {
+            "type": "string"
+        },
+        "city": {
+            "type": "string"
+        },
+        "continent": {
+            "type": "string"
+        },
+        "coordinates": {
+            "type": "array",
+            "items": {
+                "type": "number"
+            }
+        },
+        "country": {
+            "type": "string"
+        },
+        "desc": {
+            "type": "string"
+        },
+        "geodetic_altitude": {
+            "type": "string"
+        },
+        "geodetic_vertical_accuracy": {
+            "type": "string"
+        },
+        "geohash": {
+            "type": "string"
+        },
+        "horizontal_accuracy": {
+            "type": "string"
+        },
+        "is_on_premises": {
+            "type": "boolean"
+        },
+        "isp": {
+            "type": "string"
+        },
+        "lat": {
+            "type": "number"
+        },
+        "long": {
+            "type": "number"
+        },
+        "physical_site": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/physical_site.json"
+        },
+        "postal_code": {
+            "type": "string"
+        },
+        "pressure_altitude": {
+            "type": "string"
+        },
+        "provider": {
+            "type": "string"
+        },
+        "region": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "city"
+            ]
+        },
+        {
+            "required": [
+                "country"
+            ]
+        },
+        {
+            "required": [
+                "physical_site"
+            ]
+        },
+        {
+            "required": [
+                "postal_code"
+            ]
+        },
+        {
+            "required": [
+                "region"
+            ]
+        }
+    ]
+}

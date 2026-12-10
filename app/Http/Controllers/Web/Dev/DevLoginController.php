@@ -8,6 +8,7 @@ use App\Auth\OidcSession;
 use App\Auth\RecheckGroups;
 use App\Http\Controllers\Controller;
 use App\Models\Principal;
+use App\Models\PrincipalKind;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +19,8 @@ final class DevLoginController extends Controller
     public function __invoke(Request $request, string $username, OidcSession $oidc, RecheckGroups $recheck): RedirectResponse
     {
         abort_unless(app()->environment('local') && preg_match('/^[a-z][a-z0-9._-]{1,63}$/', $username) === 1, 404);
+
+        abort_if(Principal::query()->where('username', $username)->where('kind', PrincipalKind::Agent->value)->exists(), 404);
 
         $attributes = ['username' => $username, 'display_name' => $username];
         if ($request->has('admin')) {

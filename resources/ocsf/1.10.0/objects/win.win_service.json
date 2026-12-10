@@ -1,0 +1,150 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/win.win_service.json",
+    "type": "object",
+    "properties": {
+        "cmd_line": {
+            "type": "string"
+        },
+        "hosting_process": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/process_entity.json"
+        },
+        "labels": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "load_order_group": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "service_category": {
+            "type": "string"
+        },
+        "service_category_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "service_dependencies": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "service_dll_file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "service_error_control": {
+            "type": "string"
+        },
+        "service_error_control_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "service_file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "service_start_name": {
+            "type": "string"
+        },
+        "service_start_type": {
+            "type": "string"
+        },
+        "service_start_type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "service_type": {
+            "type": "string"
+        },
+        "service_type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "tags": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/key_value_object.json"
+            }
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "name"
+    ],
+    "anyOf": [
+        {
+            "required": [
+                "cmd_line"
+            ]
+        },
+        {
+            "required": [
+                "service_category_id"
+            ]
+        },
+        {
+            "required": [
+                "service_dependencies"
+            ]
+        },
+        {
+            "required": [
+                "service_error_control_id"
+            ]
+        },
+        {
+            "required": [
+                "service_start_name"
+            ]
+        },
+        {
+            "required": [
+                "service_start_type_id"
+            ]
+        },
+        {
+            "required": [
+                "service_type_id"
+            ]
+        }
+    ]
+}

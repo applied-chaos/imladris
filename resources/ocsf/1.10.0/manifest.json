@@ -1,0 +1,1158 @@
+{
+    "version": "1.10.0",
+    "source": {
+        "url": "https://schema.ocsf.io/1.10.0/export/schema?profiles=trace,host,datetime,cloud,container,data_classification,load_balancer,osint,physical_site,network_proxy,record_integrity,security_control,incident,ai_operation",
+        "sha256": "122a483dbd5e1f491b82001a43fbf7078523b2c4c2d87bd11c694815e3ff411d"
+    },
+    "classes": [
+        {
+            "name": "account_change",
+            "uid": 3001,
+            "caption": "Account Change",
+            "category": "iam",
+            "category_name": "Identity & Access Management",
+            "deprecated": {
+                "message": "Use the user_management class instead.",
+                "since": "1.9.0",
+                "superseded_by": [
+                    "user_management"
+                ]
+            }
+        },
+        {
+            "name": "admin_group_query",
+            "uid": 5009,
+            "caption": "Admin Group Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "airborne_broadcast_activity",
+            "uid": 8002,
+            "caption": "Airborne Broadcast Activity",
+            "category": "unmanned_systems",
+            "category_name": "Unmanned Systems",
+            "deprecated": null
+        },
+        {
+            "name": "api_activity",
+            "uid": 6003,
+            "caption": "API Activity",
+            "category": "application",
+            "category_name": "Application Activity",
+            "deprecated": null
+        },
+        {
+            "name": "application_error",
+            "uid": 6008,
+            "caption": "Application Error",
+            "category": "application",
+            "category_name": "Application Activity",
+            "deprecated": null
+        },
+        {
+            "name": "application_lifecycle",
+            "uid": 6002,
+            "caption": "Application Lifecycle",
+            "category": "application",
+            "category_name": "Application Activity",
+            "deprecated": null
+        },
+        {
+            "name": "application_security_posture_finding",
+            "uid": 2007,
+            "caption": "Application Security Posture Finding",
+            "category": "findings",
+            "category_name": "Findings",
+            "deprecated": null
+        },
+        {
+            "name": "authentication",
+            "uid": 3002,
+            "caption": "Authentication",
+            "category": "iam",
+            "category_name": "Identity & Access Management",
+            "deprecated": null
+        },
+        {
+            "name": "authorize_session",
+            "uid": 3003,
+            "caption": "Authorize Session",
+            "category": "iam",
+            "category_name": "Identity & Access Management",
+            "deprecated": null
+        },
+        {
+            "name": "base_event",
+            "uid": 0,
+            "caption": "Base Event",
+            "category": "other",
+            "category_name": "Base",
+            "deprecated": null
+        },
+        {
+            "name": "clipboard_activity",
+            "uid": 1012,
+            "caption": "Clipboard Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "cloud_resources_inventory_info",
+            "uid": 5023,
+            "caption": "Cloud Resources Inventory Info",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": null
+        },
+        {
+            "name": "compliance_finding",
+            "uid": 2003,
+            "caption": "Compliance Finding",
+            "category": "findings",
+            "category_name": "Findings",
+            "deprecated": null
+        },
+        {
+            "name": "config_state",
+            "uid": 5002,
+            "caption": "Device Config State",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use compliance_finding class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "compliance_finding"
+                ]
+            }
+        },
+        {
+            "name": "data_security_finding",
+            "uid": 2006,
+            "caption": "Data Security Finding",
+            "category": "findings",
+            "category_name": "Findings",
+            "deprecated": null
+        },
+        {
+            "name": "datastore_activity",
+            "uid": 6005,
+            "caption": "Datastore Activity",
+            "category": "application",
+            "category_name": "Application Activity",
+            "deprecated": null
+        },
+        {
+            "name": "detection_finding",
+            "uid": 2004,
+            "caption": "Detection Finding",
+            "category": "findings",
+            "category_name": "Findings",
+            "deprecated": null
+        },
+        {
+            "name": "device_config_state_change",
+            "uid": 5019,
+            "caption": "Device Config State Change",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": null
+        },
+        {
+            "name": "device_power_state_activity",
+            "uid": 1011,
+            "caption": "Device Power State Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "dhcp_activity",
+            "uid": 4004,
+            "caption": "DHCP Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "dns_activity",
+            "uid": 4003,
+            "caption": "DNS Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "dns_zone_transfer_activity",
+            "uid": 4015,
+            "caption": "DNS Zone Transfer Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "drone_flights_activity",
+            "uid": 8001,
+            "caption": "Drone Flights Activity",
+            "category": "unmanned_systems",
+            "category_name": "Unmanned Systems",
+            "deprecated": null
+        },
+        {
+            "name": "email_activity",
+            "uid": 4009,
+            "caption": "Email Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "email_file_activity",
+            "uid": 4011,
+            "caption": "Email File Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": {
+                "message": "Use the email_activity class with the email.files[] array instead.",
+                "since": "1.3.0",
+                "superseded_by": [
+                    "email_activity"
+                ]
+            }
+        },
+        {
+            "name": "email_url_activity",
+            "uid": 4012,
+            "caption": "Email URL Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": {
+                "message": "Use the email_activity class with the email.urls[] array instead.",
+                "since": "1.3.0",
+                "superseded_by": [
+                    "email_activity"
+                ]
+            }
+        },
+        {
+            "name": "entity_management",
+            "uid": 3004,
+            "caption": "Entity Management",
+            "category": "iam",
+            "category_name": "Identity & Access Management",
+            "deprecated": null
+        },
+        {
+            "name": "event_log_actvity",
+            "uid": 1008,
+            "caption": "Event Log Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "evidence_info",
+            "uid": 5040,
+            "caption": "Live Evidence Info",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": null
+        },
+        {
+            "name": "file_activity",
+            "uid": 1001,
+            "caption": "File System Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "file_hosting",
+            "uid": 6006,
+            "caption": "File Hosting Activity",
+            "category": "application",
+            "category_name": "Application Activity",
+            "deprecated": null
+        },
+        {
+            "name": "file_query",
+            "uid": 5007,
+            "caption": "File Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "file_remediation_activity",
+            "uid": 7002,
+            "caption": "File Remediation Activity",
+            "category": "remediation",
+            "category_name": "Remediation",
+            "deprecated": null
+        },
+        {
+            "name": "folder_query",
+            "uid": 5008,
+            "caption": "Folder Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "ftp_activity",
+            "uid": 4008,
+            "caption": "FTP Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "group_management",
+            "uid": 3006,
+            "caption": "Group Management",
+            "category": "iam",
+            "category_name": "Identity & Access Management",
+            "deprecated": null
+        },
+        {
+            "name": "http_activity",
+            "uid": 4002,
+            "caption": "HTTP Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "iam_analysis_finding",
+            "uid": 2008,
+            "caption": "IAM Analysis Finding",
+            "category": "findings",
+            "category_name": "Findings",
+            "deprecated": null
+        },
+        {
+            "name": "incident_finding",
+            "uid": 2005,
+            "caption": "Incident Finding",
+            "category": "findings",
+            "category_name": "Findings",
+            "deprecated": null
+        },
+        {
+            "name": "inventory_info",
+            "uid": 5001,
+            "caption": "Device Inventory Info",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": null
+        },
+        {
+            "name": "job_query",
+            "uid": 5010,
+            "caption": "Job Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "kernel_activity",
+            "uid": 1003,
+            "caption": "Kernel Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "kernel_extension_activity",
+            "uid": 1002,
+            "caption": "Kernel Extension Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "kernel_object_query",
+            "uid": 5006,
+            "caption": "Kernel Object Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "memory_activity",
+            "uid": 1004,
+            "caption": "Memory Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "module_activity",
+            "uid": 1005,
+            "caption": "Module Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "module_query",
+            "uid": 5011,
+            "caption": "Module Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "network_activity",
+            "uid": 4001,
+            "caption": "Network Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "network_connection_query",
+            "uid": 5012,
+            "caption": "Network Connection Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "network_file_activity",
+            "uid": 4010,
+            "caption": "Network File Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": {
+                "message": "Use the new file_hosting class in the Application category.",
+                "since": "1.1.0",
+                "superseded_by": [
+                    "file_hosting"
+                ]
+            }
+        },
+        {
+            "name": "network_remediation_activity",
+            "uid": 7004,
+            "caption": "Network Remediation Activity",
+            "category": "remediation",
+            "category_name": "Remediation",
+            "deprecated": null
+        },
+        {
+            "name": "networks_query",
+            "uid": 5013,
+            "caption": "Networks Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "ntp_activity",
+            "uid": 4013,
+            "caption": "NTP Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "osint_inventory_info",
+            "uid": 5021,
+            "caption": "OSINT Inventory Info",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": null
+        },
+        {
+            "name": "patch_state",
+            "uid": 5004,
+            "caption": "Operating System Patch State",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": null
+        },
+        {
+            "name": "peripheral_activity",
+            "uid": 1010,
+            "caption": "Peripheral Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "peripheral_device_query",
+            "uid": 5014,
+            "caption": "Peripheral Device Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "process_activity",
+            "uid": 1007,
+            "caption": "Process Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "process_query",
+            "uid": 5015,
+            "caption": "Process Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "process_remediation_activity",
+            "uid": 7003,
+            "caption": "Process Remediation Activity",
+            "category": "remediation",
+            "category_name": "Remediation",
+            "deprecated": null
+        },
+        {
+            "name": "rdp_activity",
+            "uid": 4005,
+            "caption": "RDP Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "remediation_activity",
+            "uid": 7001,
+            "caption": "Remediation Activity",
+            "category": "remediation",
+            "category_name": "Remediation",
+            "deprecated": null
+        },
+        {
+            "name": "role_management",
+            "uid": 3008,
+            "caption": "Role Management",
+            "category": "iam",
+            "category_name": "Identity & Access Management",
+            "deprecated": null
+        },
+        {
+            "name": "scan_activity",
+            "uid": 6007,
+            "caption": "Scan Activity",
+            "category": "application",
+            "category_name": "Application Activity",
+            "deprecated": null
+        },
+        {
+            "name": "scheduled_job_activity",
+            "uid": 1006,
+            "caption": "Scheduled Job Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "script_activity",
+            "uid": 1009,
+            "caption": "Script Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "security_finding",
+            "uid": 2001,
+            "caption": "Security Finding",
+            "category": "findings",
+            "category_name": "Findings",
+            "deprecated": {
+                "message": "Use the new specific classes according to the use-case: vulnerability_finding, compliance_finding, detection_finding, incident_finding, data_security_finding.",
+                "since": "1.1.0",
+                "superseded_by": [
+                    "vulnerability_finding",
+                    "compliance_finding",
+                    "detection_finding",
+                    "incident_finding",
+                    "data_security_finding"
+                ]
+            }
+        },
+        {
+            "name": "service_query",
+            "uid": 5016,
+            "caption": "Service Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "session_query",
+            "uid": 5017,
+            "caption": "User Session Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "smb_activity",
+            "uid": 4006,
+            "caption": "SMB Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "software_info",
+            "uid": 5020,
+            "caption": "Software Inventory Info",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": null
+        },
+        {
+            "name": "ssh_activity",
+            "uid": 4007,
+            "caption": "SSH Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "startup_item_query",
+            "uid": 5022,
+            "caption": "Startup Item Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "tunnel_activity",
+            "uid": 4014,
+            "caption": "Tunnel Activity",
+            "category": "network",
+            "category_name": "Network Activity",
+            "deprecated": null
+        },
+        {
+            "name": "user_access",
+            "uid": 3005,
+            "caption": "User Access Management",
+            "category": "iam",
+            "category_name": "Identity & Access Management",
+            "deprecated": {
+                "message": "Use the user_management class instead.",
+                "since": "1.9.0",
+                "superseded_by": [
+                    "user_management"
+                ]
+            }
+        },
+        {
+            "name": "user_inventory",
+            "uid": 5003,
+            "caption": "User Inventory Info",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": null
+        },
+        {
+            "name": "user_management",
+            "uid": 3007,
+            "caption": "User Management",
+            "category": "iam",
+            "category_name": "Identity & Access Management",
+            "deprecated": null
+        },
+        {
+            "name": "user_query",
+            "uid": 5018,
+            "caption": "User Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "vulnerability_finding",
+            "uid": 2002,
+            "caption": "Vulnerability Finding",
+            "category": "findings",
+            "category_name": "Findings",
+            "deprecated": null
+        },
+        {
+            "name": "web_resource_access_activity",
+            "uid": 6004,
+            "caption": "Web Resource Access Activity",
+            "category": "application",
+            "category_name": "Application Activity",
+            "deprecated": {
+                "message": "Use the web_resources_activity class with the security_control and/or network_proxy profile instead.",
+                "since": "1.1.0",
+                "superseded_by": [
+                    "web_resources_activity"
+                ]
+            }
+        },
+        {
+            "name": "web_resources_activity",
+            "uid": 6001,
+            "caption": "Web Resources Activity",
+            "category": "application",
+            "category_name": "Application Activity",
+            "deprecated": null
+        },
+        {
+            "name": "win/prefetch_query",
+            "uid": 205019,
+            "caption": "Prefetch Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class instead. Populate query_evidence.file and set query_type_id to Prefetch.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "win/registry_key_activity",
+            "uid": 201001,
+            "caption": "Registry Key Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "win/registry_key_query",
+            "uid": 205004,
+            "caption": "Registry Key Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class instead. Populate query_evidence.reg_key and set query_type_id to Registry Key.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "win/registry_value_activity",
+            "uid": 201002,
+            "caption": "Registry Value Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "win/registry_value_query",
+            "uid": 205005,
+            "caption": "Registry Value Query",
+            "category": "discovery",
+            "category_name": "Discovery",
+            "deprecated": {
+                "message": "Use the evidence_info class instead. Populate query_evidence.reg_value and set query_type_id to Registry Value.",
+                "since": "1.5.0",
+                "superseded_by": [
+                    "evidence_info"
+                ]
+            }
+        },
+        {
+            "name": "win/windows_resource_activity",
+            "uid": 201003,
+            "caption": "Windows Resource Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        },
+        {
+            "name": "win/windows_service_activity",
+            "uid": 201004,
+            "caption": "Windows Service Activity",
+            "category": "system",
+            "category_name": "System Activity",
+            "deprecated": null
+        }
+    ],
+    "files": {
+        "classes/account_change.json": "acaf684821b13b2cc39b9d26ae7e2065f03dc72d417642f66851ccae8e874342",
+        "classes/admin_group_query.json": "6833c69cddb709a3d3434373208a4b5308dab132de61aeb8e15d216fbe67e5d1",
+        "classes/airborne_broadcast_activity.json": "629e67ab02c4fae43f4be3c8a24e964a5416834410c64d5c90f7eb76caf5df0d",
+        "classes/api_activity.json": "b1cc35e1c0841485ee273863f66fa3dfe4850dcfb5640d9063b15064a8a66d3e",
+        "classes/application_error.json": "2bf8fb909e645632035a0245e677d222c667515486848abcd741c37a92200599",
+        "classes/application_lifecycle.json": "6bfbc674319649e6b9b3efb571bfbdcdfc6820b7ba252162a4f8b6a9f4994f52",
+        "classes/application_security_posture_finding.json": "c7334702b05a416fe1763c2ffddcec37b062e5640f6c0da0cc9db018d4de027a",
+        "classes/authentication.json": "878b348a73589c6319974528d6078983278c79f7798b0fd8344624cd9ad6570e",
+        "classes/authorize_session.json": "8f0ece918114724fcc55fa6884927fb6d2d7145a1bd30297da6e36c31f28892c",
+        "classes/base_event.json": "b5cded7a7786d6fe0de9d1f62f268a621b66f49d3048723e5ca2c2c2641ee799",
+        "classes/clipboard_activity.json": "0a525f6e0f78d7ff0b3aa6c80f904ec13701d2af6854b9c84d788cd91568a3b5",
+        "classes/cloud_resources_inventory_info.json": "a60f0af88bb00fabeb6c736b68f584aa0f644c10363ecddeaf4a411a4e97f2bf",
+        "classes/compliance_finding.json": "08a6472c109c731124dcd235b38783438d7134af738c47a77c825154813f842c",
+        "classes/config_state.json": "2030ecc2eb4e2f074385583f7289d3e9e4d75229b09933d818fa7c3ba5867a64",
+        "classes/data_security_finding.json": "274619bd0bf3cee8cf835be332241f3a130f842f935cfb8e999be32927a7183f",
+        "classes/datastore_activity.json": "159d87c6633b2f9d49864467b692e198c41202f7ae6f6d3aec89fe2b36a447ac",
+        "classes/detection_finding.json": "f9788292be8e5bd8a973afff96c46c4875ee7852f8ff7bf672e6b1e3b33ea8d8",
+        "classes/device_config_state_change.json": "186d851de04af2b9a54717d77cc5ccf7dab6ec1c52a92cc66f5de1c439c04184",
+        "classes/device_power_state_activity.json": "d1cab9cc73f9242d60d2bdce4d06868b740dcc797e49ca04171a1131b26e0cc6",
+        "classes/dhcp_activity.json": "f4771c5ed699415b368c6dc9f4246e151b499160e01e6e23987e91d0b94f6f3b",
+        "classes/dns_activity.json": "e53f80360076c79be3d7ad01880920b144e609ec854e70c38d356c371c887f71",
+        "classes/dns_zone_transfer_activity.json": "a790e6047b6a282a25d2c2e9ad2eb674186ca4930069769a8de70fb4832312aa",
+        "classes/drone_flights_activity.json": "33df38d94b734bcf6556ee712ef75978cee463f6e4927668ca4546ffbd9f09f4",
+        "classes/email_activity.json": "1176a5fdc22e0f9cb1ef3c074738d7b63c2a25c968049a62dc715efbf6c94406",
+        "classes/email_file_activity.json": "b93e94a3a259b1b0ba29c844ee3ae06eb49102d50c4b2bb075366745e38c0e6c",
+        "classes/email_url_activity.json": "1f4df84691e8365be73465cc35a10c8ed83714898ed8f720d0bdc5b4e05fa00f",
+        "classes/entity_management.json": "3fce9d85977141b3dfe0a3e5460858b0f3271bdc256e48a58ff2290de35bd90b",
+        "classes/event_log_actvity.json": "76775ab5a5fb435ed382f5bfb885667ac39e041f27397aa93d41c2ffe0babcc2",
+        "classes/evidence_info.json": "eb0d4cc26011fa5f4cc2591b93ef25900b74332c7642b69d2bf3786930543c62",
+        "classes/file_activity.json": "a1a631a4f371c5dc6430a5bb0b347762994cb447bc2910e1da51ff90e758b62b",
+        "classes/file_hosting.json": "b1ba461d9e73d2394f502637859f7ffa864fae2058ee22df77aa74de44e2b646",
+        "classes/file_query.json": "27cfb4b161c0d10120b6e8ac8152d170e7f36f746223c938e17064bbdcffaede",
+        "classes/file_remediation_activity.json": "ad9eced075a62e622a16e16121629b1709e26b3418d12cf7ae2581e5537ec242",
+        "classes/folder_query.json": "6a97856b0b3d3dfd428885b2ead636a9e2263c3febfeb1dce24f6bc7bebdc988",
+        "classes/ftp_activity.json": "aa9fa5715c9e384315e4c1074462fe7ea8a66689151fa6916bd42f495da547e1",
+        "classes/group_management.json": "b9ec92e09736ca4dbf8d099e4cecf61a76fb98089810c717aa80888d64a869f0",
+        "classes/http_activity.json": "8669f6e0a9eed2b0f9cf83f78101d802643141a6da1ea4c14e14ba98b63d911f",
+        "classes/iam_analysis_finding.json": "420f4d2938e6afdf6459ed1cd95c2958aec36d17d07601551888b00e8ab20626",
+        "classes/incident_finding.json": "322be8e7cb7114309b75617ca8eaf0a0a752c219fe5371d5ceb364884f6deed2",
+        "classes/inventory_info.json": "53af9a30051b39ddb2a693bc211acb5f0e1877eddf9d843cfca48442fdae4171",
+        "classes/job_query.json": "7c1f6c896470b1d4f4c424731c77863fe3e950188923754bc9de135f72503c0f",
+        "classes/kernel_activity.json": "6e569a1edaac90324f915de35016723a8a34bb7c76ae360b08dc592c5bbe1f29",
+        "classes/kernel_extension_activity.json": "d3d1b00abf6ffbf6e5d92eb863f198b7c7669ab4abe679fb12ee050e39c67a06",
+        "classes/kernel_object_query.json": "2fb4b201d48cd7d0530c14c469b85441c8311445c2e09b20957b9a0b9da5a55c",
+        "classes/memory_activity.json": "b036936b7cde28f2e88e570b89897b1dcfb44039cf28fd70b53ad520058311f6",
+        "classes/module_activity.json": "71431f80fca0a1f9553a43d9bd7128606a69fb286d89f80ef0f8c481f9200482",
+        "classes/module_query.json": "da39c82b3299c175ddd0e779ae3b98ab2d5d3b6c5411e0f521f3d7a407fddf41",
+        "classes/network_activity.json": "6e1923be44aa0ac783a4946119b88b4e0ce51f7f8ce6ab99f440e3b6b7569dae",
+        "classes/network_connection_query.json": "3cb83d7fae3def30ee88c7c07b8da9c3390cc24e122fcb7f7f3a4a021019cc84",
+        "classes/network_file_activity.json": "6f9b4a4fbfc15250121dab927b61d53df196bf434feccfa4679aa57421194b85",
+        "classes/network_remediation_activity.json": "ff2a2c725e3f15b29a98c6b0bbd02c308a7c9d1674ac11da78e2ba368ef8d121",
+        "classes/networks_query.json": "072f4f9484cf7d99bee8945083c5b28dd05fc125b1ca8924df773c2edcd3f2f9",
+        "classes/ntp_activity.json": "589408bc2c4f8d4825c725bbdbe3b93a51b7cc6cb888afde582f579e1ee18897",
+        "classes/osint_inventory_info.json": "13102b85090136aeff19fb920875ea045d0e5a3456955c9a18f4a867067cf731",
+        "classes/patch_state.json": "c5b0f24a67fc662d71252cf9d3e86b530d9ceafd6c1e8aa991bcd62b72d6b458",
+        "classes/peripheral_activity.json": "891b2a7e50fb4651bf569b3325b808f8367fcbbc35d669ed22486ff44d94ad98",
+        "classes/peripheral_device_query.json": "135274e564a484d0f39737316e66009fc4d7ebca97962ae37a4efb0f8337fba8",
+        "classes/process_activity.json": "a75b4cca2d5f5f97b3f2b3bd0eaab388b2f5d423a8da8ce930f26fb7f36225bc",
+        "classes/process_query.json": "a0e401cdcbc80654f833628799bab228f8faf083812740bbbb5004d9886dfffa",
+        "classes/process_remediation_activity.json": "fc6cdb443976c70e61d2af02517918108a2008951642a8710b7d37188e1ac17d",
+        "classes/rdp_activity.json": "6ef798d01cc4071c273fbe9379cf34a30f25c10af92a112151c48da7c22743e8",
+        "classes/remediation_activity.json": "c6b7b2dae2068995f0d8b2ec4a631ab629742d529d359df64f82c725cf4b4578",
+        "classes/role_management.json": "ca342884c33a7ae13e404da2570abc3fd7787b0d0ef13068e50394b6baa68a19",
+        "classes/scan_activity.json": "7056a6fffacaa4df55bee0ae36f2142d9412643b32a2b35b24f813288d88b6e2",
+        "classes/scheduled_job_activity.json": "a9132f92ce26322a019ac15983222a9a30dfe67e385c009b613b66cbca3803bd",
+        "classes/script_activity.json": "effb11d0fa2af54d81ef217e44f4c33c4e2f54f2313b06cb17c3ad2d70de97cb",
+        "classes/security_finding.json": "49c0167fdf2272f4a416607da9a3e3eebf84aa53542ac885116e0dd0c73944f5",
+        "classes/service_query.json": "56e82b81231d6a43c73647e9ac6548eef979c5a739bfcfaaa52282be44b95a6b",
+        "classes/session_query.json": "01e522373510d4b6d0faccbfd962efb10a94da69d9d3c37ea166a5f84f8ea314",
+        "classes/smb_activity.json": "93a9d75d885d7f2e58bd1cda8f24a827d93767fc38c2c9d940108309a2b322cc",
+        "classes/software_info.json": "193a9acdf308201c05d3bb30935f446e9fa9fddee8b51d9ac88eca7da46a5c93",
+        "classes/ssh_activity.json": "0529259e375377a98d126c1b9d9347680e8fc68e2e1aa3f0c9a7803ebfedc7cb",
+        "classes/startup_item_query.json": "815aadf3ea826fded707c42d5225caecfe80db087c50233d7dc9f0c4a52ab686",
+        "classes/tunnel_activity.json": "c68a171c53da4b821cc5b30a939a956793f1b491f216c5b82455d4717a2350f7",
+        "classes/user_access.json": "4d4bc689ebbb4c779b2dff30defedc962a5f00ca070f107c1d6485f153a47d90",
+        "classes/user_inventory.json": "b526917c70ed05d393abe8ed633f812179e4c0228198a9b7983b42247826db83",
+        "classes/user_management.json": "9cbd95a22b20f0be6a748217a42d7bdd60185337ba92179af33222fd0dcf1acb",
+        "classes/user_query.json": "556600fe58925b211a5c7cdc9f22bc739a0b848da840e17b2b9e7021224574f4",
+        "classes/vulnerability_finding.json": "6648b43d044c2b31986f25083acbae809220a45aada4fc517753ddac38b69659",
+        "classes/web_resource_access_activity.json": "83882a7751337f68a813952b34c943c5732e572505e2de062e620c2faeea704f",
+        "classes/web_resources_activity.json": "6f26bf7e9b1a53fe3762ecb4fdfc36a80e2ca546c46d681e66c71253cfc6692e",
+        "classes/win.prefetch_query.json": "db5eef11fedb69f690a1f854c9c00769944c284f7dfe489f66d04ad0f473573b",
+        "classes/win.registry_key_activity.json": "bd64b4fd1842f6e659c8a03e4c79f418d8da2cb2971170ed135dbae37e7f4ddc",
+        "classes/win.registry_key_query.json": "f84ef91a6ee619ade2d1d961867fca7b1d3f6f3c6c2955891b17f89cab6b5c81",
+        "classes/win.registry_value_activity.json": "c9499588fd7d669cc29d392098d3ff8616f5938ebff7b5d58a656844a7c2e966",
+        "classes/win.registry_value_query.json": "23310483f3e3b8eea246d51584a2988815f75e0e4628b851a6a164209252d1f6",
+        "classes/win.windows_resource_activity.json": "4e06f2c3a4d19cc2db773962cb8d2cd078dbbdef1aa21b813275677697f4d9a5",
+        "classes/win.windows_service_activity.json": "9213a11eea866b712695f570a72cb1794c2de773a7165138bca9e4c322c1f2e8",
+        "objects/access_analysis_result.json": "214cf7944ab60a7df6f60b6fac65ccb582e551e694226b5d159b4e7fecdc071d",
+        "objects/account.json": "24e7f4d9c3426383935d9768041637b25a5bf9bf4e0f687175a074873482018b",
+        "objects/actor.json": "b3e9e6817c8007926d9e3cae58e367b865e38ccf01e42c843cb3d7485d98bd68",
+        "objects/additional_restriction.json": "0aa74c9e765b2bcab47e0bdd907c3bb9aebddd09f2104371f7541a9714d5f5ca",
+        "objects/advisory.json": "591f5f4d184155a0348418fa4fbdcb427649e46e2dfc2eb54f0e9e258080f8e1",
+        "objects/affected_code.json": "4d0d18f9ba76aa47f081fc80f0e9fb8af22e5eb5b9df029d0b9584e4f77fb65b",
+        "objects/affected_package.json": "0607da05478de59202524b96e072ff12065c6e106f31a5746c99274072f386db",
+        "objects/agent.json": "25267fdc4e1b6b6afbb72a4e86cd5c1584b77069a1d339a06663bf2ab69b1a98",
+        "objects/ai_agent.json": "4317f60a0f8bf2ae313c0e3ffa7bb472ff5281f4a368b599830c1f35fb6455ac",
+        "objects/ai_capability.json": "323151aedb9af3602480d7dd7fe553cca1cb6f92618424dc8ba594538107d7ab",
+        "objects/ai_model.json": "ace64708585a42e0f5ce1ac602d5a68d1c94bf3b76c0cf1933774e366db14741",
+        "objects/ai_status.json": "fe3284c1b49e67808cecd8416ff409ab7cc673a7dd6c5df9ba4d1cb01151f677",
+        "objects/aircraft.json": "c09636f1e5c5f57682331cf80378cf31740ddb644a29c68b5cc6c0b40f9a362d",
+        "objects/analysis_target.json": "dde42dd2940a19b56e15265616011d919196bc6085921abf01cc8ac412bd02e1",
+        "objects/analytic.json": "12598dc7d5a4e633b5af21209b6adc544b465ad7bac91d27d2da5737e54c327a",
+        "objects/anomaly.json": "6746f650820091cd5663dea035dbd4eb0ce83e6980064243376370b0ba2c9249",
+        "objects/anomaly_analysis.json": "1db9c9f49fa9e3ea7611dad14b8fb3299b3ae0b5818c99fa735da812e6892f19",
+        "objects/api.json": "54d1ba210d46216b38c9a98c2507303085881e2b0c53abf4f2b9f3cc3bae0acd",
+        "objects/application.json": "24b4e3430af61ed60eb1edb00e7f9a26dd5a4166791c1148783893f73defd3ee",
+        "objects/assessment.json": "53259bb289cab322de10d77798db33c57834eedd03ed1c446f6016b083e3c32c",
+        "objects/attack.json": "be2c0a38aefe2e519ff510225658a8a6fce446fc7aa04604ad9470d5175ca8b7",
+        "objects/attestation.json": "497efd2b8bc67e9df14a5ac8b22511cd9979aa718f7e80365e00b50298aae0a4",
+        "objects/auth_factor.json": "eab822a822dd85b48a2f84b37ed5497ee199b00cd3c6056bd70ed530a084c39f",
+        "objects/authentication_token.json": "310a36a43354d6812510d036952e9cb3463b2fcaf0b92abfeff0aed75cbcc0f2",
+        "objects/authorization.json": "4f7062c6146174d0151d185408a69335086689825a08f62dd83d0afc977e3615",
+        "objects/autonomous_system.json": "807422de4c15c1bf2203eeda6a2d5d7a260a13aa3f3412bafb60130edd7e5e30",
+        "objects/baseline.json": "c52af4015763aaf26400aff576043f86aa573d710a0fbf654e065d267a8feb00",
+        "objects/campaign.json": "a23c2034363a6eebf8b203faba7ab3ee926ddfe36c8d0267587d36c5aee4b587",
+        "objects/certificate.json": "5ab816df9170c260998e2578c2037185571c069e2eeab47c75896f462070299a",
+        "objects/check.json": "068491c312ced9ec3bc081905caf251562c37a0d58dd6d66c95aed61909e8afd",
+        "objects/cis_benchmark.json": "87b96a8d9341baede1bbda4533f4d2ae5351271c78fe095d3a341749bb104819",
+        "objects/cis_benchmark_result.json": "f39af45a258b72bf2cc20796d1ad807c7fead3a9b5a052b1c9664f9b39c0a452",
+        "objects/cis_control.json": "6337e43c704b49bcd9e5e2ad8bf6199ecde109dddf3a3f329c43be9eb2ac7e83",
+        "objects/cis_csc.json": "0b3dd23ff4d84d9dbfc0cd7cf052260917f800c4b1e626630180a3d92e6110a4",
+        "objects/classifier_details.json": "2f062faaa7c50175d856cc10292197ca5131fadaae43ed3464a0c1ffab6d9bb5",
+        "objects/clipboard.json": "9fb49353b8a955f281c5b97e99b0b39b753307e4a172adf967f4af037ae610d7",
+        "objects/clipboard_item.json": "a234c683deb3ba38f4de3350865ada0c499b8f4801b31f29bda415c50f19a51f",
+        "objects/cloud.json": "17e325cb697fb2a08b01167a9458c708470ec2104a50828571e80d89160eed2c",
+        "objects/compliance.json": "f02a6f950f88f6cb18fe1b7ea14d716473f8fb65bacfba2207fde43a9f72167a",
+        "objects/container.json": "90787befbae6946860d54f1e6d4668d0ead3941bb08d4eba47530faa497ca002",
+        "objects/cpu_info.json": "40d9c6ecc61261568b98e56a480ab9a607adb5e107bab11cbae1f05f5d66ee69",
+        "objects/cve.json": "6ad83683edf07aca92df5f3415a8902805be72835c8685b164f61932a61313fe",
+        "objects/cvss.json": "362a9814e34722f486a481062b1f6373b57a212d791ee035b3748afeb5b7bb5f",
+        "objects/cwe.json": "f82b08c2ad13710e049566c5ec3c1cd99ba357e1547c4704da42121bd61c60b4",
+        "objects/d3f_tactic.json": "e940172a237b347d06c0ade60c21d7a781987803080834610a23a686a8a78515",
+        "objects/d3f_technique.json": "fed54a3582d8ef0351d8b985c7ad193c1f0f52d920bc2b2bee03d6d0771ffd40",
+        "objects/d3fend.json": "fa9f7c39ca481c7292e3cc0c775114b98f0fc5f2545b4c806c8db5980491d4c4",
+        "objects/data_classification.json": "8276d4c4011cd9f3830b7b2e07c1588888f37a69132bafd3e158f130a1a78cc3",
+        "objects/data_security.json": "54259764c50e16d4c7a9a3404b4fae9bcbef03e9ba475bc6a35768adfbfa5eaf",
+        "objects/database.json": "c4d90ccd01bbfa5a18b527abd7d4f501aa40b89868fa93e511151d259f5293ac",
+        "objects/databucket.json": "45d179e160141a5eeaea1ee3bae7d78d8eec662b1016120523f27f0551eaa6ed",
+        "objects/dce_rpc.json": "750544e3e6e085c839ca7028b70b23dda5a656e72e5536804b1a87729a367b92",
+        "objects/delegation.json": "213238fa6041b8f57414cc300f37fff5df686a52e47f8b1a4a07c77de435abcc",
+        "objects/device.json": "21c19805ba30845aae6055b812999921f5675af6909d7f93442660f1bc4615af",
+        "objects/device_hw_info.json": "6f0b0ab3bdcee2a4b86586f4cf5b22188d705b40b0bd697bbec1d33a9b2504cf",
+        "objects/digital_signature.json": "788775e49ee20db41eb09ee3a65662d2562be8b47aa4e9b82427ee774bcb356d",
+        "objects/discovery_details.json": "9f82521246aaa8f03c6e1ae8517687e5b934ed4f22c044585bf332642cf204e7",
+        "objects/display.json": "bd6c4edc300e9a8046ede07815d36fa277a20ae4b668813d29169fb97165e9b0",
+        "objects/dns_answer.json": "b0270b5ecb63deb2ccda696968428457838b3d0c12a450480eac4afc5997119d",
+        "objects/dns_query.json": "28c04da52091fa71e9a5d1dbf35a0f44b1090856b0dfdd88924c14a82a74ae78",
+        "objects/dns_resource_record.json": "70e1ebe38ff4c64e004c87e2bd3428a1f955cd9dce18c371060e115fe748e118",
+        "objects/dns_section.json": "8c267618b409e4da40bed4656812ae5608509ed7ed34308c1f37fbdd6769369d",
+        "objects/dns_soa.json": "898705a2b4b5e4b159f75f8016999021c2a06f24327c96c51400d5e368b86d5e",
+        "objects/domain_contact.json": "d3079bed1cf2e8047210d4d5759f8579600d80a5855d111e6aa66ac6b6b388f1",
+        "objects/download_info.json": "d15181f8537fc06baf931931c6891f5d25b906d083269ab391b3f2950863e3fd",
+        "objects/edge.json": "a91c5fa477d4d9fba9b3e8602c0428e2131eb0ff9136504ce2197b623c7e328b",
+        "objects/email.json": "a1d67b1e3e913a3f08494e9c3760caf4c48689e7f5cf4b29627494e020105086",
+        "objects/email_auth.json": "6216de7694c6d52a297df00a5d711728261d7dfc93e4601d30012d4c39874fce",
+        "objects/encryption_details.json": "e34d670190a5fe63ad9cc9ea62cb627e88a981a267ab34953b90198f2975ab56",
+        "objects/endpoint.json": "40881714dc607a4c410c4aac2a0fd925bf40b523acca5bace4f1f98030e41645",
+        "objects/endpoint_connection.json": "6dc2f5504bf58392f55dc001f69d741f432da4c406574f561df3134346fec40f",
+        "objects/enrichment.json": "ba60ee311166089b1770425c608586a0500f89c83184418920b26532a8918b35",
+        "objects/environment_variable.json": "d2776a535eb22ba4cede59ff3aedd98732fc004049ca4d72e022397fb0729702",
+        "objects/epss.json": "7637dc6019785107f0123ea4e368a83eecf067a8b08404603452e302f44add63",
+        "objects/evidences.json": "153825c9da6afeeeb01200dfd7b6a5c27d0e01dc8645efd2d282f6a4bf05bc34",
+        "objects/extension.json": "a0fc6241ae111a898b2aa38e9c7865e310808a84653af0e8dd7608bf984b2da1",
+        "objects/feature.json": "aac8de82e86316f8425f86a48a155504cfe7af7099c4efeef533d712b71fc201",
+        "objects/file.json": "884574d51caafb5ceba6f26f31f6f6f7dbc30a26034a05c4418b3eee8f0bf383",
+        "objects/finding.json": "c65b8011a1267a1404e23fd6a4bee5c38bd00fbdf3022cd8439384c4bbfed700",
+        "objects/finding_info.json": "bc4c741608063066e13e894024f6d499f66e981a61152df6b89d98e6bd7a37a9",
+        "objects/fingerprint.json": "a9484307cea79b2552eaa77396df1a6a4687e31b8e14a635b71b9b03b6ec801d",
+        "objects/firewall_rule.json": "e429f0303852deda685ed3575acbcfe50377015dc7a7468c759a1891024be6d2",
+        "objects/firewall_rule_evaluation.json": "4f177e3f32c0eff51168d2360b2658dc409925fe89a0d107b9c23462b10c81b6",
+        "objects/function_invocation.json": "61e06506a079825c16ed77c773d11465b6906ca231f94341ea837fca185153aa",
+        "objects/gpu_info.json": "e4d72072956c3536930cee810aceb4aab46e2b205fff7ac45ce7f46e813ba2cd",
+        "objects/graph.json": "293458764324c49b43b86c96f4f8edf47a3ca2f45cf9f5c0a3f38d5e7c45b893",
+        "objects/group.json": "f3fbdbaca61489523b53e5ac492810a163ba33bfdc554266f0d1d74f433a7f99",
+        "objects/hassh.json": "7049ba879e5bdb6a01eacc500f8f703fbe47b6cea038efbfac4a2d319112b292",
+        "objects/http_cookie.json": "e252cfc9c0ed580d856262833345fc18f1275cadf016e562e1e777d98f2dcad4",
+        "objects/http_header.json": "d7593fd531510a14b16e5f9fd3a8abc8a609279481aedd850363e61c34e5a621",
+        "objects/http_request.json": "bc2e661626ffd5afdbd1dd1a4cf0d442202045dfaf1150f9a05f100caeb9846e",
+        "objects/http_response.json": "c1e4f6ef2f4d8b2f86566b099dff7dd18973728a842bd157a6ebc5eb7f799fee",
+        "objects/iam_role.json": "b17fef988e0e896a5e79d74bfe8846e19689afa05b10b6f58eb3c3265dc606ab",
+        "objects/identity_activity_metrics.json": "63824741fa679533a47df30ca97603221dbbd8f2ec6f61c2acff3a3c224333ab",
+        "objects/idp.json": "84bd64188b124c9f79f808b624ef9fd631c1d03b5ed907e4a8659884eb22a4c9",
+        "objects/image.json": "9f225da405b59c2c63443235dcaadb602eaab7122a90785db0d6bebf342dabd7",
+        "objects/ja4_fingerprint.json": "1048680620223c68eeef595cf9bc9b1748c7b0111966ccc985737f70f3fd74da",
+        "objects/job.json": "6df90b9dd0359176e135f92ff457939dcd33e775931358cf2323665991770a52",
+        "objects/job_action.json": "a6d70a500b063281673a7d6815b3bad50bceab988c1ea21df3fa918c27b660e2",
+        "objects/job_trigger.json": "7c526458dff946b638e7096673b0773d7583df4279b60c50d3093398de312f1b",
+        "objects/kb_article.json": "a73f3f526fec1a70e54dbeea58545fec010c1f331e478ed5de7c2beebd40109f",
+        "objects/kernel.json": "09ed410ff056847d9e1fa9f57a96a6b88132906a2d5e9605c89781291a9bc096",
+        "objects/kernel_driver.json": "ad92e60c99b56c61710dd4cd290fc8f24870f51daf5797f386ae0c83195ba439",
+        "objects/key_value_object.json": "b9b9abc7cfef9d6cf91dfac0976b2e5b50e446930949f873d0b7189c377fa4e4",
+        "objects/keyboard_info.json": "fef83ca1e33b2aa251c5c8debf9da8d4685481eb44de4d240d4c72f03adcc34a",
+        "objects/kill_chain_phase.json": "2292db7c12d62e6f9c89bbe8ea7994e5719a54547b682d497e435f9b1563e034",
+        "objects/ldap_person.json": "745c09d4efc1d1962231f481844f06e91d10c3f26c440dc0570fb204cb727c04",
+        "objects/load_balancer.json": "e6e729e687e3a13e5f14ef63b3797deec972973c908b60ccebb10135a7ebe70d",
+        "objects/location.json": "e104c545b8ed1a9c7a21aa271ff859992ea1278246ab610eb7b2ab7773b11fe7",
+        "objects/logger.json": "8c9bf561138bd0b4e88e815274b31ea29ef33d9d7bdf6a1a41e3dd8847915cf6",
+        "objects/long_string.json": "2ee1529b428228a00f779f70cc263c12bef125b823a2dbc3d73db00505eb9e65",
+        "objects/malware.json": "9acaf555e663ec944268687016fb4427110d74b5fd5ccf22cdf6b10ee20c8cd9",
+        "objects/malware_scan_info.json": "3489766636aa8542a145cdc9eb257a0de7493325e0860aeb9da15126a541c81f",
+        "objects/managed_entity.json": "047f030ace6d6143175b7e22d04e243510c6e628522648f71e2f103a85d7ce71",
+        "objects/message_context.json": "fbffcc7c56e04c9d3e6817fc9e9a4182235dcdcd0ac3ea394004cca2e954b227",
+        "objects/metadata.json": "fd7ad817a3ee649b466ff06a71434d505dbb842f26338688081a6dd5395e741d",
+        "objects/metric.json": "aa21adcb9de4afe245612d936da4280e041666b89b2baacccda2ffc1527b2203",
+        "objects/mitigation.json": "004e6e850d9cb67ba610bd1c41d20987c5b60f9c882d7a85ae150cd1053f92b5",
+        "objects/module.json": "59ebe6dd9d0f5a7975572c64b19c4012d498581a74a2f6619e68b0f29d043f08",
+        "objects/network_connection_info.json": "8078ae2a14e3d760d4298ab3cc200725ee4c93b4493adcf0e51dbc45346c7431",
+        "objects/network_endpoint.json": "d93c321d81bb9d434dee1fc6182a6b9fb06ef33425b7dfe1a6ac1a331111f7a2",
+        "objects/network_interface.json": "55af1a383f5e097dfbfc55238dc32105d4a88e9aa7562a326b328d14145ed038",
+        "objects/network_proxy.json": "0daa4574bfb2a9f1ec44bb8b2b3b620501d226026dfc32dca7bfa86e2b2347b8",
+        "objects/network_traffic.json": "83c0451e902ea89794c54ac472c2e05d0a081c2e286258bc333964bdde2545b3",
+        "objects/node.json": "45ce55de420688d4ae5a38e270efd942096a5398a3e0ba42462ef31649f1ecb5",
+        "objects/note.json": "5fc7b488140d8cc2796bd616f7fadc99967ac3a7afea5cc613546f8488ee025b",
+        "objects/object.json": "98ed98ddb896b00f4f4efa41baa3aca65bd186f5be1c5b486309bfe323ef5696",
+        "objects/observable.json": "ff4d73e3845a1db1e3766e64d07d2144660ede504ce3139b00234ab4bc741cca",
+        "objects/observation.json": "019d5307b97c2e7f624b92db39475de50fe49c0c1bccf0327ee11fefc9cbcb93",
+        "objects/occurrence_details.json": "b84261dce60f64706119caf2eb5f867c332121dc03620ac6e1fc709c19fcbf3b",
+        "objects/organization.json": "aaed4c7c8940b9628a1418670d953e3c720a877d53565dbef3e9ca0b90437b7c",
+        "objects/os.json": "c03cc51beba3b789177cc443a9049687e069d2b385f8a519e33b0afcef87a69f",
+        "objects/osint.json": "c2a59387006cc9b98f5f045f34912da0175c851d9c6dc909a5e2d3a5c915f7b3",
+        "objects/package.json": "9dda2f981054ac8c430c46f79659c1dc73449dfcd72fefa9da06e57bdfabce93",
+        "objects/packet.json": "f40a7d3f141d74fa1192558fd1040d00d81c6ca6d356152efc75c05652b1b1c4",
+        "objects/parameter.json": "e3fa53bb15c09364c6d8a7c85e9eae24b8131cc229688e7d853c0c64283d77c6",
+        "objects/peripheral_device.json": "7e7ea362c33438b8a2f8e14be04edd72ab611ec39617a54f79b5cc2caf8f62ad",
+        "objects/permission_analysis_result.json": "036fb458aa02596e71aa7e15ff066fc9e1561f25f0a80a642be9e3eda8e0edc7",
+        "objects/physical_site.json": "7a9e59d4aafe129e9befa50c2a2f54ac247ecd619b6d17efb51794902287ef53",
+        "objects/policy.json": "467328f995c3051d0014e835d45d5124c75a64a89f1cf7bffde4481aeb0bf887",
+        "objects/port_info.json": "ad94f6faaa5385ce5a0565e3a4f15a1f1eaea05ac8073e8f5a18ae8fb2a9b04a",
+        "objects/prev_event.json": "9ba0e277473ee37759c21cb81140544aaf6c75355f8d1a2a8f6fa3734c32dea7",
+        "objects/privilege_attack_info.json": "ec5407a299c77e1be58feffbe5b603e748811a1366816553ea6fb4642dc1d360",
+        "objects/privilege_info.json": "af9670ab3aafea30e3f495c6a71d31372b55fb2bd78682850e2e22305d064ec5",
+        "objects/process.json": "407ce83789aab15e5ad248c1a0328b953109540c7b6bab8257813005914d5f2e",
+        "objects/process_entity.json": "c3e1a641d978ded469852d41c8f93fa68bb1966618a4df4c086081bf22f35909",
+        "objects/product.json": "076ad9a46ce0be545ad97b4b4701ce2e87333e79acfab8a6c9e4a4dc38a762f7",
+        "objects/programmatic_credential.json": "a18d84db5d5421db3c4be0ba4f5dba36c89dc7bf9e8d2c1b39d10f803b1909db",
+        "objects/query_evidence.json": "e4d53d8df3246d431cbd8d4b4b293dfee6e5db5277c1c844adaa6a77c1f8dbd2",
+        "objects/query_info.json": "7990f9ba20e6db23d36c24cbc402f82a82980f52cc94c277c289d7679f06d5ae",
+        "objects/related_event.json": "4d5b4333289e049fc9e3d7526dbc7ff5d91ce52161fac082eb5f29120be35fa3",
+        "objects/remediation.json": "76f8d9f8f6c3b10961f891b37b9b6a202fa106cabd65b7f254fd9ebc89dec2eb",
+        "objects/reporter.json": "24207b1db146dc89b75a784aeb73c4d51b6fbefa5ee3f85c5ee766202bc70546",
+        "objects/reputation.json": "cae0d7d3ce24769d19ca2e1c04df1a446788628eb97765afa00d4c5264d72efd",
+        "objects/request.json": "8cd96a3fd9b590ffdea9f1931c6662284b235fc7fd6b2645ccfad87af4b12ece",
+        "objects/resource_details.json": "8071939fad9cccd6fecee283943e9f095735874cc7a5de9a90c25fadac925cc1",
+        "objects/response.json": "424be9359fb8bbf219c6057ea4a483d5f839883567479c2e35378025025f48db",
+        "objects/rpc_interface.json": "1b4303ca48f92f459abfdea8507da58b8cb612af6a16db6e850abab8f6c5819e",
+        "objects/rule.json": "c27989da8936777f2366f0019136898eabf837378ce4395e31bc7527d974a630",
+        "objects/san.json": "57f17f5bc96ece87bca77b24b25b49fd5c93b99a68c51c7e63f23cdb2337626d",
+        "objects/sbom.json": "6decdf7c367f195dd42c99ebcce4f68b1e9c47cf0c8517e93f8200a53e8f1c90",
+        "objects/scan.json": "40603ac998f0d1c2b9ae083c1a9d67f75573cb85330ced714a4b3ad07e28d8a8",
+        "objects/scim.json": "ea2c039b6e7cdeea927dbaa30cdd39561b59474a5b6aa4d4471da2725b87288a",
+        "objects/script.json": "40f1063974ef9a8541cb727abd5f0a4009d932e740e46cf1839af37845931da8",
+        "objects/security_state.json": "8987adb34383d0d63f694224971faccb681bccbe6f8ccdf6b786dd605ae8ba53",
+        "objects/sensor_info.json": "100d8037876e9d9972ba92ffbd9298b9fb4821a6e7ee5b00d911a3a480b92e40",
+        "objects/service.json": "946870e6d52e9cd90c9c4b3be51bf9f029ffbf84bd5be73e80edea865a4d3b74",
+        "objects/service_privilege_analysis.json": "f1ca344cdb1d2c157326195f017623b4187425496fd5293e520724943367e8ea",
+        "objects/session.json": "fc9534c5ee64033067aa38c9338070ba76c4fdda02a17b55b6f0c1ea4db97f77",
+        "objects/site_zone.json": "5ccc154396d2e75ce971300876a2a6c1f1fb07d0f30db0cd47531a97eb64208e",
+        "objects/software_component.json": "7fa2c92c0932d2e8291b66b521d0c30434a10a85f1b68cf8706268358118ed28",
+        "objects/span.json": "c7ab1aa8860de768a5d7cce869fcb2655b78ef1d2a857caf415b9148a748b88f",
+        "objects/sso.json": "b245ad7487d74812a0adf8d5d151c30008b5808bf4803f91c36d9ca26f59fadc",
+        "objects/startup_item.json": "35fbe9717f5aec6b97cda538b531990a5b66540eccf6659002913aa2fdc653ee",
+        "objects/sub_technique.json": "a0bd85c1eb70f291a64e733aacee8485d5a96c28b2d4249c18179eb624507399",
+        "objects/table.json": "734782ba6aef447d383bfbe8a9361e2111c8899ed4631d50dd4960bdeba7eb8d",
+        "objects/tactic.json": "55ffc1335284d4e080a4828316d24c9c659f91c3c03c2065a3d9168f536e1fc9",
+        "objects/technique.json": "eb0e791d7cee83e269ea88777f878740f904e63d37335241d9a2707e12ac9c27",
+        "objects/threat_actor.json": "9d9d9a5c40ff5c6d8ff6743c7e3428a9dd6cc9387db7ba68ed64526783a26019",
+        "objects/ticket.json": "327ee6e49918f9df6a215abacddff41c8fda26f1c27304a104437eba930f81f6",
+        "objects/timespan.json": "ed57c635abb452103c15310ff4a2fa69a48580b52c8f328b675d580dc3d9cc33",
+        "objects/tls.json": "2e5f9c6c295225be3cb55d6e70d18d6ba740a6b0cecb18e8d446305408fbd00f",
+        "objects/tls_extension.json": "0a1b3aca325a48f1f2d84af13bb6198169864d50239d100b41b2b714fc542faf",
+        "objects/token.json": "dab8d4b57dc874d8d7be195bf437c415d91e73f0c73193d52d08d7acc4339b09",
+        "objects/trace.json": "8e0046c7b64962ed9acfb24eebd7f64738c6d6b1ce527274967cbf694ebd5a29",
+        "objects/trait.json": "8d018cc22615492c88184772014421fa153831243c88c4dfcd7763bf920a15b2",
+        "objects/transformation_info.json": "f6b9b585496f316d42ac134b18a2c15df61c8823fc8f5bbc10798e5a26545182",
+        "objects/tsig.json": "837c7e5f969c1825815aff04f6db30aaf629b84bc60502a401910e3513044cec",
+        "objects/unmanned_aerial_system.json": "5832c5a3593460bb51b853330559e0d225d901d3242a94e109c847b8e41b2d5d",
+        "objects/unmanned_system_operating_area.json": "037b409ad7afe99d0d7098a785ec6a7dcad7f15e8c223113ff6f9146652f3321",
+        "objects/url.json": "caae4b71e5f10648b1e57299ee942bb310ce38fc7170c5e1b86fb8d958cee88b",
+        "objects/user.json": "6e87b41786dea3f3dea2da7e5555ef292ace4eb2bf5c959249229c56e44f96bd",
+        "objects/vendor_attributes.json": "8753cea68ddc946eb871ad580a964388ca030d366db1e77ae5c9afdc22b4e0cb",
+        "objects/vulnerability.json": "51f263507fc8993ccbad0fe13c7e9aadb0229b49edd1f6e134ae45546b10a2a1",
+        "objects/web_resource.json": "8086e2ec386b92aaee56b4d5c21254c1beaed3717604b226d598bf453bf32ee8",
+        "objects/whois.json": "abec031b7193e025e0ae63bd44fc0b8e4d014ee3873b07fcada4da94a6c513f8",
+        "objects/wifi.json": "2a11aeaea8b703a176873b6cb9a93d380adeef7f524211fb3d332a3a3183d93d",
+        "objects/win.reg_key.json": "40fcda291e6e7a5d285f861a37aeb520c7d2872a9fe2efb997a0f027b2135607",
+        "objects/win.reg_value.json": "d18cef77e11a63896d89d38f236b6351a84ddbf25587cbd66853eb70dd9b5623",
+        "objects/win.win_resource.json": "8a61d588b088d70da883fbdf978e8598c2cec6771f589a1dc41e7320586b00c0",
+        "objects/win.win_service.json": "71113df7d27af07789cc6a292722bfb5388ace4aa6dd20577ea255c8d0813a88"
+    }
+}

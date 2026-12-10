@@ -1,0 +1,25 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/autonomous_system.json",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string"
+        },
+        "number": {
+            "type": "integer"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "number"
+            ]
+        },
+        {
+            "required": [
+                "name"
+            ]
+        }
+    ]
+}

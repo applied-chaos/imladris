@@ -1,0 +1,167 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/process.json",
+    "type": "object",
+    "properties": {
+        "ai_agent": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/ai_agent.json"
+        },
+        "ancestry": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/process_entity.json"
+            }
+        },
+        "call_stack": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "cmd_line": {
+            "type": "string"
+        },
+        "container": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/container.json"
+        },
+        "cpid": {
+            "pattern": "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+            "type": "string"
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "environment_variables": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/environment_variable.json"
+            }
+        },
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "hosted_ai_agent_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/ai_agent.json"
+            }
+        },
+        "hosted_services": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/win.win_service.json"
+            }
+        },
+        "integrity": {
+            "type": "string"
+        },
+        "integrity_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "lineage": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "loaded_modules": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "name": {
+            "type": "string"
+        },
+        "namespace_pid": {
+            "type": "integer"
+        },
+        "parent_process": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/process.json"
+        },
+        "path": {
+            "type": "string"
+        },
+        "pid": {
+            "type": "integer"
+        },
+        "ptid": {
+            "type": "integer"
+        },
+        "sandbox": {
+            "type": "string"
+        },
+        "session": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/session.json"
+        },
+        "terminated_time": {
+            "type": "integer"
+        },
+        "terminated_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "tid": {
+            "type": "integer"
+        },
+        "token_elevation_type": {
+            "type": "string"
+        },
+        "token_elevation_type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "user": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "working_directory": {
+            "type": "string"
+        },
+        "xattributes": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/object.json"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "pid"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        },
+        {
+            "required": [
+                "cpid"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,45 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/attack.json",
+    "type": "object",
+    "properties": {
+        "mitigation": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/mitigation.json"
+        },
+        "sub_technique": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/sub_technique.json"
+        },
+        "tactic": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/tactic.json"
+        },
+        "tactics": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/tactic.json"
+            }
+        },
+        "technique": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/technique.json"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "tactic"
+            ]
+        },
+        {
+            "required": [
+                "technique"
+            ]
+        },
+        {
+            "required": [
+                "sub_technique"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,63 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/network_traffic.json",
+    "type": "object",
+    "properties": {
+        "bytes": {
+            "type": "integer"
+        },
+        "bytes_in": {
+            "type": "integer"
+        },
+        "bytes_missed": {
+            "type": "integer"
+        },
+        "bytes_out": {
+            "type": "integer"
+        },
+        "chunks": {
+            "type": "integer"
+        },
+        "chunks_in": {
+            "type": "integer"
+        },
+        "chunks_out": {
+            "type": "integer"
+        },
+        "data_bytes": {
+            "type": "integer"
+        },
+        "data_bytes_in": {
+            "type": "integer"
+        },
+        "data_bytes_out": {
+            "type": "integer"
+        },
+        "end_time": {
+            "type": "integer"
+        },
+        "end_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "packets": {
+            "type": "integer"
+        },
+        "packets_in": {
+            "type": "integer"
+        },
+        "packets_out": {
+            "type": "integer"
+        },
+        "start_time": {
+            "type": "integer"
+        },
+        "start_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "timespan": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/timespan.json"
+        }
+    }
+}

@@ -1,0 +1,68 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/process_entity.json",
+    "type": "object",
+    "properties": {
+        "cmd_line": {
+            "type": "string"
+        },
+        "cpid": {
+            "pattern": "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+            "type": "string"
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "path": {
+            "type": "string"
+        },
+        "pid": {
+            "type": "integer"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "cmd_line"
+            ]
+        },
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "path"
+            ]
+        },
+        {
+            "required": [
+                "pid"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        },
+        {
+            "required": [
+                "cpid"
+            ]
+        }
+    ]
+}

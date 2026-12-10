@@ -1,0 +1,77 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/affected_package.json",
+    "type": "object",
+    "properties": {
+        "architecture": {
+            "type": "string"
+        },
+        "cpe_name": {
+            "type": "string"
+        },
+        "epoch": {
+            "type": "integer"
+        },
+        "fixed_in_version": {
+            "type": "string"
+        },
+        "hash": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "license": {
+            "type": "string"
+        },
+        "license_url": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "package_manager": {
+            "type": "string"
+        },
+        "package_manager_url": {
+            "type": "string"
+        },
+        "path": {
+            "type": "string"
+        },
+        "purl": {
+            "type": "string"
+        },
+        "release": {
+            "type": "string"
+        },
+        "remediation": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/remediation.json"
+        },
+        "src_url": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "vendor_name": {
+            "type": "string"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "name",
+        "version"
+    ]
+}

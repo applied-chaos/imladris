@@ -1,0 +1,100 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/wifi.json",
+    "type": "object",
+    "properties": {
+        "access_point_status": {
+            "type": "string"
+        },
+        "access_point_status_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "band": {
+            "type": "string"
+        },
+        "band_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "bssid": {
+            "pattern": "^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$",
+            "maxLength": 32,
+            "type": "string"
+        },
+        "channel_number": {
+            "type": "integer"
+        },
+        "cipher": {
+            "type": "string"
+        },
+        "data_rate": {
+            "type": "number"
+        },
+        "is_access_point_on_wired_network": {
+            "type": "boolean"
+        },
+        "noise_floor": {
+            "type": "integer"
+        },
+        "rssi": {
+            "type": "integer"
+        },
+        "security_protocol": {
+            "type": "string"
+        },
+        "security_protocol_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8
+            ]
+        },
+        "signal_noise_ratio": {
+            "type": "integer"
+        },
+        "signal_strength": {
+            "type": "integer"
+        },
+        "ssid": {
+            "type": "string"
+        },
+        "standard": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "ssid"
+            ]
+        },
+        {
+            "required": [
+                "bssid"
+            ]
+        }
+    ]
+}
