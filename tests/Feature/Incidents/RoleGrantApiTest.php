@@ -43,7 +43,7 @@ it('lets only an Administrator grant and revoke Reviewer, including to themselve
 
     Api::as($investigator)->delete("{$uri}/{$id}?version=1")->assertForbidden();
     Api::as($admin)->delete("{$uri}/{$id}?version=1")->assertNoContent();
-    expect(DB::table('audit_log')->where('entity_id', $id)->pluck('action')->all())->toBe(['created', 'deleted']);
+    expect(DB::table('audit_log')->where('entity_id', $id)->orderBy('sequence')->pluck('action')->all())->toBe(['created', 'deleted']);
 });
 
 it('answers 403 before validating without role.grant', function (): void {
