@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import Badge from '@/components/ui/Badge.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
+import RecordView from '@/components/ui/RecordView.vue';
 import Time from '@/components/ui/Time.vue';
 import VulnerabilityInstanceList from '@/components/vulnerabilities/VulnerabilityInstanceList.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { kindLabels, scoreText, severityTones } from '@/lib/vulnerabilities';
+import { cvssMetric, kindLabels, scoreText, severityTones } from '@/lib/vulnerabilities';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -17,21 +17,18 @@ defineProps<{
 </script>
 
 <template>
-    <PageHeader :crumbs="[{ label: 'Vulnerabilities', href: '/vulnerabilities' }, { label: vulnerability.reference }]" :code="vulnerability.identifier" :title="vulnerability.title">
-        <template #meta>
-            <Badge tone="plain">{{ kindLabels[vulnerability.kind] }}</Badge>
-            <Badge v-if="vulnerability.cvss?.severity" :tone="severityTones[vulnerability.cvss.severity]">{{ scoreText(vulnerability.cvss.base_score, vulnerability.cvss.severity) }}</Badge>
-            <span class="muted">Revision {{ vulnerability.revision_number }}, recorded <Time :at="vulnerability.recorded_at" suffix /> by {{ vulnerability.recorded_by }}</span>
+    <RecordView section="Vulnerabilities" list="/vulnerabilities" :code="vulnerability.identifier" :title="vulnerability.title" noun="Vulnerability">
+        <template v-if="vulnerability.cvss?.severity" #meta>
+            <Badge :tone="severityTones[vulnerability.cvss.severity]">{{ scoreText(vulnerability.cvss.base_score, vulnerability.cvss.severity) }}</Badge>
         </template>
-    </PageHeader>
     <div class="stack">
         <p v-if="vulnerability.description">{{ vulnerability.description }}</p>
 
         <Panel v-if="vulnerability.cvss" title="CVSS">
-            <p class="mono">{{ vulnerability.cvss.vector }}</p>
+            <p class="mono mt-0 mb-12">{{ vulnerability.cvss.vector }}</p>
             <dl class="metrics">
                 <template v-for="(value, metric) in vulnerability.cvss.metrics" :key="metric">
-                    <dt class="mono">{{ metric }}</dt><dd class="mono">{{ value }}</dd>
+                    <dt class="muted">{{ cvssMetric(metric, value).label }}</dt><dd>{{ cvssMetric(metric, value).value }}</dd>
                 </template>
             </dl>
         </Panel>
@@ -43,10 +40,10 @@ defineProps<{
             </ul>
         </Panel>
 
-        <VulnerabilityInstanceList :page="instances" />
+        <VulnerabilityInstanceList :page="instances" one-vulnerability />
 
         <Panel title="History" :count="revisions.length">
-            <ol class="stack">
+            <ol class="history list-plain">
                 <li v-for="revision in revisions" :key="revision.revision_id">
                     <p>
                         <strong>Revision {{ revision.revision_number }}</strong>
@@ -57,6 +54,18 @@ defineProps<{
             </ol>
         </Panel>
     </div>
+        <template #aside>
+            <Panel title="Details">
+                <dl class="dl">
+                    <dt>Reference</dt><dd class="mono">{{ vulnerability.reference }}</dd>
+                    <dt>Kind</dt><dd>{{ kindLabels[vulnerability.kind] }}</dd>
+                    <dt>Revision</dt><dd>{{ vulnerability.revision_number }}</dd>
+                    <dt>Recorded</dt><dd><Time :at="vulnerability.recorded_at" suffix /></dd>
+                    <dt>By</dt><dd>{{ vulnerability.recorded_by }}</dd>
+                </dl>
+            </Panel>
+        </template>
+    </RecordView>
 </template>
 
 <style scoped>

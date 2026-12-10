@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { catalogueQuery, estateSummary, scoreText, stateChips } from './vulnerabilities';
+import {
+    catalogueQuery,
+    cvssMetric,
+    estateSummary,
+    scoreText,
+    stateChips,
+} from './vulnerabilities';
 
 describe('vulnerabilities', () => {
+    it('names CVSS base metrics and their values in words, keeping unknown codes as given', () => {
+        expect(cvssMetric('AV', 'N')).toEqual({ label: 'Attack vector', value: 'Network' });
+        expect(cvssMetric('UI', 'P')).toEqual({ label: 'User interaction', value: 'Passive' });
+        expect(cvssMetric('S', 'C')).toEqual({ label: 'Scope', value: 'Changed' });
+        expect(cvssMetric('VC', 'H')).toEqual({
+            label: 'Vulnerable system confidentiality',
+            value: 'High',
+        });
+        expect(cvssMetric('XX', 'Q')).toEqual({ label: 'XX', value: 'Q' });
+    });
+
     it('writes a score and leaves a vulnerability with no vector without one', () => {
         expect(scoreText(9.8, 'critical')).toBe('9.8 Critical');
         expect(scoreText(5, 'medium')).toBe('5.0 Medium');

@@ -7,9 +7,10 @@ import Btn from '@/components/ui/Btn.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
+import MoreFields from '@/components/ui/MoreFields.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
-import GlobalLayout from '@/layouts/GlobalLayout.vue';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { confidenceLabels } from '@/lib/assertions';
 import { formatInterval, formatUtc, parseUtc } from '@/lib/format';
 import { statusLabels } from '@/lib/reviews';
@@ -27,7 +28,7 @@ import {
     trackOrder,
 } from '@/lib/timeline';
 
-defineOptions({ layout: GlobalLayout });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ timeline: App.Data.TimelinePageData }>();
 
@@ -49,6 +50,7 @@ const form = ref({
 });
 const timeError = ref<string | null>(null);
 const filtered = computed(() => Object.values(form.value).some((value) => value.trim() !== ''));
+const moreSet = computed(() => [form.value.entity, form.value.type, form.value.confidence, form.value.review_status, form.value.as_of].some((value) => value.trim() !== ''));
 
 const all = computed(() => [...page.value.data, ...page.value.unknown]);
 const entityOptions = computed(() => [...new Set(all.value.flatMap((item) => item.entities.map((entity) => entity.reference)))].sort());
@@ -89,55 +91,59 @@ function markTitle(item: App.Data.TimelineItemData): string {
 <template>
     <PageHeader :crumbs="crumbs" :title="`Timeline for ${incident.reference}`" />
     <div class="stack">
-        <Explainer id="timeline">The timeline is a view of this Incident's Observations, Assertions and Actions on parallel tracks. Ranges are uncertain intervals, and anything with no known time is listed apart, never placed at the time it was imported.</Explainer>
+        <Explainer id="timeline">Observations, Assertions and Actions on parallel tracks; anything with no known time is listed apart, never placed at its import time.</Explainer>
 
         <Alert v-if="filters.as_of" tone="info">Showing the Incident as it was recorded at {{ formatUtc(filters.as_of) }} UTC.</Alert>
 
         <search>
-            <form class="row row--wrap row--top" @submit.prevent="apply">
-                <Field v-slot="{ id }" label="Entity" hint="A reference such as ENT-1">
-                    <input :id="id" v-model="form.entity" class="input mono" list="timeline-entities" autocomplete="off" spellcheck="false">
-                </Field>
-                <Field v-slot="{ id }" label="Kind">
-                    <select :id="id" v-model="form.kind" class="select">
-                        <option value="">All kinds</option>
-                        <option v-for="kind in kinds" :key="kind" :value="kind">{{ kindLabels[kind] }}</option>
-                    </select>
-                </Field>
-                <Field v-slot="{ id }" label="Track">
-                    <select :id="id" v-model="form.track" class="select">
-                        <option value="">All tracks</option>
-                        <option v-for="track in trackOrder" :key="track" :value="track">{{ trackLabels[track] }}</option>
-                    </select>
-                </Field>
-                <Field v-slot="{ id }" label="Type" hint="An Assertion type, Action purpose or OCSF class">
-                    <input :id="id" v-model="form.type" class="input mono" list="timeline-types" autocomplete="off" spellcheck="false">
-                </Field>
-                <Field v-slot="{ id }" label="Confidence" hint="Assertions only">
-                    <select :id="id" v-model="form.confidence" class="select">
-                        <option value="">Any</option>
-                        <option v-for="(label, value) in confidenceLabels" :key="value" :value="value">{{ label }}</option>
-                    </select>
-                </Field>
-                <Field v-slot="{ id }" label="Review" hint="Assertions only">
-                    <select :id="id" v-model="form.review_status" class="select">
-                        <option value="">Any</option>
-                        <option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option>
-                    </select>
-                </Field>
-                <Field v-slot="{ id }" label="From (UTC)" :error="timeError ?? undefined">
-                    <input :id="id" v-model="form.from" class="input mono" placeholder="2026-10-14 02:00" autocomplete="off" spellcheck="false">
-                </Field>
-                <Field v-slot="{ id }" label="To (UTC)">
-                    <input :id="id" v-model="form.to" class="input mono" placeholder="2026-10-14 06:00" autocomplete="off" spellcheck="false">
-                </Field>
-                <Field v-slot="{ id }" label="As recorded at (UTC)" optional>
-                    <input :id="id" v-model="form.as_of" class="input mono" placeholder="2026-10-14 06:00" autocomplete="off" spellcheck="false">
-                </Field>
-                <div class="row filter-actions">
-                    <Btn type="submit" variant="primary" icon="filter">Apply filters</Btn>
-                    <Btn v-if="filtered" variant="ghost" icon="x" @click="clear">Clear filters</Btn>
+            <form class="stack" @submit.prevent="apply">
+                <div class="row row--wrap row--top">
+                    <Field v-slot="{ id }" label="Kind">
+                        <select :id="id" v-model="form.kind" class="select">
+                            <option value="">All kinds</option>
+                            <option v-for="kind in kinds" :key="kind" :value="kind">{{ kindLabels[kind] }}</option>
+                        </select>
+                    </Field>
+                    <Field v-slot="{ id }" label="Track">
+                        <select :id="id" v-model="form.track" class="select">
+                            <option value="">All tracks</option>
+                            <option v-for="track in trackOrder" :key="track" :value="track">{{ trackLabels[track] }}</option>
+                        </select>
+                    </Field>
+                    <Field v-slot="{ id }" label="From (UTC)" hint="YYYY-MM-DD HH:MM" :error="timeError ?? undefined">
+                        <input :id="id" v-model="form.from" class="input mono" autocomplete="off" spellcheck="false">
+                    </Field>
+                    <Field v-slot="{ id }" label="To (UTC)" hint="YYYY-MM-DD HH:MM">
+                        <input :id="id" v-model="form.to" class="input mono" autocomplete="off" spellcheck="false">
+                    </Field>
+                    <div class="field-actions">
+                        <Btn type="submit" variant="primary" icon="filter">Apply filters</Btn>
+                        <Btn v-if="filtered" variant="ghost" icon="x" @click="clear">Clear filters</Btn>
+                    </div>
                 </div>
+                <MoreFields :count="5" :open="moreSet">
+                    <Field v-slot="{ id }" label="Entity" hint="A reference such as ENT-1">
+                        <input :id="id" v-model="form.entity" class="input mono" list="timeline-entities" autocomplete="off" spellcheck="false">
+                    </Field>
+                    <Field v-slot="{ id }" label="Type" hint="An Assertion type, Action purpose or OCSF class">
+                        <input :id="id" v-model="form.type" class="input mono" list="timeline-types" autocomplete="off" spellcheck="false">
+                    </Field>
+                    <Field v-slot="{ id }" label="Confidence" hint="Assertions only">
+                        <select :id="id" v-model="form.confidence" class="select">
+                            <option value="">Any</option>
+                            <option v-for="(label, value) in confidenceLabels" :key="value" :value="value">{{ label }}</option>
+                        </select>
+                    </Field>
+                    <Field v-slot="{ id }" label="Review" hint="Assertions only">
+                        <select :id="id" v-model="form.review_status" class="select">
+                            <option value="">Any</option>
+                            <option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option>
+                        </select>
+                    </Field>
+                    <Field v-slot="{ id }" label="As recorded at (UTC)" optional hint="YYYY-MM-DD HH:MM">
+                        <input :id="id" v-model="form.as_of" class="input mono" autocomplete="off" spellcheck="false">
+                    </Field>
+                </MoreFields>
             </form>
             <datalist id="timeline-entities"><option v-for="reference in entityOptions" :key="reference" :value="reference" /></datalist>
             <datalist id="timeline-types"><option v-for="type in typeOptions" :key="type" :value="type" /></datalist>
@@ -194,7 +200,6 @@ function markTitle(item: App.Data.TimelineItemData): string {
 
 <style scoped>
 .pad { margin: 0; padding: 12px 16px; }
-.filter-actions { align-self: flex-end; }
 .chart { position: relative; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; }
 .lane { display: grid; grid-template-columns: 11rem minmax(36rem, 1fr); gap: 12px; align-items: stretch; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
 .lane--empty { opacity: .6; }
@@ -205,13 +210,13 @@ function markTitle(item: App.Data.TimelineItemData): string {
 .mark:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .glyph { display: block; width: 14px; height: 14px; background: var(--text-2); border: 1px solid var(--text-2); }
 .mark--observation .glyph { border-radius: 50%; }
-.mark--assertion .glyph { border-radius: 2px; transform: rotate(45deg) scale(.8); }
-.mark--action .glyph { border-radius: 2px; }
+.mark--assertion .glyph { border-radius: 4px; transform: rotate(45deg) scale(.8); }
+.mark--action .glyph { border-radius: 4px; }
 .mark--skew .glyph { outline: 2px dotted var(--text); outline-offset: 2px; }
 .mark--retracted .glyph { opacity: .45; background: transparent; }
-.mark--bar { width: auto; transform: none; overflow: hidden; font-size: 10px; line-height: 10px; color: var(--text-2); padding: 0 4px; background: var(--panel); border: 2px solid var(--text-2); border-radius: 2px; }
-.mark--bar.mark--assertion { border-radius: 3px; border-bottom-width: 4px; }
-.mark--bar.mark--observation { border-radius: 7px; }
+.mark--bar { width: auto; transform: none; overflow: hidden; font-size: 10px; line-height: 10px; color: var(--text-2); padding: 0 4px; background: var(--panel); border: 2px solid var(--text-2); border-radius: 4px; }
+.mark--bar.mark--assertion { border-radius: 4px; border-bottom-width: 4px; }
+.mark--bar.mark--observation { border-radius: 999px; }
 .mark--bar.mark--skew { outline: 2px dotted var(--text); outline-offset: 2px; }
 .mark--bar.mark--retracted { opacity: .45; }
 .mark--open-start::before, .mark--open-end::after { content: ''; position: absolute; top: 6px; width: 14px; border-top: 2px dashed var(--text-2); }
@@ -225,8 +230,8 @@ function markTitle(item: App.Data.TimelineItemData): string {
 .legend { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; font-size: var(--t-xs); color: var(--text-3); }
 .key { display: inline-block; width: 12px; height: 12px; background: var(--text-2); }
 .key--observation { border-radius: 50%; }
-.key--assertion { border-radius: 2px; transform: rotate(45deg) scale(.8); }
-.key--action { border-radius: 2px; }
+.key--assertion { border-radius: 4px; transform: rotate(45deg) scale(.8); }
+.key--action { border-radius: 4px; }
 .key--skew { background: transparent; border-radius: 50%; outline: 2px dotted var(--text); outline-offset: 1px; }
 .key--open { width: 18px; height: 0; background: transparent; border-top: 2px dashed var(--text-2); }
 </style>

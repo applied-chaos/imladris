@@ -43,7 +43,7 @@ describe('UserMenu', () => {
         pictured.unmount();
     });
 
-    it('names the person and offers User settings and Sign out', async () => {
+    it('names the person and offers User settings, the theme switch and Sign out', async () => {
         const wrapper = await open();
         const menu = wrapper.get('[role="menu"]');
 
@@ -51,6 +51,7 @@ describe('UserMenu', () => {
         expect(menu.get('.menu-head').text()).toContain('j.okafor');
         expect(menu.findAll('[role="menuitem"]').map((item) => item.text())).toEqual([
             'User settings',
+            'Switch to dark theme',
             'Sign out',
         ]);
         expect(menu.get('a[role="menuitem"]').attributes('href')).toBe('/account');
@@ -60,10 +61,20 @@ describe('UserMenu', () => {
     it('signs out through the session helper and closes', async () => {
         const wrapper = await open();
         const items = wrapper.findAll('[role="menuitem"]');
-        await items[1]?.trigger('click');
+        await items[2]?.trigger('click');
 
         expect(signOut).toHaveBeenCalledOnce();
         expect(wrapper.find('[role="menu"]').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    it('switches the theme and relabels the item', async () => {
+        const wrapper = await open();
+        await wrapper.findAll('[role="menuitem"]')[1]?.trigger('click');
+        expect(document.documentElement.dataset.theme).toBe('dark');
+
+        await wrapper.get('button[aria-haspopup="menu"]').trigger('click');
+        expect(wrapper.findAll('[role="menuitem"]')[1]?.text()).toBe('Switch to light theme');
         wrapper.unmount();
     });
 

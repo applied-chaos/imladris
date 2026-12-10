@@ -1,5 +1,6 @@
 import type { Tone } from '@/components/ui/Badge.vue';
-import { formatUtc } from '@/lib/format';
+import type { IconId } from '@/components/ui/icons';
+import { formatInterval } from '@/lib/format';
 
 export const statusLabels: Record<App.Actions.ActionStatus, string> = {
     planned: 'Planned',
@@ -19,6 +20,11 @@ export const statusTones: Record<App.Actions.ActionStatus, Tone> = {
     cancelled: 'plain',
 };
 
+export const statusIcons: Partial<Record<App.Actions.ActionStatus, IconId>> = {
+    planned: 'clock',
+    cancelled: 'x',
+};
+
 export const purposeLabels: Record<App.Actions.ActionPurpose, string> = {
     containment: 'Containment',
     remediation: 'Remediation',
@@ -30,12 +36,8 @@ export const purposeLabels: Record<App.Actions.ActionPurpose, string> = {
 export function actionTimeText(
     action: Pick<App.Data.ActionData, 'occurred_earliest' | 'occurred_latest' | 'source_timestamp'>,
 ): string {
-    const { occurred_earliest: earliest, occurred_latest: latest, source_timestamp: text } = action;
-    if (earliest === null && latest === null) {
-        return text ?? 'Time unknown';
-    }
-    if (earliest === latest && earliest !== null) {
-        return formatUtc(earliest);
-    }
-    return `${earliest === null ? '…' : formatUtc(earliest)} to ${latest === null ? '…' : formatUtc(latest)}`;
+    return formatInterval(
+        { earliest: action.occurred_earliest, latest: action.occurred_latest },
+        { unknown: action.source_timestamp ?? 'Time unknown', openEnded: true },
+    );
 }

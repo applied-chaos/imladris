@@ -7,9 +7,10 @@ import CopyButton from '@/components/ui/CopyButton.vue';
 import Panel from '@/components/ui/Panel.vue';
 import RecordView from '@/components/ui/RecordView.vue';
 import Time from '@/components/ui/Time.vue';
-import GlobalLayout from '@/layouts/GlobalLayout.vue';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { formatUtc } from '@/lib/format';
 
-defineOptions({ layout: GlobalLayout });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ page: App.Data.PublishedReportPageData }>();
 
@@ -18,7 +19,7 @@ const published = computed(() => props.page.report);
 </script>
 
 <template>
-    <RecordView section="Reports" :list="`/incidents/${incident}/reports`" :code="published.reference" :title="`Report on ${incident} as of ${published.as_of}`" noun="Published Report">
+    <RecordView :incident="incident" section="Reports" :list="`/incidents/${incident}/reports`" :code="published.reference" :title="`Report on ${incident} as of ${formatUtc(published.as_of)} UTC`" noun="Published Report">
         <template #meta>
             <Badge tone="ok">Published</Badge>
             <span class="muted">by {{ published.published_by }}, <Time :at="published.published_at" suffix /></span>

@@ -3,7 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Panel from '@/components/ui/Panel.vue';
-import { assertionHref, confidenceLabels, confidenceTones, typeLabels } from '@/lib/assertions';
+import { assertionHref, confidenceIcons, confidenceLabels, confidenceTones, typeLabels } from '@/lib/assertions';
 import { formatInterval, humanise } from '@/lib/format';
 import { limitationLabels, limitationTones } from '@/lib/reports';
 import { statusLabels, statusTones } from '@/lib/reviews';
@@ -36,7 +36,7 @@ defineProps<{ report: App.Data.ReportData }>();
                             <span>{{ formatInterval(c.occurred, { openEnded: true }) }}. Revision {{ c.revision }}.</span>
                         </div>
                     </td>
-                    <td><Badge v-if="c.confidence" :tone="confidenceTones[c.confidence]">{{ confidenceLabels[c.confidence] }}</Badge><span v-else class="muted">Not assessed</span></td>
+                    <td><Badge v-if="c.confidence" :tone="confidenceTones[c.confidence]" :icon="confidenceIcons[c.confidence]">{{ confidenceLabels[c.confidence] }}</Badge><span v-else class="muted">Not assessed</span></td>
                     <td>
                         <Badge :tone="statusTones[c.review_status]">{{ statusLabels[c.review_status] }}</Badge>
                         <div v-if="c.reviewed_by" class="muted">{{ c.reviewed_by }}</div>

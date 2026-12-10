@@ -9,12 +9,12 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Explainer from '@/components/ui/Explainer.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
-import GlobalLayout from '@/layouts/GlobalLayout.vue';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { assertionHref, typeLabels } from '@/lib/assertions';
-import { changeSummary, dispositionLabels, dispositionTones, singleSourceWarning, statusLabels, statusTones, supportText } from '@/lib/reviews';
+import { changeSummary, dispositionIcons, dispositionLabels, dispositionTones, singleSourceWarning, statusLabels, statusTones, supportText } from '@/lib/reviews';
 
-defineOptions({ layout: GlobalLayout });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ queue: App.Data.ReviewQueueData }>();
 
@@ -43,7 +43,7 @@ const crumbs = computed(() => [{ label: 'Incidents', href: '/incidents' }, { lab
 <template>
     <PageHeader :crumbs="crumbs" :title="`Review queue for ${incident.reference}`" />
     <div class="stack">
-        <Explainer id="review-queue">These Assertions have never been reviewed, or are stale: revised since their latest Review, or with a Retraction, Clock-skew Correction, refutation or Purge behind them since. Stale ones come first. Withdrawn Assertions are left out.</Explainer>
+        <Explainer id="review-queue">Assertions never reviewed, or stale because they or their support changed since the latest Review; stale ones come first.</Explainer>
 
         <Panel v-if="queue.redactions.length > 0" title="Redaction review" :count="queue.redactions.length">
             <p class="muted">A Purge removed content these may quote. Their statements stay readable: decide whether each needs revising or withdrawing, then clear it with a note.</p>
@@ -76,7 +76,7 @@ const crumbs = computed(() => [{ label: 'Incidents', href: '/incidents' }, { lab
                 <td><Badge tone="plain">{{ typeLabels[item.revision.type] }}</Badge></td>
                 <td>{{ item.revision.statement }} <Badge v-if="item.hypothesis" tone="proposed">Hypothesis</Badge></td>
                 <td><Badge :tone="statusTones[item.review_status]">{{ statusLabels[item.review_status] }}</Badge></td>
-                <td><Badge :tone="dispositionTones[item.disposition]">{{ dispositionLabels[item.disposition] }}</Badge></td>
+                <td><Badge :tone="dispositionTones[item.disposition]" :icon="dispositionIcons[item.disposition]">{{ dispositionLabels[item.disposition] }}</Badge></td>
                 <td>
                     <template v-if="changeSummary(item.support_changes)">{{ changeSummary(item.support_changes) }}</template>
                     <span v-else class="muted">Nothing</span>

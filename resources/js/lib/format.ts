@@ -9,7 +9,7 @@ export function formatUtc(iso: string): string {
 
 /**
  * An occurrence's time: one instant, or `A to B`. `unknown` is what no time at all reads as; with `openEnded` a missing
- * end prints as an ellipsis instead of collapsing to the other end.
+ * end is said to be unknown instead of collapsing to the other end.
  */
 export function formatInterval(
     time: { earliest: string | null; latest: string | null },
@@ -22,7 +22,13 @@ export function formatInterval(
     if (earliest === latest || ((earliest === null || latest === null) && !options.openEnded)) {
         return formatUtc((earliest ?? latest) as string);
     }
-    return `${earliest === null ? '…' : formatUtc(earliest)} to ${latest === null ? '…' : formatUtc(latest)}`;
+    if (earliest === null) {
+        return `Until ${formatUtc(latest as string)}, start unknown`;
+    }
+    if (latest === null) {
+        return `From ${formatUtc(earliest)}, end unknown`;
+    }
+    return `${formatUtc(earliest)} to ${formatUtc(latest)}`;
 }
 
 export function formatDate(iso: string): string {

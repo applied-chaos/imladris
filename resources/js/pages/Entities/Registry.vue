@@ -53,7 +53,7 @@ function primary(entity: App.Data.EntityData): string {
 <template>
     <PageHeader :crumbs="[{ label: 'Entities' }]" title="Entities" />
     <div class="stack">
-        <Explainer id="entities">Entities are the servers, applications, accounts and other things investigations talk about. A name or address belongs to an Entity only for a period, so the same address can name different Entities at different times.</Explainer>
+        <Explainer id="entities">Entities are the servers, applications and accounts investigations talk about; a name or address belongs to one only for a period.</Explainer>
 
         <search>
         <form class="row row--wrap row--top" @submit.prevent="search">

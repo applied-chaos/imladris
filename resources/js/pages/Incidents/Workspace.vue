@@ -10,17 +10,18 @@ import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
+import MoreFields from '@/components/ui/MoreFields.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import VulnerabilityInstanceList from '@/components/vulnerabilities/VulnerabilityInstanceList.vue';
-import GlobalLayout from '@/layouts/GlobalLayout.vue';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import { errorMessage } from '@/lib/format';
 import { flattenTree, grantableRoles, roleLabels } from '@/lib/incidents';
 
-defineOptions({ layout: GlobalLayout });
+defineOptions({ layout: IncidentLayout });
 
 type Grant = App.Data.RoleGrantData;
 type Role = App.Incidents.Role;
@@ -31,11 +32,6 @@ const crumbs = computed(() => (selected.value ? [{ label: 'Incidents', href: '/i
 const rows = computed(() => flattenTree(props.workspace.incidents));
 const selected = computed(() => props.workspace.selected);
 const canCreateSub = computed(() => selected.value?.capabilities.includes('incident.create') ?? false);
-const canReadEvidence = computed(() => selected.value?.capabilities.includes('evidence.read') ?? false);
-const canReadInvestigations = computed(() => selected.value?.capabilities.includes('investigation.read') ?? false);
-const canReadReports = computed(() => selected.value?.capabilities.includes('report.read') ?? false);
-const canReadTimeline = computed(() => selected.value?.capabilities.includes('timeline.read') ?? false);
-const canReadAssertions = computed(() => selected.value?.capabilities.includes('assertion.read') ?? false);
 const canGrant = computed(() => selected.value?.capabilities.includes('role.grant') ?? false);
 const roleOptions = computed(() => grantableRoles(props.workspace.can_create_top_level));
 
@@ -128,9 +124,9 @@ function revoke(): Promise<void> {
 </script>
 
 <template>
-    <PageHeader :crumbs="crumbs" :title="selected ? `${selected.reference} ${selected.title}` : 'Incidents'" />
+    <PageHeader :crumbs="crumbs" :code="selected?.reference" :title="selected ? selected.title : 'Incidents'" />
     <div class="stack">
-        <Explainer id="incidents">A Role on an Incident applies to every sub-incident under it. You see the Incidents you hold a Role on, and Administrators see all of them.</Explainer>
+        <Explainer id="incidents">A Role on an Incident also applies to every sub-incident under it; Administrators see every Incident.</Explainer>
         <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
 
         <div class="incident-grid">
@@ -142,21 +138,21 @@ function revoke(): Promise<void> {
                         </Link>
                     </li>
                 </ul>
-                <EmptyState v-else title="No Incidents yet" icon="lock">
+                <EmptyState v-else title="No Incidents yet" icon="incidents">
                     <p v-if="workspace.can_create_top_level">Create the first Incident below, then grant Roles on it.</p>
                     <p v-else>You do not hold a Role on any Incident. An Administrator or an Investigator can grant you one.</p>
                 </EmptyState>
-                <template v-if="workspace.can_create_top_level" #foot>
-                    <form class="stack stack--sm" @submit.prevent="createTop">
+                <form v-if="workspace.can_create_top_level" class="stack stack--sm row--rule" @submit.prevent="createTop">
                         <Field v-slot="{ id, describedBy, invalid }" label="New top-level Incident" :error="errors.title?.[0]">
                             <input :id="id" v-model="top.title" class="input" required maxlength="200" :aria-describedby="describedBy" :aria-invalid="invalid" />
                         </Field>
-                        <Field v-slot="{ id, describedBy, invalid }" label="Summary" :error="errors.summary?.[0]" optional>
-                            <textarea :id="id" v-model="top.summary" class="input" rows="2" :aria-describedby="describedBy" :aria-invalid="invalid" />
-                        </Field>
+                        <MoreFields :count="1" :open="errors.summary !== undefined">
+                            <Field v-slot="{ id, describedBy, invalid }" label="Summary" :error="errors.summary?.[0]" optional>
+                                <textarea :id="id" v-model="top.summary" class="input" rows="2" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                            </Field>
+                        </MoreFields>
                         <div><Btn type="submit" variant="primary" icon="plus" :disabled="busy">Create Incident</Btn></div>
-                    </form>
-                </template>
+                </form>
             </Panel>
 
             <div v-if="selected" class="stack">
@@ -165,18 +161,12 @@ function revoke(): Promise<void> {
                     <p v-else class="muted">No summary.</p>
                     <div class="row row--wrap">
                         <span class="muted">Your Roles:</span>
-                        <Badge v-for="role in selected.roles" :key="role" tone="accent">{{ roleLabels[role] }}</Badge>
+                        <Badge v-for="role in selected.roles" :key="role" tone="plain" icon="user">{{ roleLabels[role] }}</Badge>
                         <Badge v-if="selected.roles.length === 0" tone="plain">None (Administrator)</Badge>
                         <span class="muted">Created</span><Time :at="selected.created_at" />
                         <template v-if="selected.parent_reference">
                             <span class="muted">Under</span><Link :href="`/incidents/${selected.parent_reference}`" class="mono">{{ selected.parent_reference }}</Link>
                         </template>
-                        <Link v-if="canReadEvidence" :href="`/incidents/${selected.reference}/evidence`">Evidence</Link>
-                        <Link v-if="canReadTimeline" :href="`/incidents/${selected.reference}/timeline`">Timeline</Link>
-                        <Link v-if="canReadAssertions" :href="`/incidents/${selected.reference}/assertions`">Assertions</Link>
-                        <Link v-if="canReadAssertions" :href="`/incidents/${selected.reference}/review`">Review queue</Link>
-                        <Link v-if="canReadInvestigations" :href="`/incidents/${selected.reference}/investigations`">Investigations</Link>
-                        <Link v-if="canReadReports" :href="`/incidents/${selected.reference}/reports`">Reports</Link>
                     </div>
                 </Panel>
 
@@ -192,7 +182,7 @@ function revoke(): Promise<void> {
                             </tr>
                         </template>
                         <tr v-for="held in workspace.grants" :key="held.id">
-                            <td>{{ held.display_name }} <span class="muted mono">{{ held.username }}</span></td>
+                            <td>{{ held.display_name }}<span v-if="held.display_name !== held.username" class="muted mono"> {{ held.username }}</span></td>
                             <td>{{ roleLabels[held.role] }}</td>
                             <td><Badge v-if="held.inherited" tone="plain">Inherited from {{ held.incident_reference }}</Badge><span v-else>This Incident</span></td>
                             <td>{{ held.granted_by ?? '-' }}</td>
@@ -207,8 +197,7 @@ function revoke(): Promise<void> {
                     <EmptyState v-else title="No one holds a Role here">
                         <p>Grant a Role below; Administrators and Investigators can.</p>
                     </EmptyState>
-                    <template v-if="canGrant" #foot>
-                        <form class="row row--wrap row--top incident-fields" @submit.prevent="grant">
+                    <form v-if="canGrant" class="row row--wrap row--top row--rule incident-fields" @submit.prevent="grant">
                             <Field v-slot="{ id, describedBy, invalid }" label="Username" hint="They must have signed in once." :error="errors.principal?.[0]">
                                 <input :id="id" v-model="grantForm.principal" class="input" required :aria-describedby="describedBy" :aria-invalid="invalid" />
                             </Field>
@@ -217,9 +206,8 @@ function revoke(): Promise<void> {
                                     <option v-for="role in roleOptions" :key="role" :value="role">{{ roleLabels[role] }}</option>
                                 </select>
                             </Field>
-                            <div class="incident-submit"><Btn type="submit" variant="primary" icon="plus" :disabled="busy">Grant Role</Btn></div>
-                        </form>
-                    </template>
+                            <div class="field-actions"><Btn type="submit" variant="primary" icon="plus" :disabled="busy">Grant Role</Btn></div>
+                    </form>
                 </Panel>
 
                 <Panel v-if="canCreateSub" title="New sub-incident">
@@ -227,14 +215,16 @@ function revoke(): Promise<void> {
                         <Field v-slot="{ id, describedBy, invalid }" :label="`Title (under ${selected.reference})`" :error="errors.title?.[0]">
                             <input :id="id" v-model="sub.title" class="input" required maxlength="200" :aria-describedby="describedBy" :aria-invalid="invalid" />
                         </Field>
-                        <Field v-slot="{ id, describedBy, invalid }" label="Summary" :error="errors.summary?.[0]" optional>
-                            <textarea :id="id" v-model="sub.summary" class="input" rows="2" :aria-describedby="describedBy" :aria-invalid="invalid" />
-                        </Field>
+                        <MoreFields :count="1" :open="errors.summary !== undefined">
+                            <Field v-slot="{ id, describedBy, invalid }" label="Summary" :error="errors.summary?.[0]" optional>
+                                <textarea :id="id" v-model="sub.summary" class="input" rows="2" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                            </Field>
+                        </MoreFields>
                         <div><Btn type="submit" variant="primary" icon="plus" :disabled="busy">Create sub-incident</Btn></div>
                     </form>
                 </Panel>
             </div>
-            <EmptyState v-else title="Select an Incident" icon="lock">
+            <EmptyState v-else title="Select an Incident" icon="incidents">
                 <p>Pick one from the tree to see who holds Roles on it.</p>
             </EmptyState>
         </div>
@@ -252,6 +242,5 @@ function revoke(): Promise<void> {
 .incident-tree a.current { font-weight: 600; }
 .incident-fields { gap: 16px; }
 .incident-fields > :deep(.field) { flex: 1 1 200px; max-width: 32ch; }
-.incident-submit { align-self: flex-end; }
-@media (max-width: 800px) { .incident-grid { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .incident-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

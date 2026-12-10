@@ -2,17 +2,18 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, onMounted } from 'vue';
 import Badge from '@/components/ui/Badge.vue';
+import CopyButton from '@/components/ui/CopyButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Time from '@/components/ui/Time.vue';
-import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { isFinal, registerCommand, sensitivityLabels, shortDigest, stateLabels, stateTones } from '@/lib/evidence';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { isFinal, registerCommand, sensitivityLabels, shortDigest, stateIcons, stateLabels, stateTones } from '@/lib/evidence';
 import { formatBytes } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
 
-defineOptions({ layout: GlobalLayout });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ evidence: App.Data.EvidenceListData }>();
 
@@ -47,7 +48,7 @@ onMounted(() => {
                     <td><Link :href="`/incidents/${incident.reference}/evidence/${item.reference}`" class="mono">{{ item.reference }}</Link></td>
                     <td>{{ item.source }}</td>
                     <td class="mono">{{ item.original_path ?? 'Withheld' }}</td>
-                    <td><Badge :tone="stateTones[item.state]">{{ stateLabels[item.state] }}</Badge></td>
+                    <td><Badge :tone="stateTones[item.state]" :icon="stateIcons[item.state]">{{ stateLabels[item.state] }}</Badge></td>
                     <td>
                         <Badge :tone="item.sensitivity === 'restricted' ? 'bad' : 'plain'">{{ sensitivityLabels[item.sensitivity] }}</Badge>
                         <Link v-if="item.derived_from" :href="`/incidents/${incident.reference}/evidence/${item.derived_from}`" class="mono share">from {{ item.derived_from }}</Link>
@@ -59,13 +60,13 @@ onMounted(() => {
                     <td>{{ item.registered_by }}</td>
                 </tr>
             </DataTable>
-            <EmptyState v-else title="No Evidence yet" icon="lock">
-                <p v-if="canRegister">Register an acquisition from a terminal: <code>{{ registerCommand(incident.reference) }}</code></p>
+            <EmptyState v-else title="No Evidence yet" icon="evidence">
+                <p v-if="canRegister">Register an acquisition from a terminal: <code>{{ registerCommand(incident.reference) }}</code> <CopyButton :text="registerCommand(incident.reference)" /></p>
                 <p v-else>Nothing has been registered on this Incident.</p>
             </EmptyState>
-            <template #foot>
+            <template v-if="evidence.truncated || (canRegister && evidence.items.length > 0)" #foot>
                 <p v-if="evidence.truncated" class="muted">Showing the first {{ evidence.items.length }} Items.</p>
-                <p v-else-if="canRegister && evidence.items.length > 0" class="muted">Register more with <code>{{ registerCommand(incident.reference) }}</code></p>
+                <p v-else-if="canRegister && evidence.items.length > 0" class="muted">Register more with <code>{{ registerCommand(incident.reference) }}</code> <CopyButton :text="registerCommand(incident.reference)" /></p>
             </template>
         </Panel>
     </div>

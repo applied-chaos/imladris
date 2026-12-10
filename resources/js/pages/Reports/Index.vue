@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import ReportBody from '@/components/reports/ReportBody.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import CopyButton from '@/components/ui/CopyButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Explainer from '@/components/ui/Explainer.vue';
@@ -11,11 +12,12 @@ import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Time from '@/components/ui/Time.vue';
-import GlobalLayout from '@/layouts/GlobalLayout.vue';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
+import { formatUtc } from '@/lib/format';
 import { asOfValue, publishedHref, reportsHref } from '@/lib/reports';
 
-defineOptions({ layout: GlobalLayout });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ page: App.Data.ReportPageData }>();
 
@@ -26,6 +28,16 @@ const typed = ref(props.page.as_of === null ? '' : props.page.as_of.replace('T',
 const asOfError = ref<string | undefined>(undefined);
 const publishError = ref<string | undefined>(undefined);
 const sending = ref(false);
+const confirmingEmpty = ref(false);
+
+// A Published Report can never be removed, so publishing one that concludes nothing is asked about first.
+function requestPublish(): void {
+    if (props.page.view.report.conclusions.length === 0) {
+        confirmingEmpty.value = true;
+        return;
+    }
+    void publish();
+}
 
 function show(): void {
     asOfError.value = undefined;
@@ -38,6 +50,7 @@ function show(): void {
 }
 
 async function publish(): Promise<void> {
+    confirmingEmpty.value = false;
     publishError.value = asOfError.value = undefined;
     const value = asOfValue(typed.value);
     if (value === null) {
@@ -64,18 +77,23 @@ async function publish(): Promise<void> {
 <template>
     <PageHeader :crumbs="crumbs" :title="`Reports for ${incident.reference}`" />
     <div class="stack">
-        <Explainer id="reports">A report states what the Incident's accepted Assertions say as of a time, with the evidence behind them and why to hold any of it loosely. Publishing keeps exactly this text, unchanged, so you can show later what stakeholders were told.</Explainer>
+        <Explainer id="reports">A report states what the accepted Assertions say as of a time; publishing keeps that exact text for good.</Explainer>
 
-        <Panel :title="`As of ${page.view.report.as_of}`">
+        <Panel :title="`As of ${formatUtc(page.view.report.as_of)} UTC`">
             <form class="row row--wrap row--top" @submit.prevent="show">
-                <Field v-slot="{ id }" label="As of (UTC)" :error="asOfError" hint="Blank means now.">
-                    <input :id="id" v-model="typed" class="input" type="text" placeholder="2026-12-10 09:30" autocomplete="off">
+                <Field v-slot="{ id }" label="As of (UTC)" :error="asOfError" hint="YYYY-MM-DD HH:MM in UTC. Blank means now.">
+                    <input :id="id" v-model="typed" class="input mono" type="text" autocomplete="off">
                 </Field>
-                <Btn type="submit">Show report</Btn>
-                <Btn v-if="canPublish" variant="primary" :disabled="sending" @click="publish">Publish this report</Btn>
+                <div class="field-actions">
+                    <Btn type="submit">Show report</Btn>
+                    <Btn v-if="canPublish" variant="primary" :disabled="sending" @click="requestPublish">Publish this report</Btn>
+                </div>
             </form>
             <Alert v-if="publishError" tone="bad" role="alert">{{ publishError }}</Alert>
-            <p class="mono muted">Digest {{ page.view.digest }}</p>
+            <ConfirmDialog :open="confirmingEmpty" title="Publish a report with no conclusions?" confirm="Publish anyway" icon="alert" :busy="sending" @confirm="publish" @close="confirmingEmpty = false">
+                <p>No Assertion is accepted yet, so this report has no conclusions. A Published Report is kept for good and cannot be removed.</p>
+            </ConfirmDialog>
+            <p class="mono muted mt-16 mb-0">Digest {{ page.view.digest }}</p>
         </Panel>
 
         <ReportBody :report="page.view.report" />

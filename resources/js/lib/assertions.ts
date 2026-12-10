@@ -1,4 +1,5 @@
 import type { Tone } from '@/components/ui/Badge.vue';
+import type { IconId } from '@/components/ui/icons';
 
 type Type = App.Assertions.AssertionType;
 type Confidence = App.Assertions.Confidence;
@@ -37,6 +38,8 @@ export const confidenceTones: Record<Confidence, Tone> = {
     medium: 'info',
     high: 'ok',
 };
+
+export const confidenceIcons: Partial<Record<Confidence, IconId>> = { unknown: 'v-unknown' };
 
 export const methodLabels: Record<App.Assertions.AssessmentMethod, string> = {
     analyst: 'Analyst',

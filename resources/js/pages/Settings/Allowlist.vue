@@ -154,7 +154,7 @@ async function remove(): Promise<void> {
                 <td class="mono">{{ entry.value }}</td>
                 <td>{{ entry.kind === 'email' ? 'Email' : 'Username' }}</td>
                 <td>{{ providerLabel(entry) }}</td>
-                <td><Badge v-if="entry.is_admin" tone="accent">Admin</Badge><span v-else class="muted">No</span></td>
+                <td><Badge v-if="entry.is_admin" tone="info" icon="key">Admin</Badge><span v-else class="muted">No</span></td>
                 <td>
                     <Badge v-if="entry.source === 'environment'" tone="plain" icon="lock">From environment</Badge>
                     <span v-else>Settings</span>
@@ -195,8 +195,8 @@ async function remove(): Promise<void> {
                     </Field>
                 </div>
                 <p v-if="errors.kind?.[0]" class="error-text">{{ errors.kind[0] }}</p>
+                <label class="row gap-8"><input v-model="form.is_admin" type="checkbox" /> <span>Admin <span class="muted">(sees every Incident, and manages sign-in, Agents and Purges)</span></span></label>
                 <div class="row">
-                    <label class="row small gap-6"><input v-model="form.is_admin" type="checkbox" /> Admin</label>
                     <Btn type="submit" variant="primary" icon="plus" :disabled="adding">Add entry</Btn>
                 </div>
             </form>

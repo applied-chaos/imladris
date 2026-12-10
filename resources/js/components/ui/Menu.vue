@@ -7,6 +7,7 @@ export interface MenuItem {
     label: string;
     href?: string;
     onSelect?: () => void;
+    current?: boolean;
 }
 
 /** `triggerClass` replaces the default button look (the top bar's user menu is not a `.btn`); `header` is static text above the items. */
@@ -52,7 +53,7 @@ function onKey(event: KeyboardEvent): void {
         <div v-if="open" ref="list" class="menu" :class="{ 'menu--end': props.align === 'end' }" role="menu" :aria-label="props.label" @keydown="onKey">
             <div v-if="$slots.header" class="menu-head"><slot name="header" /></div>
             <template v-for="item in props.items" :key="item.label">
-                <Link v-if="item.href" role="menuitem" :href="item.href" @click="open = false">{{ item.label }}</Link>
+                <Link v-if="item.href" role="menuitem" :href="item.href" :aria-current="item.current ? 'page' : undefined" @click="open = false">{{ item.label }}</Link>
                 <button v-else type="button" role="menuitem" @click="item.onSelect?.(); open = false">{{ item.label }}</button>
             </template>
         </div>

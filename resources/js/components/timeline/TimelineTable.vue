@@ -2,10 +2,10 @@
 import { Link } from '@inertiajs/vue3';
 import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
-import { statusLabels as actionStatusLabels, statusTones as actionStatusTones } from '@/lib/actions';
-import { confidenceLabels, confidenceTones } from '@/lib/assertions';
+import { statusIcons as actionStatusIcons, statusLabels as actionStatusLabels, statusTones as actionStatusTones } from '@/lib/actions';
+import { confidenceIcons, confidenceLabels, confidenceTones } from '@/lib/assertions';
 import { formatInterval } from '@/lib/format';
-import { dispositionLabels, dispositionTones, statusLabels, statusTones } from '@/lib/reviews';
+import { dispositionIcons, dispositionLabels, dispositionTones, statusLabels, statusTones } from '@/lib/reviews';
 import { evidenceHref, itemAnchor, itemHref, kindLabels, kindTones, skewLabel, skewNote, trackLabels } from '@/lib/timeline';
 
 defineProps<{ incident: string; items: App.Data.TimelineItemData[]; caption: string }>();
@@ -46,11 +46,11 @@ const kindIcons = { observation: 'observations', assertion: 'assertions', action
             </td>
             <td>
                 <template v-if="item.kind === 'assertion'">
-                    <Badge v-if="item.confidence" :tone="confidenceTones[item.confidence]">{{ confidenceLabels[item.confidence] }}</Badge>
-                    <Badge v-if="item.disposition" :tone="dispositionTones[item.disposition]">{{ dispositionLabels[item.disposition] }}</Badge>
+                    <Badge v-if="item.confidence" :tone="confidenceTones[item.confidence]" :icon="confidenceIcons[item.confidence]">{{ confidenceLabels[item.confidence] }}</Badge>
+                    <Badge v-if="item.disposition" :tone="dispositionTones[item.disposition]" :icon="dispositionIcons[item.disposition]">{{ dispositionLabels[item.disposition] }}</Badge>
                     <Badge v-if="item.review_status" :tone="statusTones[item.review_status]">{{ statusLabels[item.review_status] }}</Badge>
                 </template>
-                <Badge v-else-if="item.status" :tone="actionStatusTones[item.status]">{{ actionStatusLabels[item.status] }}</Badge>
+                <Badge v-else-if="item.status" :tone="actionStatusTones[item.status]" :icon="actionStatusIcons[item.status]">{{ actionStatusLabels[item.status] }}</Badge>
                 <Badge v-if="item.retracted" tone="bad" icon="undo">Retracted</Badge>
             </td>
             <td>

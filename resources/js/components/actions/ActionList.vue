@@ -4,7 +4,7 @@ import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Panel from '@/components/ui/Panel.vue';
-import { actionTimeText, purposeLabels, statusLabels, statusTones } from '@/lib/actions';
+import { actionTimeText, purposeLabels, statusIcons, statusLabels, statusTones } from '@/lib/actions';
 
 defineProps<{ page: App.Data.ActionPage; showIncident?: boolean }>();
 </script>
@@ -25,24 +25,24 @@ defineProps<{ page: App.Data.ActionPage; showIncident?: boolean }>();
                     <th scope="col">Status</th>
                     <th scope="col">Time</th>
                     <th scope="col">Targets</th>
-                    <th scope="col">Verified by</th>
+                    <th scope="col" class="hide-narrow">Verified by</th>
                 </tr>
             </template>
             <tr v-for="action in page.data" :key="action.id">
                 <td class="mono nowrap">{{ action.reference }}</td>
                 <td v-if="showIncident"><Link :href="`/incidents/${action.incident_reference}`" class="mono">{{ action.incident_reference }}</Link></td>
                 <td>{{ action.summary }}<span v-if="action.outcome" class="muted"> ({{ action.outcome }})</span></td>
-                <td>{{ action.actor }}</td>
+                <td class="nowrap">{{ action.actor }}</td>
                 <td>{{ purposeLabels[action.purpose] }}</td>
                 <td>
-                    <Badge :tone="statusTones[action.status]">{{ statusLabels[action.status] }}</Badge>
+                    <Badge :tone="statusTones[action.status]" :icon="statusIcons[action.status]">{{ statusLabels[action.status] }}</Badge>
                     <Badge v-if="action.verification_unsupported" tone="warn" title="Every Observation that showed the result has been retracted">Verification unsupported</Badge>
                 </td>
-                <td class="nowrap">{{ actionTimeText(action) }}</td>
+                <td>{{ actionTimeText(action) }}</td>
                 <td>
-                    <Link v-for="target in action.targets" :key="target.id" :href="`/entities/${target.reference}`" class="cite">{{ target.name }}</Link>
+                    <Link v-for="target in action.targets" :key="target.id" :href="`/entities/${target.reference}`" class="cite nowrap">{{ target.name }}</Link>
                 </td>
-                <td>
+                <td class="hide-narrow">
                     <span v-for="observation in action.supporting" :key="observation.id" class="mono cite">{{ observation.reference }}</span>
                     <span v-if="action.supporting.length === 0" class="muted">None</span>
                 </td>

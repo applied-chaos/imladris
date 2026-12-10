@@ -2,26 +2,34 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Icon from '@/components/ui/Icon.vue';
+import Menu from '@/components/ui/Menu.vue';
 import ShortcutHelp from '@/components/ui/ShortcutHelp.vue';
 import ToastHost from '@/components/ui/ToastHost.vue';
 import UserMenu from '@/components/ui/UserMenu.vue';
 import { topNav } from '@/lib/nav';
 import { useShared } from '@/lib/shared';
 import { ignored, pageKeys } from '@/lib/shortcuts';
-import { toggleTheme } from '@/lib/theme';
 
 /** The shell: skip link, top bar, optional `side` slot and `<main>`. `global` drops the side column. */
 const props = defineProps<{ global?: boolean; narrow?: boolean; split?: boolean }>();
 
 const page = useShared();
 const user = computed(() => page.props.auth.user);
-const items = computed(() => topNav.filter((item) => !item.adminOnly || user.value?.is_admin === true));
+const items = computed(() =>
+    topNav.filter(
+        (item) =>
+            (!item.adminOnly || user.value?.is_admin === true) &&
+            (item.capability === undefined || page.props.auth.capabilities.includes(item.capability)),
+    ),
+);
 const roleLabel = computed(() => (user.value?.is_admin ? 'Admin' : ''));
 
 function current(href: string, also: string[] = []): boolean {
     const path = page.url.split('?')[0] ?? '';
     return [href, ...also].some((base) => path === base || (base !== '/' && path.startsWith(`${base}/`)));
 }
+
+const menuItems = computed(() => items.value.map((item) => ({ label: item.label, href: item.href, current: current(item.href, item.alsoPaths) })));
 
 const help = ref(false);
 function onKey(event: KeyboardEvent): void {
@@ -68,9 +76,9 @@ onBeforeUnmount(() => {
                     :aria-current="current(item.href, item.alsoPaths) ? 'page' : undefined"
                 >{{ item.label }}</Link>
             </nav>
-            <button class="top-btn" type="button" aria-label="Switch theme" @click="toggleTheme">
-                <Icon class="theme-light-only" name="moon" /><Icon class="theme-dark-only" name="sun" />
-            </button>
+            <Menu class="top-menu" :items="menuItems" label="Main menu" trigger-class="top-btn top-menu-btn">
+                <template #trigger>Menu<Icon name="chevron-down" size="sm" /></template>
+            </Menu>
             <UserMenu v-if="user" :user="user" :role-label="roleLabel" />
         </header>
         <slot name="side" />

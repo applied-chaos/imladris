@@ -509,6 +509,13 @@ export type HealthReport = {
 status: App.Health.CheckStatus,
 checks: App.Data.HealthChecks,
 };
+export type HomeIncidentData = {
+reference: string,
+title: string,
+roles: App.Incidents.Role[],
+review: number | null,
+open_investigations: number | null,
+};
 export type IncidentData = {
 id: string,
 reference: string,
@@ -521,6 +528,12 @@ purged: boolean,
 created_at: string,
 roles: App.Incidents.Role[],
 capabilities: App.Incidents.Capability[],
+};
+export type IncidentNavigationData = {
+reference: string,
+title: string,
+capabilities: App.Incidents.Capability[],
+counts: App.Data.SectionCountsData,
 };
 export type IncidentPage = {
 data: App.Data.IncidentData[],
@@ -930,6 +943,13 @@ to: string,
 confidence: App.Assertions.Confidence | null,
 disposition: App.Reviews.Disposition | null,
 review_status: App.Reviews.ReviewStatus | null,
+};
+export type SectionCountsData = {
+evidence: number | null,
+assertions: number | null,
+review: number | null,
+investigations: number | null,
+reports: number | null,
 };
 export type SkewMarkerData = {
 correction_id: string,

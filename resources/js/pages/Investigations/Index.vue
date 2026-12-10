@@ -2,16 +2,17 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import Badge from '@/components/ui/Badge.vue';
+import CopyButton from '@/components/ui/CopyButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Time from '@/components/ui/Time.vue';
-import GlobalLayout from '@/layouts/GlobalLayout.vue';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { investigationHref, statusLabels, statusTones, windowText } from '@/lib/investigations';
 
-defineOptions({ layout: GlobalLayout });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ investigations: App.Data.InvestigationListData }>();
 
@@ -27,7 +28,7 @@ function filter(): void {
 <template>
     <PageHeader :crumbs="crumbs" :title="`Investigations for ${incident.reference}`" />
     <div class="stack">
-        <Explainer id="investigations">An Investigation is one question about an Incident, with the Entities and time window it covers. Agents and people work on it in Agent Runs, link the Assertions they reach and leave Open Questions for whoever picks it up next.</Explainer>
+        <Explainer id="investigations">An Investigation is one question about an Incident; its Briefing is where people and Agents pick the work up.</Explainer>
 
         <search>
             <form class="row row--wrap row--top" @submit.prevent="filter">
@@ -59,7 +60,7 @@ function filter(): void {
             </tr>
         </DataTable>
         <EmptyState v-else title="No Investigations found" icon="assertions">
-            <p>Open one from a terminal: <code>imladris investigation open {{ incident.reference }} --question "..." --entity ENT-1</code></p>
+            <p>Open one from a terminal: <code>imladris investigation open {{ incident.reference }} --question "..." --entity ENT-1</code> <CopyButton :text="`imladris investigation open ${incident.reference} --question &quot;...&quot; --entity ENT-1`" /></p>
         </EmptyState>
         <p v-if="investigations.truncated" class="muted">Showing the first {{ investigations.items.length }} Investigations.</p>
     </div>

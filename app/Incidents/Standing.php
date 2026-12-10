@@ -77,6 +77,12 @@ final readonly class Standing
         return false;
     }
 
+    /** @return list<Capability> */
+    public function anywhere(): array
+    {
+        return array_values(array_filter(Capability::cases(), $this->canAnywhere(...)));
+    }
+
     public function can(Capability $capability, Incident $incident): bool
     {
         return in_array($capability, $this->capabilities($incident), true);

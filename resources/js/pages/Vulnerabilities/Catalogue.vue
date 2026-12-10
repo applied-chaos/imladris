@@ -33,7 +33,7 @@ function nextHref(cursor: string): string {
 <template>
     <PageHeader :crumbs="[{ label: 'Vulnerabilities' }]" title="Vulnerabilities" />
     <div class="stack">
-        <Explainer id="vulnerabilities">A Vulnerability is a weakness shared by every Incident: a published CVE or CWE, or one found locally. Where it is present on a particular server or application is a Vulnerability Instance, and whether it is exposed, exploited or remediated is a State Assertion on that Instance.</Explainer>
+        <Explainer id="vulnerabilities">A Vulnerability is a CVE, CWE or local weakness shared by every Incident; where it is present is a Vulnerability Instance.</Explainer>
 
         <search>
         <form class="row row--wrap row--top" @submit.prevent="search">

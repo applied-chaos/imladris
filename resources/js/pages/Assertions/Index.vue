@@ -2,18 +2,19 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import Badge from '@/components/ui/Badge.vue';
+import CopyButton from '@/components/ui/CopyButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Time from '@/components/ui/Time.vue';
-import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { assertionHref, confidenceLabels, confidenceTones, linkGroups, typeLabels, types } from '@/lib/assertions';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { assertionHref, confidenceIcons, confidenceLabels, confidenceTones, linkGroups, typeLabels, types } from '@/lib/assertions';
 import { formatInterval } from '@/lib/format';
-import { dispositionLabels, dispositionTones, reviewQueueHref, statusLabels, statusTones } from '@/lib/reviews';
+import { dispositionIcons, dispositionLabels, dispositionTones, reviewQueueHref, statusLabels, statusTones } from '@/lib/reviews';
 
-defineOptions({ layout: GlobalLayout });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ assertions: App.Data.AssertionsListData }>();
 
@@ -29,7 +30,7 @@ function filter(): void {
 <template>
     <PageHeader :crumbs="crumbs" :title="`Assertions for ${incident.reference}`" />
     <div class="stack">
-        <Explainer id="assertions">An Assertion is a claim about what happened, backed by the Observations and other Assertions it names. One with no supporting link is a Hypothesis. Confidence is a judgement recorded with a rationale, not a score.</Explainer>
+        <Explainer id="assertions">An Assertion is a claim backed by the Observations and Assertions it links; one with no supporting link is a Hypothesis.</Explainer>
 
         <p><Link :href="reviewQueueHref(incident.reference)">Review queue</Link></p>
 
@@ -67,10 +68,10 @@ function filter(): void {
                 <td class="num">{{ linkGroups(item.revision.links).supports.length }}</td>
                 <td class="num">{{ linkGroups(item.revision.links).contradicts.length }}</td>
                 <td>
-                    <Badge v-if="item.assessment" :tone="confidenceTones[item.assessment.confidence]">{{ confidenceLabels[item.assessment.confidence] }}</Badge>
+                    <Badge v-if="item.assessment" :tone="confidenceTones[item.assessment.confidence]" :icon="confidenceIcons[item.assessment.confidence]">{{ confidenceLabels[item.assessment.confidence] }}</Badge>
                     <span v-else class="muted">Not assessed</span>
                 </td>
-                <td><Badge :tone="dispositionTones[item.disposition]">{{ dispositionLabels[item.disposition] }}</Badge></td>
+                <td><Badge :tone="dispositionTones[item.disposition]" :icon="dispositionIcons[item.disposition]">{{ dispositionLabels[item.disposition] }}</Badge></td>
                 <td>
                     <Badge :tone="statusTones[item.review_status]">{{ statusLabels[item.review_status] }}</Badge>
                     <Badge v-if="item.independent_support.single_source" tone="warn">Single source</Badge>
@@ -80,7 +81,7 @@ function filter(): void {
             </tr>
         </DataTable>
         <EmptyState v-else title="No Assertions found" icon="assertions">
-            <p>Propose one from a terminal: <code>imladris assertion propose {{ incident.reference }} --type execution --statement "..." --subject ENT-1</code></p>
+            <p>Propose one from a terminal: <code>imladris assertion propose {{ incident.reference }} --type execution --statement "..." --subject ENT-1</code> <CopyButton :text="`imladris assertion propose ${incident.reference} --type execution --statement &quot;...&quot; --subject ENT-1`" /></p>
         </EmptyState>
         <p v-if="assertions.truncated" class="muted">Showing the first {{ assertions.items.length }} Assertions.</p>
     </div>

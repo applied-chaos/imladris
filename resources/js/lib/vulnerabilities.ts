@@ -1,5 +1,6 @@
 import type { Tone } from '@/components/ui/Badge.vue';
-import { valueLabels, valueTones } from '@/lib/estate';
+import type { IconId } from '@/components/ui/icons';
+import { valueIcons, valueLabels, valueTones } from '@/lib/estate';
 
 type Kind = App.Vulnerabilities.VulnerabilityKind;
 type Severity = App.Vulnerabilities.CvssSeverity;
@@ -62,6 +63,7 @@ export interface StateChip {
     dimension: Dimension;
     label: string;
     tone: Tone;
+    icon: IconId | undefined;
     pending: number;
     conflicts: number;
 }
@@ -72,6 +74,7 @@ export function stateChips(states: App.Data.VulnerabilityStateData[]): StateChip
         dimension: state.dimension,
         label: valueLabels[state.value],
         tone: valueTones[state.value],
+        icon: valueIcons[state.value],
         pending: state.pending.length,
         conflicts: state.conflicts.length,
     }));
@@ -97,4 +100,40 @@ export function estateSummary(v: App.Data.EstateVulnerabilityData): string[] {
         }
     }
     return lines;
+}
+
+const impact = { H: 'High', L: 'Low', N: 'None' };
+const impactMetrics = (names: Record<string, string>) =>
+    Object.fromEntries(
+        Object.entries(names).map(([code, label]) => [code, { label, values: impact }]),
+    );
+
+/** CVSS 3.x and 4.0 base metrics; codes shared by both versions mean the same thing. */
+const cvssMetrics: Record<string, { label: string; values: Record<string, string> }> = {
+    AV: {
+        label: 'Attack vector',
+        values: { N: 'Network', A: 'Adjacent', L: 'Local', P: 'Physical' },
+    },
+    AC: { label: 'Attack complexity', values: { L: 'Low', H: 'High' } },
+    AT: { label: 'Attack requirements', values: { N: 'None', P: 'Present' } },
+    PR: { label: 'Privileges required', values: { N: 'None', L: 'Low', H: 'High' } },
+    UI: {
+        label: 'User interaction',
+        values: { N: 'None', R: 'Required', P: 'Passive', A: 'Active' },
+    },
+    S: { label: 'Scope', values: { U: 'Unchanged', C: 'Changed' } },
+    ...impactMetrics({ C: 'Confidentiality', I: 'Integrity', A: 'Availability' }),
+    ...impactMetrics({
+        VC: 'Vulnerable system confidentiality',
+        VI: 'Vulnerable system integrity',
+        VA: 'Vulnerable system availability',
+        SC: 'Subsequent system confidentiality',
+        SI: 'Subsequent system integrity',
+        SA: 'Subsequent system availability',
+    }),
+};
+
+export function cvssMetric(metric: string, value: string): { label: string; value: string } {
+    const known = cvssMetrics[metric];
+    return { label: known?.label ?? metric, value: known?.values[value] ?? value };
 }

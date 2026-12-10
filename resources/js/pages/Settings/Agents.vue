@@ -151,7 +151,7 @@ async function revoke(): Promise<void> {
     <PageHeader :crumbs="[{ label: 'System settings', href: '/settings' }, { label: 'Agents' }]" title="Agents" />
     <div class="stack">
         <Tabs model-value="agents" :tabs="settingsTabs" label="System settings" />
-        <Explainer id="agents">Agents are accounts for automation: they use tokens, never sign in, and see only Incidents where someone grants them a Role. The default track is where their new Observations sit on the timeline unless the Observation or its source says otherwise.</Explainer>
+        <Explainer id="agents">Agents are automation accounts: they use tokens, never sign in, and see only the Incidents where they hold a Role.</Explainer>
         <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
 
         <DataTable v-if="agents.length > 0" caption="Agents">
@@ -180,7 +180,7 @@ async function revoke(): Promise<void> {
                 </td>
             </tr>
         </DataTable>
-        <EmptyState v-else title="No Agents yet" icon="lock">
+        <EmptyState v-else title="No Agents yet" icon="agent">
             <p>Create an Agent below, issue it a token, then grant it the Agent Role on an Incident.</p>
         </EmptyState>
 

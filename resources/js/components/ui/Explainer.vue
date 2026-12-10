@@ -51,6 +51,7 @@ function dismiss(): void {
     max-width: 70ch;
 }
 .explainer .btn {
+    margin-left: auto;
     color: inherit;
 }
 </style>

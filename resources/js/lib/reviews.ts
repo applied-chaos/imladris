@@ -1,4 +1,5 @@
 import type { Tone } from '@/components/ui/Badge.vue';
+import type { IconId } from '@/components/ui/icons';
 
 type Disposition = App.Reviews.Disposition;
 type Status = App.Reviews.ReviewStatus;
@@ -22,6 +23,8 @@ export const dispositionTones: Record<Disposition, Tone> = {
     superseded: 'plain',
     withdrawn: 'bad',
 };
+
+export const dispositionIcons: Partial<Record<Disposition, IconId>> = { superseded: 's-cycle' };
 
 export const statusLabels: Record<Status, string> = {
     unreviewed: 'Unreviewed',

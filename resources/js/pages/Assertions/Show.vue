@@ -10,10 +10,10 @@ import Field from '@/components/ui/Field.vue';
 import Panel from '@/components/ui/Panel.vue';
 import RecordView from '@/components/ui/RecordView.vue';
 import Time from '@/components/ui/Time.vue';
-import GlobalLayout from '@/layouts/GlobalLayout.vue';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import {
-    assertionHref,
+    assertionHref,confidenceIcons, 
     confidenceLabels,
     confidenceTones,
     detailEntries,
@@ -21,24 +21,22 @@ import {
     linkHref,
     methodLabels,
     staleLinkNote,
-    typeLabels,
-} from '@/lib/assertions';
+    typeLabels } from '@/lib/assertions';
 import { formatInterval, parseUtc } from '@/lib/format';
 import {
     changeLabels,
     decisionHints,
     decisionLabels,
-    decisions,
+    decisions,dispositionIcons, 
     dispositionLabels,
     dispositionTones,
     reviewQueueHref,
     singleSourceWarning,
     statusLabels,
     statusTones,
-    supportText,
-} from '@/lib/reviews';
+    supportText } from '@/lib/reviews';
 
-defineOptions({ layout: GlobalLayout });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ detail: App.Data.AssertionDetailData }>();
 
@@ -111,14 +109,14 @@ function showAsOf(): void {
 </script>
 
 <template>
-    <RecordView section="Assertions" :list="`/incidents/${reference}/assertions`" :code="assertion.reference" :title="revision.statement" noun="Assertion" clamp-title>
+    <RecordView :incident="reference" section="Assertions" :list="`/incidents/${reference}/assertions`" :code="assertion.reference" :title="revision.statement" noun="Assertion" clamp-title>
         <template #meta>
             <Badge tone="plain">{{ typeLabels[revision.type] }}</Badge>
             <Badge v-if="revision.withdrawn" tone="bad">Withdrawn</Badge>
             <Badge v-else-if="assertion.hypothesis" tone="proposed">Hypothesis</Badge>
-            <Badge v-if="assertion.assessment" :tone="confidenceTones[assertion.assessment.confidence]">Confidence: {{ confidenceLabels[assertion.assessment.confidence] }}</Badge>
+            <Badge v-if="assertion.assessment" :tone="confidenceTones[assertion.assessment.confidence]" :icon="confidenceIcons[assertion.assessment.confidence]">Confidence: {{ confidenceLabels[assertion.assessment.confidence] }}</Badge>
             <Badge v-else tone="plain">Not assessed</Badge>
-            <Badge :tone="dispositionTones[assertion.disposition]">{{ dispositionLabels[assertion.disposition] }}</Badge>
+            <Badge :tone="dispositionTones[assertion.disposition]" :icon="dispositionIcons[assertion.disposition]">{{ dispositionLabels[assertion.disposition] }}</Badge>
             <Badge :tone="statusTones[assertion.review_status]">{{ statusLabels[assertion.review_status] }}</Badge>
             <span class="muted">Revision {{ revision.number }}, recorded <Time :at="revision.recorded_at" suffix /> by {{ revision.recorded_by }}</span>
         </template>
@@ -200,7 +198,7 @@ function showAsOf(): void {
                 <ol v-else class="stack">
                     <li v-for="item in history" :key="item.id" class="stack">
                         <p>
-                            <Badge :tone="dispositionTones[item.decision === 'accept' ? 'accepted' : item.decision === 'dispute' ? 'disputed' : item.decision === 'refute' ? 'refuted' : 'superseded']">{{ decisionLabels[item.decision] }}</Badge>
+                            <Badge :tone="dispositionTones[item.decision === 'accept' ? 'accepted' : item.decision === 'dispute' ? 'disputed' : item.decision === 'refute' ? 'refuted' : 'superseded']" :icon="dispositionIcons[item.decision === 'accept' ? 'accepted' : item.decision === 'dispute' ? 'disputed' : item.decision === 'refute' ? 'refuted' : 'superseded']">{{ decisionLabels[item.decision] }}</Badge>
                             <strong> Revision {{ item.revision_number }}</strong>
                             <span class="muted"> by {{ item.reviewed_by }}, <Time :at="item.recorded_at" suffix /></span>
                             <template v-if="item.superseded_by"> replaced by <Link :href="assertionHref(reference, item.superseded_by)" class="mono">{{ item.superseded_by }}</Link></template>
@@ -215,7 +213,7 @@ function showAsOf(): void {
                 <ol v-else class="stack">
                     <li v-for="assessment in [...assertion.assessments].reverse()" :key="assessment.id" class="stack">
                         <p>
-                            <Badge :tone="confidenceTones[assessment.confidence]">{{ confidenceLabels[assessment.confidence] }}</Badge>
+                            <Badge :tone="confidenceTones[assessment.confidence]" :icon="confidenceIcons[assessment.confidence]">{{ confidenceLabels[assessment.confidence] }}</Badge>
                             <strong> Revision {{ assessment.revision_number }}</strong>
                             <span class="muted"> by {{ assessment.assessed_by }} ({{ methodLabels[assessment.method] }}), <Time :at="assessment.recorded_at" suffix /></span>
                             <Badge v-if="assertion.current_assessments.some((current) => current.id === assessment.id)" tone="accent">Latest by {{ assessment.assessed_by }}</Badge>

@@ -63,7 +63,7 @@ async function purge(): Promise<void> {
     <PageHeader :crumbs="[{ label: 'System settings', href: '/settings' }, { label: 'Purge' }]" title="Purge" />
     <div class="stack">
         <Tabs model-value="purges" :tabs="settingsTabs" label="System settings" />
-        <Explainer id="purge">Purging removes an Incident's, Evidence Item's or Observation's content for good: Evidence bytes in every stored version, Observation content, and for an Incident everything it owns. A tombstone keeps the reference, digest, who, when and why. Assertions that rested on it show "support purged" and need reviewing again. Earlier audit content about it is cleared; the Purge itself is audited.</Explainer>
+        <Explainer id="purge">A Purge removes content for good and leaves a tombstone with the reference, digest, who, when and why; Assertions that rested on it need reviewing again.</Explainer>
         <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
 
         <DataTable v-if="purges.length > 0" caption="Purges">
@@ -89,7 +89,7 @@ async function purge(): Promise<void> {
                 <td>{{ purge.reason }}</td>
             </tr>
         </DataTable>
-        <EmptyState v-else title="Nothing has been purged" icon="lock">
+        <EmptyState v-else title="Nothing has been purged" icon="trash">
             <p>Purges appear here, finished or not. To resume one that stopped, ask for the same record again with the same reason.</p>
         </EmptyState>
 

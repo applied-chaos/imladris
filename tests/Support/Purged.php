@@ -72,6 +72,8 @@ final class Purged
 
     public static function store(): FakeObjectStore
     {
+        // Typed as the interface so Larastan does not narrow to whatever the local .env binds.
+        /** @var ObjectStore $store */
         $store = app(ObjectStore::class);
         if (! $store instanceof FakeObjectStore) {
             throw new RuntimeException('The fake object store is not installed.');

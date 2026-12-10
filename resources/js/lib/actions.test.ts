@@ -18,7 +18,9 @@ describe('action helpers', () => {
         expect(actionTimeText({ ...base, occurred_earliest: at, occurred_latest: to })).toBe(
             '2026-10-14 03:00 to 2026-10-14 03:05',
         );
-        expect(actionTimeText({ ...base, occurred_latest: to })).toBe('… to 2026-10-14 03:05');
+        expect(actionTimeText({ ...base, occurred_latest: to })).toBe(
+            'Until 2026-10-14 03:05, start unknown',
+        );
     });
 
     it('labels and tones every status', () => {

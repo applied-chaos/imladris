@@ -10,7 +10,7 @@ import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { kindLabels, kinds } from '@/lib/entities';
-import { conflictLines, dimensionLabels, dimensions, dimensionValues, estateQuery, pendingLines, valueLabels, valueTones } from '@/lib/estate';
+import { conflictLines, dimensionLabels, dimensions, dimensionValues, estateQuery, pendingLines, valueIcons, valueLabels, valueTones } from '@/lib/estate';
 import { estateSummary } from '@/lib/vulnerabilities';
 
 defineOptions({ layout: GlobalLayout });
@@ -35,10 +35,11 @@ function nextHref(cursor: string): string {
 <template>
     <PageHeader :crumbs="[{ label: 'Estate' }]" title="Estate" />
     <div class="stack">
-        <Explainer id="estate">Each server and application shows the latest accepted State Assertion for compromise, containment, remediation and coverage. A dimension nobody has accepted a State Assertion for reads Unknown, and "investigated, no evidence found" is not the same as not compromised. Proposals still waiting for review are listed under the value, never in place of it. The last column counts the Vulnerability Instances on the Entity and what accepted State Assertions say about them.</Explainer>
+        <Explainer id="estate">Each Entity shows the latest accepted State Assertion per dimension; Unknown means none is accepted, and "investigated, no evidence found" is not the same as not compromised.</Explainer>
 
         <search>
-        <form class="row row--wrap row--top" @submit.prevent="search">
+        <form class="stack" @submit.prevent="search">
+            <div class="row row--wrap row--top">
             <Field v-slot="{ id }" label="Kind">
                 <select :id="id" v-model="form.kind" class="select">
                     <option value="">All kinds</option>
@@ -54,9 +55,12 @@ function nextHref(cursor: string): string {
                     <option v-for="value in dimensionValues[dimension]" :key="value" :value="value">{{ valueLabels[value] }}</option>
                 </select>
             </Field>
-            <label class="row"><input v-model="form.pending" type="checkbox" /> Has a proposal to review</label>
-            <label class="row"><input v-model="form.vulnerable" type="checkbox" /> Has a vulnerability</label>
-            <Btn type="submit">Filter</Btn>
+            </div>
+            <div class="row row--wrap gap-16">
+                <label class="row gap-8"><input v-model="form.pending" type="checkbox" /> Has a proposal to review</label>
+                <label class="row gap-8"><input v-model="form.vulnerable" type="checkbox" /> Has a vulnerability</label>
+                <Btn type="submit" variant="primary" icon="filter">Filter</Btn>
+            </div>
         </form>
         </search>
 
@@ -72,7 +76,7 @@ function nextHref(cursor: string): string {
                 <td><Link :href="`/entities/${row.entity.reference}`"><span class="mono">{{ row.entity.reference }}</span> {{ row.entity.name }}</Link></td>
                 <td><Badge tone="plain">{{ kindLabels[row.entity.kind] }}</Badge></td>
                 <td v-for="state in row.states" :key="state.dimension">
-                    <Badge :tone="valueTones[state.value]">{{ valueLabels[state.value] }}</Badge>
+                    <Badge :tone="valueTones[state.value]" :icon="valueIcons[state.value]">{{ valueLabels[state.value] }}</Badge>
                     <Badge v-if="state.conflicts.length > 0" tone="bad" title="Other Incidents accepted a different reading">Conflict</Badge>
                     <div v-for="line in conflictLines(state)" :key="line" class="muted">Also read: {{ line }}</div>
                     <div v-if="state.current" class="muted">{{ state.current.reference }}, {{ state.current.incident }}</div>

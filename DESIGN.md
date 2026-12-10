@@ -285,7 +285,7 @@ Tables: 12px header labels on `panel-2`, 13px cells, hairline row dividers, hove
 
 Spacing steps are 4, 8, 12, 16, 20, 24, 32px; 16px is the default gap between blocks, 20px under the page header and stats strip, 28px above section titles.
 
-Responsive: below 1100px the Details aside stacks under the content; below 860px the sidenav becomes a wrapped row of bordered pills above main, top-bar nav hides, the search grows, forms and grids go single column. Print hides the top bar, sidenav and actions.
+Responsive: below 1100px the Details aside stacks under the content; below 860px the sidenav becomes a wrapped row of bordered pills above main, top-bar nav folds into a Menu button beside the wordmark, forms and grids go single column. Print hides the top bar, sidenav and actions.
 
 ## Elevation & Depth
 
@@ -324,8 +324,9 @@ Icons come from one sprite, `public/icons.svg`: 24px grid, 1.75 stroke, round ca
 - **Plain** (transparent, firm border) for kinds and flags such as "Lead only"; **accent** for roles and the current user.
 
 ### Navigation
-- **Top bar:** wordmark (violet rounded-square mark plus "imladris"), Home, System settings (Admins); current section underlined in lilac; theme toggle; user with role.
-- **Sidenav:** 13px items with muted icons and right-aligned counts; current item in Violet Wash with violet icon and text.
+- **Top bar:** wordmark (violet rounded-square mark plus "imladris"), the global areas a person holds a Capability for (Home, Incidents, Entities, Estate, Vulnerabilities, Search) and System settings (Admins); current section underlined in lilac; user menu with role on the right, holding User settings, the theme switch and Sign out.
+- **Sidenav:** on Incident pages only: the Incident's reference and title, then its sections (Overview, Timeline, Evidence, Assertions, Review queue, Investigations, Reports) shown when the viewer may open them.
+- **Sidenav items:** 13px with muted icons and right-aligned counts; current item in Violet Wash with violet icon and text.
 - **Tabs:** 13px, current tab violet with a 2px violet underline.
 
 ### Panels, tiles and tables

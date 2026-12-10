@@ -18,7 +18,11 @@ export default defineConfig(({ mode }) => {
                       }),
                   ]),
             vue({
-                template: { transformAssetUrls: { base: null, includeAbsolute: false } },
+                template: {
+                    transformAssetUrls: { base: null, includeAbsolute: false },
+                    // Vue's tag list predates <search>, so it would resolve it to any `search` binding instead.
+                    compilerOptions: { isCustomElement: (tag) => tag === 'search' },
+                },
             }),
         ],
         resolve: { alias: { '@': '/resources/js' } },

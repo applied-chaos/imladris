@@ -1,4 +1,5 @@
 import type { Tone } from '@/components/ui/Badge.vue';
+import type { IconId } from '@/components/ui/icons';
 import { formatUtc } from '@/lib/format';
 
 export const statusLabels: Record<App.Investigations.InvestigationStatus, string> = {
@@ -8,7 +9,7 @@ export const statusLabels: Record<App.Investigations.InvestigationStatus, string
 };
 
 export const statusTones: Record<App.Investigations.InvestigationStatus, Tone> = {
-    open: 'accent',
+    open: 'info',
     paused: 'warn',
     concluded: 'ok',
 };
@@ -20,9 +21,13 @@ export const questionLabels: Record<App.Investigations.OpenQuestionStatus, strin
 };
 
 export const questionTones: Record<App.Investigations.OpenQuestionStatus, Tone> = {
-    open: 'accent',
+    open: 'info',
     answered: 'ok',
     dropped: 'plain',
+};
+
+export const questionIcons: Partial<Record<App.Investigations.OpenQuestionStatus, IconId>> = {
+    dropped: 'x',
 };
 
 export function investigationHref(incident: string, investigation: string): string {

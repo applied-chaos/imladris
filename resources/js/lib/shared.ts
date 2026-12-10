@@ -3,9 +3,12 @@ import { type ComputedRef, computed } from 'vue';
 
 /** Props every Inertia response carries, as `HandleInertiaRequests::share` sends them. */
 export interface SharedProps {
-    auth: { user: App.Data.PrincipalData | null };
+    /** `capabilities` are those held on at least one Incident. */
+    auth: { user: App.Data.PrincipalData | null; capabilities: App.Incidents.Capability[] };
     /** Where the browser's Echo client connects; null when live updates are not configured. */
     reverb: App.Data.ReverbClientData | null;
+    /** The Incident the route authorised, for the side navigation; null on global pages. */
+    incident: App.Data.IncidentNavigationData | null;
     [key: string]: unknown;
 }
 

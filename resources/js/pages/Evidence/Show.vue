@@ -9,12 +9,12 @@ import CopyButton from '@/components/ui/CopyButton.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Time from '@/components/ui/Time.vue';
-import GlobalLayout from '@/layouts/GlobalLayout.vue';
-import { type CitedRange, contentUrl, integrity, isFinal, parseRange, sensitivityLabels, stateLabels, stateTones } from '@/lib/evidence';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { type CitedRange, contentUrl, integrity, isFinal, parseRange, sensitivityLabels, stateIcons, stateLabels, stateTones } from '@/lib/evidence';
 import { formatBytes } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
 
-defineOptions({ layout: GlobalLayout });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ detail: App.Data.EvidenceDetailData; observations: App.Data.ObservationPage }>();
 
@@ -80,7 +80,7 @@ onMounted(() => {
         <Panel title="Integrity">
             <dl class="facts">
                 <dt>State</dt>
-                <dd><Badge :tone="stateTones[item.state]">{{ stateLabels[item.state] }}</Badge></dd>
+                <dd><Badge :tone="stateTones[item.state]" :icon="stateIcons[item.state]">{{ stateLabels[item.state] }}</Badge></dd>
                 <dt>Check</dt>
                 <dd>
                     <Badge v-if="check === 'verified'" tone="ok" icon="check">Stored bytes match the claim</Badge>

@@ -19,10 +19,10 @@ describe('format', () => {
             '2026-10-14 02:00 to 2026-10-14 04:00',
         );
         expect(formatInterval(at(null, '2026-10-14T05:00:00Z'), { openEnded: true })).toBe(
-            '… to 2026-10-14 05:00',
+            'Until 2026-10-14 05:00, start unknown',
         );
         expect(formatInterval(at('2026-10-14T03:14:00Z', null), { openEnded: true })).toBe(
-            '2026-10-14 03:14 to …',
+            'From 2026-10-14 03:14, end unknown',
         );
         expect(formatInterval(at(null, '2026-10-14T05:00:00Z'))).toBe('2026-10-14 05:00');
         expect(formatInterval(at(null, null))).toBe('Time unknown');

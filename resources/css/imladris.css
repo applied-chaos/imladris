@@ -266,10 +266,10 @@ button.top-user:focus-visible { outline: 2px solid var(--top-accent); outline-of
   border: 1px solid var(--line); border-radius: var(--r);
   background: var(--panel); color: var(--text); font: inherit; cursor: pointer;
 }
-.inc-switch:hover { border-color: var(--line-strong); background: var(--hover); }
+.inc-switch:hover { border-color: var(--line-strong); background: var(--hover); text-decoration: none; }
 .inc-switch .row { justify-content: space-between; }
 .inc-switch strong { display: block; margin: 4px 0 8px; font-size: var(--t-sm); font-weight: 600; line-height: 1.35; }
-.side-label { padding: 12px 12px 4px; font-size: var(--t-xs); font-weight: 600; color: var(--text-3); }
+.inc-switch .inc-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; margin-bottom: 0; }.side-label { padding: 12px 12px 4px; font-size: var(--t-xs); font-weight: 600; color: var(--text-3); }
 .sidenav nav { display: flex; flex-direction: column; gap: 4px; }
 .sidenav nav a {
   display: flex; align-items: center; gap: 12px;
@@ -667,7 +667,8 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
   .top-search { width: 220px; }
 }
 @media (max-width: 860px) {
-  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "side" "main"; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--top-h) auto 1fr; grid-template-areas: "top" "side" "main"; }
+  .app--global { grid-template-rows: var(--top-h) 1fr; grid-template-areas: "top" "main"; }
   .sidenav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .sidenav { padding: 12px; }
   .sidenav nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }

@@ -17,8 +17,12 @@ final readonly class EvidenceVisibility
 
     public static function of(Principal $principal, Incident $incident): self
     {
-        $standing = Standing::of($principal);
+        return self::within(Standing::of($principal), $incident);
+    }
 
+    /** As `of`, for a caller that already built the Principal's Standing this request. */
+    public static function within(Standing $standing, Incident $incident): self
+    {
         return new self($standing->can(Capability::EvidenceRead, $incident), $standing->can(Capability::EvidenceReadRestricted, $incident));
     }
 

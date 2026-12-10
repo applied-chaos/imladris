@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Incidents\Capability;
+use App\Incidents\Role;
 use App\Models\Principal;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
+use Tests\Support\Incidents;
 use Tests\Support\Web;
 
 use function Pest\Laravel\get;
@@ -19,6 +22,20 @@ it('renders the home page for a signed-in person', function (): void {
     Web::as(Principal::factory()->create(['username' => 'lead']))->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Home')
         ->where('auth.user.username', 'lead'));
+});
+
+it('shares the Capabilities held on at least one Incident, so the top bar hides areas that would refuse', function (): void {
+    config(['broadcasting.default' => 'null']);
+    $capabilities = static function (Principal $principal): array {
+        /** @var array{props: array{auth: array{capabilities: list<string>}}} $page */
+        $page = Web::as($principal)->get('/')->assertOk()->viewData('page');
+
+        return $page['props']['auth']['capabilities'];
+    };
+
+    expect($capabilities(Principal::factory()->admin()->create()))->not->toContain(Capability::EntityRead->value)
+        ->and($capabilities(Incidents::holding(Role::Investigator, Incidents::create())))->toContain(Capability::EntityRead->value, Capability::VulnerabilityRead->value)
+        ->and($capabilities(Incidents::holding(Role::ReadOnlyStakeholder, Incidents::create())))->not->toContain(Capability::EntityRead->value);
 });
 
 it('opens the allowlist settings to Admins only', function (): void {

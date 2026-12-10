@@ -10,14 +10,14 @@ export interface Crumb {
 }
 
 /** `heading` is `h2` for a header inside a page that already has its h1. */
-const props = withDefaults(defineProps<{ crumbs?: Crumb[]; title?: string; code?: string; heading?: 'h1' | 'h2'; clamp?: boolean }>(), { heading: 'h1' });
+const props = withDefaults(defineProps<{ crumbs?: Crumb[]; title?: string; code?: string | undefined; heading?: 'h1' | 'h2'; clamp?: boolean }>(), { heading: 'h1' });
 
 const documentTitle = computed(() => pageTitle({ code: props.code, title: props.title }));
 </script>
 
 <template>
     <Head v-if="heading === 'h1'" :title="documentTitle" />
-    <nav v-if="crumbs && crumbs.length > 0" class="crumbs" aria-label="Breadcrumb">
+    <nav v-if="crumbs && crumbs.length > 1" class="crumbs" aria-label="Breadcrumb">
         <template v-for="(crumb, index) in crumbs" :key="crumb.label">
             <Icon v-if="index > 0" name="chevron-right" size="sm" />
             <Link v-if="crumb.href !== undefined" :href="crumb.href">{{ crumb.label }}</Link>

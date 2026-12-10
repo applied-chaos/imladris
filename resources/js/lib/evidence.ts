@@ -1,4 +1,5 @@
 import type { Tone } from '@/components/ui/Badge.vue';
+import type { IconId } from '@/components/ui/icons';
 
 type State = App.Evidence.EvidenceState;
 
@@ -19,6 +20,8 @@ export const stateTones: Record<State, Tone> = {
     failed: 'bad',
     purged: 'plain',
 };
+
+export const stateIcons: Partial<Record<State, IconId>> = { registered: 'clock', purged: 'trash' };
 
 export function isFinal(state: State): boolean {
     return state === 'stored' || state === 'failed' || state === 'purged';

@@ -1,4 +1,5 @@
 import type { Tone } from '@/components/ui/Badge.vue';
+import type { IconId } from '@/components/ui/icons';
 
 type Dimension = App.Estate.StateDimension;
 type Value = App.Estate.StateValue;
@@ -51,6 +52,8 @@ export const valueTones: Record<Value, Tone> = {
     not_exposed: 'ok',
     verified: 'ok',
 };
+
+export const valueIcons: Partial<Record<Value, IconId>> = { unknown: 'v-unknown' };
 
 /** The values a filter on the dimension can ask for: its own, and unknown. Mirrors the server's `StateDimension::values()`. */
 export const dimensionValues: Record<Dimension, Value[]> = {
@@ -145,9 +148,13 @@ export function stateOfDetails(
 /** The badge for a State Assertion's value, or null for details that are not a State Assertion's. */
 export function stateBadge(
     details: Record<string, unknown> | null,
-): { label: string; tone: Tone } | null {
+): { label: string; tone: Tone; icon: IconId | undefined } | null {
     const state = stateOfDetails(details);
     return state === null
         ? null
-        : { label: valueLabels[state.value], tone: valueTones[state.value] };
+        : {
+              label: valueLabels[state.value],
+              tone: valueTones[state.value],
+              icon: valueIcons[state.value],
+          };
 }
